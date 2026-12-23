@@ -1,0 +1,60 @@
+import { renderStarSvg, renderHomeSvg, renderLockSvg } from '../engine/art.js';
+
+export function renderTopBar(state) {
+  const lvShort = `Lv ${state.settings.level}`;
+  const lvAge = state.settings.level === 1 ? ' (2–3歲)' : state.settings.level === 2 ? ' (3–4歲)' : ' (4–6歲)';
+  const r = 24;
+  const c = 2 * Math.PI * r;
+  const starsHtml = [0, 1, 2, 3, 4].map((i) => `
+    <div class="st-star-slot ${i < state.stars ? 'filled' : ''}" data-slot="${i}" aria-label="星星 ${i + 1}">
+      ${renderStarSvg(i < state.stars, 'w-4 h-4 sm:w-5 sm:h-5')}
+    </div>
+  `).join('');
+
+  return `
+    <header class="st-topbar">
+      <div class="st-topbar-inner">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          ${state.screen !== 'home' ? `
+            <button type="button" class="st-btn !min-h-[40px] !w-[40px] sm:!w-auto sm:!min-h-[44px] !p-0 sm:!px-3 !rounded-full !text-sm" data-action="go-home" aria-label="返回主頁">
+              ${renderHomeSvg('w-5 h-5')}
+              <span class="hidden sm:inline">主頁</span>
+            </button>
+          ` : ''}
+          <span class="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full text-xs font-extrabold whitespace-nowrap" style="background:#FEF3C7;color:#92400E;border:2px solid #FDE68A;">
+            ${lvShort}<span class="hidden sm:inline">${lvAge}</span>
+          </span>
+        </div>
+
+        <div class="st-token-board" title="儲滿 5 粒星開派對！">
+          ${starsHtml}
+          <span class="hidden sm:inline text-xs font-extrabold ml-1 tabular-nums" style="color:#92400E;">${state.stars}/5</span>
+        </div>
+
+        <div class="st-lock-wrap">
+          <svg class="st-lock-ring" viewBox="0 0 54 54" aria-hidden="true">
+            <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(180,83,9,0.16)" stroke-width="4"/>
+            <circle id="lock-progress-circle" cx="27" cy="27" r="${r}" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"
+              style="stroke-dasharray:${c};stroke-dashoffset:${c};"/>
+          </svg>
+          <button type="button" id="lock-btn" class="st-lock-btn" aria-label="長按 1.5 秒開啟治療師控制台" title="長按 1.5 秒開啟治療師控制台">
+            ${renderLockSvg('w-4 h-4 sm:w-5 sm:h-5')}
+          </button>
+        </div>
+      </div>
+    </header>
+  `;
+}
+
+export function renderScoringBar() {
+  return `
+    <div class="st-scoring-bar" role="region" aria-label="治療師記分欄">
+      <span class="text-xs font-extrabold whitespace-nowrap px-0.5 text-center sm:text-left" style="color:#6E5C4E;">治療師記分<span class="hidden sm:inline">：</span></span>
+      <div class="st-score-grid">
+        <button type="button" class="st-score-pill" data-action="score" data-outcome="ind" style="background:#DCFCE7;border-color:#22C55E;color:#14532D;">✅ 獨立</button>
+        <button type="button" class="st-score-pill" data-action="score" data-outcome="prompt" style="background:#FEF9C3;border-color:#EAB308;color:#713F12;">🟡 提示</button>
+        <button type="button" class="st-score-pill" data-action="score" data-outcome="retry" style="background:#FFE4E6;border-color:#FB7185;color:#881337;">🔁 重試</button>
+      </div>
+    </div>
+  `;
+}

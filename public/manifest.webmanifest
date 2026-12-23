@@ -1,0 +1,26 @@
+{
+  "name": "粵語動物說話樂園",
+  "short_name": "粵語說話樂園",
+  "description": "香港 2–6 歲廣東話言語治療互動遊戲（色彩語意 SVO 拼句、量詞、Wh- 疑問句、排程序圖卡）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFBF2",
+  "theme_color": "#FFFBF2",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

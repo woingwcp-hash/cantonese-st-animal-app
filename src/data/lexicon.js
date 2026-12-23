@@ -1,0 +1,73 @@
+/* =========================================================================
+   Core Lexicon — Hong Kong Cantonese Speech-Language Therapy
+   ========================================================================= */
+
+export const ANIMALS = {
+  cat:      { id: 'cat',      name: '貓貓',   formal: '小貓',   jyutping: 'maau1 maau1',       classifier: '隻', soundWord: '喵喵',     favFoodId: 'fish',   accent: '#F59E0B' },
+  dog:      { id: 'dog',      name: '狗狗',   formal: '小狗',   jyutping: 'gau2 gau2',         classifier: '隻', soundWord: '汪汪',     favFoodId: 'bread',  accent: '#B45309' },
+  rabbit:   { id: 'rabbit',   name: '兔仔',   formal: '白兔',   jyutping: 'tou3 zai2',         classifier: '隻', soundWord: '跳跳跳',   favFoodId: 'carrot', accent: '#EC4899' },
+  panda:    { id: 'panda',    name: '熊貓',   formal: '大熊貓', jyutping: 'hung4 maau1',       classifier: '隻', soundWord: '啅啅啅',   favFoodId: 'bamboo', accent: '#475569' },
+  elephant: { id: 'elephant', name: '大笨象', formal: '大象',   jyutping: 'daai6 ban6 zoeng6', classifier: '隻', soundWord: '呠呠',     favFoodId: 'banana', accent: '#0284C7' },
+  monkey:   { id: 'monkey',   name: '馬騮',   formal: '猴子',   jyutping: 'maa5 lau1',         classifier: '隻', soundWord: '吱吱',     favFoodId: 'banana', accent: '#9A3412' },
+  duck:     { id: 'duck',     name: '鴨仔',   formal: '小鴨',   jyutping: 'aap3 zai2',         classifier: '隻', soundWord: '呱呱',     favFoodId: 'fish',   accent: '#CA8A04' },
+  penguin:  { id: 'penguin',  name: '企鵝',   formal: '企鵝',   jyutping: 'kei5 ngo4',         classifier: '隻', soundWord: '搖搖擺擺', favFoodId: 'fish',   accent: '#0369A1' }
+};
+
+export const ANIMAL_LIST = Object.values(ANIMALS);
+
+export const VERBS = {
+  eat:   { id: 'eat',   sv: '食',   svJyut: 'sik6',         svo: '食', svoJyut: 'sik6',  prog: '食緊',   progJyut: 'sik6 gan2',         fullProg: '食緊嘢', fullProgJyut: 'sik6 gan2 je5' },
+  drink: { id: 'drink', sv: '飲',   svJyut: 'jam2',         svo: '飲', svoJyut: 'jam2',  prog: '飲緊',   progJyut: 'jam2 gan2',         fullProg: '飲緊嘢', fullProgJyut: 'jam2 gan2 je5' },
+  sleep: { id: 'sleep', sv: '瞓覺', svJyut: 'fan3 gaau3',   svo: '瞓', svoJyut: 'fan3',  prog: '瞓緊覺', progJyut: 'fan3 gan2 gaau3',   fullProg: '瞓緊覺', fullProgJyut: 'fan3 gan2 gaau3' },
+  bath:  { id: 'bath',  sv: '沖涼', svJyut: 'cung1 loeng4', svo: '沖', svoJyut: 'cung1', prog: '沖緊涼', progJyut: 'cung1 gan2 loeng4', fullProg: '沖緊涼', fullProgJyut: 'cung1 gan2 loeng4' },
+  read:  { id: 'read',  sv: '睇書', svJyut: 'tai2 syu1',    svo: '睇', svoJyut: 'tai2',  prog: '睇緊',   progJyut: 'tai2 gan2',         fullProg: '睇緊書', fullProgJyut: 'tai2 gan2 syu1' },
+  kick:  { id: 'kick',  sv: '踢波', svJyut: 'tek3 bo1',     svo: '踢', svoJyut: 'tek3',  prog: '踢緊',   progJyut: 'tek3 gan2',         fullProg: '踢緊波', fullProgJyut: 'tek3 gan2 bo1' },
+  draw:  { id: 'draw',  sv: '畫畫', svJyut: 'waak6 waa2',   svo: '畫', svoJyut: 'waak6', prog: '畫緊',   progJyut: 'waak6 gan2',        fullProg: '畫緊畫', fullProgJyut: 'waak6 gan2 waa2' }
+};
+
+export const OBJECTS = {
+  fish:       { id: 'fish',       name: '魚魚',     shopName: '魚',       jyutping: 'jyu4 jyu2',         classifier: '條', edible: true },
+  carrot:     { id: 'carrot',     name: '紅蘿蔔',   shopName: '紅蘿蔔',   jyutping: 'hung4 lo4 baak6',   classifier: '條', edible: true },
+  banana:     { id: 'banana',     name: '香蕉',     shopName: '香蕉',     jyutping: 'hoeng1 ziu1',       classifier: '條', edible: true },
+  towel:      { id: 'towel',      name: '毛巾',     shopName: '毛巾',     jyutping: 'mou4 gan1',         classifier: '條', edible: false },
+  apple:      { id: 'apple',      name: '蘋果',     shopName: '蘋果',     jyutping: 'ping4 gwo2',        classifier: '個', edible: true },
+  orange:     { id: 'orange',     name: '橙',       shopName: '橙',       jyutping: 'caang2',            classifier: '個', edible: true },
+  ball:       { id: 'ball',       name: '波波',     shopName: '波波',     jyutping: 'bo1 bo1',           classifier: '個', edible: false },
+  bread:      { id: 'bread',      name: '麵包',     shopName: '麵包',     jyutping: 'min6 baau1',        classifier: '個', edible: true },
+  storybook:  { id: 'storybook',  name: '故事書',   shopName: '故事書',   jyutping: 'gu3 si6 syu1',      classifier: '本', edible: false },
+  sketchbook: { id: 'sketchbook', name: '畫簿',     shopName: '畫簿',     jyutping: 'waak6 bou2',        classifier: '本', edible: false },
+  milk:       { id: 'milk',       name: '牛奶',     shopName: '牛奶',     jyutping: 'ngau4 naai5',       classifier: '杯', edible: true },
+  water:      { id: 'water',      name: '水',       shopName: '水',       jyutping: 'seoi2',             classifier: '杯', edible: true },
+  strawberry: { id: 'strawberry', name: '士多啤梨', shopName: '士多啤梨', jyutping: 'si6 do1 be1 lei2',  classifier: '粒', edible: true },
+  candy:      { id: 'candy',      name: '糖果',     shopName: '糖果',     jyutping: 'tong4 gwo2',        classifier: '粒', edible: true },
+  bamboo:     { id: 'bamboo',     name: '竹葉',     shopName: '竹葉',     jyutping: 'zuk1 jip6',         classifier: '塊', edible: true }
+};
+
+export const PLACES = {
+  house_in:    { id: 'house_in',    name: '屋仔入面', slotText: '喺屋仔入面', jyutping: 'hai2 uk1 zai2 jap6 min6',    shortPos: '入面', scene: 'house' },
+  house_on:    { id: 'house_on',    name: '屋仔上面', slotText: '喺屋仔上面', jyutping: 'hai2 uk1 zai2 soeng6 min6',  shortPos: '上面', scene: 'house' },
+  box_in:      { id: 'box_in',      name: '箱仔入面', slotText: '喺箱仔入面', jyutping: 'hai2 soeng1 zai2 jap6 min6', shortPos: '入面', scene: 'box' },
+  tree_under:  { id: 'tree_under',  name: '大樹下面', slotText: '喺大樹下面', jyutping: 'hai2 daai6 syu6 haa6 min6',  shortPos: '下面', scene: 'tree' },
+  grass_on:    { id: 'grass_on',    name: '草地上面', slotText: '喺草地上面', jyutping: 'hai2 cou2 dei6 soeng6 min6', shortPos: '上面', scene: 'grass' },
+  table_front: { id: 'table_front', name: '枱前面',   slotText: '喺枱前面',   jyutping: 'hai2 toi2 cin4 min6',        shortPos: '前面', scene: 'table' },
+  park:        { id: 'park',        name: '公園',     slotText: '喺公園',     jyutping: 'hai2 gung1 jyun2',           shortPos: '公園', scene: 'park' },
+  bathtub:     { id: 'bathtub',     name: '浴缸入面', slotText: '喺浴缸入面', jyutping: 'hai2 juk6 gong1 jap6 min6',  shortPos: '入面', scene: 'bathtub' }
+};
+
+export const CLASSIFIERS = [
+  { id: '隻', jyutping: 'zek3',  hint: '動物' },
+  { id: '條', jyutping: 'tiu4',  hint: '長長哋' },
+  { id: '個', jyutping: 'go3',   hint: '圓圓哋' },
+  { id: '本', jyutping: 'bun2',  hint: '書本' },
+  { id: '杯', jyutping: 'bui1',  hint: '飲品' },
+  { id: '粒', jyutping: 'nap1',  hint: '細細粒' }
+];
+
+export const CLASSIFIER_MAP = Object.fromEntries(CLASSIFIERS.map((c) => [c.id, c]));
+
+/* Strict Cantonese quantity words: 1 -> 一, 2 -> 兩 (never 二!), 3 -> 三 */
+export const QTY_WORDS = {
+  1: { word: '一', jyutping: 'jat1' },
+  2: { word: '兩', jyutping: 'loeng5' },
+  3: { word: '三', jyutping: 'saam1' }
+};

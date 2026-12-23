@@ -1,0 +1,251 @@
+import { ANIMALS, ANIMAL_LIST, VERBS, OBJECTS, PLACES } from '../data/lexicon.js';
+import {
+  renderAnimalImg,
+  renderObjectImg,
+  renderVerbImg,
+  renderSpatialBadge,
+  renderScene,
+  renderSpeakerSvg
+} from '../engine/art.js';
+import { renderScoringBar } from './topBar.js';
+
+export function getSvoSlotsDef(structure) {
+  if (structure === 'sv') {
+    return [
+      { key: 'who', label: '邊個', roleClass: 'cs-who' },
+      { key: 'verb', label: '做緊咩', roleClass: 'cs-verb' }
+    ];
+  }
+  if (structure === 'svo') {
+    return [
+      { key: 'who', label: '邊個', roleClass: 'cs-who' },
+      { key: 'verb', label: '做緊咩', roleClass: 'cs-verb' },
+      { key: 'object', label: '咩嘢', roleClass: 'cs-object' }
+    ];
+  }
+  return [
+    { key: 'who', label: '邊個', roleClass: 'cs-who' },
+    { key: 'where', label: '喺邊度', roleClass: 'cs-where' },
+    { key: 'verb', label: '做緊咩', roleClass: 'cs-verb' },
+    { key: 'object', label: '咩嘢', roleClass: 'cs-object' }
+  ];
+}
+
+export function getSvoSentenceParts(item, structure) {
+  const a = ANIMALS[item.animal];
+  const v = VERBS[item.verb];
+  const o = item.object ? OBJECTS[item.object] : null;
+  const p = item.place ? PLACES[item.place] : null;
+  if (structure === 'sv') return [a.name, v.sv];
+  if (structure === 'svo') return [a.name, v.svo, o.name];
+  return [a.name, p.slotText, v.svo, o.name];
+}
+
+export function renderSvo(state, renderTextLabel) {
+  const structure = state.settings.svoStructure;
+  const modeTabs = `
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <span class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</span>
+      <div class="flex items-center gap-2">
+        <button type="button" class="st-pill-tab ${structure !== 'free' ? 'active' : ''}" data-action="svo-mode" data-mode="guided">引導拼句</button>
+        <button type="button" class="st-pill-tab ${structure === 'free' ? 'active' : ''}" data-action="svo-mode" data-mode="free">自由造句小劇場</button>
+      </div>
+    </div>
+  `;
+
+  if (structure === 'free') {
+    const fs = state.freeSelection;
+    const a = ANIMALS[fs.animal];
+    const v = VERBS[fs.verb];
+    const o = OBJECTS[fs.object];
+    const p = PLACES[fs.place];
+    const previewSentence = fs.usePlace
+      ? `${a.name} ${p.slotText} ${v.svo} ${o.name}！`
+      : `${a.name} ${v.svo} ${o.name}！`;
+
+    return `
+      <div class="st-container">
+        ${modeTabs}
+        <div class="st-stage max-w-xl mx-auto mb-3">
+          ${renderScene({
+            animalId: fs.animal,
+            verbId: fs.verb,
+            objectId: fs.object,
+            placeId: fs.usePlace ? fs.place : null,
+            activeAnim: state.freeAnimating
+          })}
+        </div>
+
+        <div class="st-card p-3 sm:p-4 mb-3 flex flex-wrap items-center justify-center gap-2">
+          <span class="px-3 py-1.5 rounded-xl font-black text-base cs-who" style="border:2.5px solid #F97316;">${a.name}</span>
+          ${fs.usePlace ? `<span class="px-3 py-1.5 rounded-xl font-black text-base cs-where" style="border:2.5px solid #3B82F6;">${p.slotText}</span>` : ''}
+          <span class="px-3 py-1.5 rounded-xl font-black text-base cs-verb" style="border:2.5px solid #EAB308;">${v.svo}</span>
+          <span class="px-3 py-1.5 rounded-xl font-black text-base cs-object" style="border:2.5px solid #22C55E;">${o.name}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <button type="button" class="st-btn st-btn-primary !px-6" data-action="free-play">
+            ${renderSpeakerSvg('w-5 h-5')}
+            <span>演俾我睇 &amp; 讀出嚟</span>
+          </button>
+          <button type="button" class="st-btn" data-action="free-toggle-place">
+            <span>${fs.usePlace ? '隱藏地點' : '＋ 加入地點'}</span>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="st-card p-3">
+            <div class="text-sm font-black mb-2" style="color:#9A3412;">🟠 邊個（主語）</div>
+            <div class="flex flex-wrap gap-2">
+              ${ANIMAL_LIST.map((it) => `
+                <button type="button" class="st-pill-tab ${fs.animal === it.id ? '!bg-[#F97316] !text-white !border-[#C2410C]' : ''}" data-action="free-pick" data-part="animal" data-id="${it.id}">
+                  ${renderAnimalImg(it.id, 'w-8 h-8')}<span>${it.name}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${fs.usePlace ? `
+            <div class="st-card p-3">
+              <div class="text-sm font-black mb-2" style="color:#1E40AF;">🔵 喺邊度（地點）</div>
+              <div class="flex flex-wrap gap-2">
+                ${['park', 'house_in', 'grass_on', 'tree_under', 'box_in', 'table_front'].map((pid) => `
+                  <button type="button" class="st-pill-tab ${fs.place === pid ? '!bg-[#3B82F6] !text-white !border-[#1D4ED8]' : ''}" data-action="free-pick" data-part="place" data-id="${pid}">
+                    <span>${PLACES[pid].slotText}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="st-card p-3">
+            <div class="text-sm font-black mb-2" style="color:#854D0E;">🟡 做緊咩（動詞）</div>
+            <div class="flex flex-wrap gap-2">
+              ${Object.values(VERBS).map((it) => `
+                <button type="button" class="st-pill-tab ${fs.verb === it.id ? '!bg-[#EAB308] !text-[#422006] !border-[#A16207]' : ''}" data-action="free-pick" data-part="verb" data-id="${it.id}">
+                  ${renderVerbImg(it.id, 'w-7 h-7 !rounded-lg')}<span>${it.svo}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="st-card p-3">
+            <div class="text-sm font-black mb-2" style="color:#166534;">🟢 咩嘢（物件）</div>
+            <div class="flex flex-wrap gap-2">
+              ${Object.keys(OBJECTS).map((oid) => `
+                <button type="button" class="st-pill-tab ${fs.object === oid ? '!bg-[#22C55E] !text-white !border-[#15803D]' : ''}" data-action="free-pick" data-part="object" data-id="${oid}">
+                  ${renderObjectImg(oid, 'w-8 h-8')}<span>${OBJECTS[oid].name}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <p class="text-center text-xs font-bold mt-3" style="color:#6E5C4E;">目前句子：${previewSentence}</p>
+      </div>
+    `;
+  }
+
+  const item = state.svoCurrent;
+  const slotsDef = getSvoSlotsDef(structure);
+  const currentSlot = slotsDef[state.svoStep] || null;
+
+  const slotBoxes = slotsDef.map((slot, idx) => {
+    const val = state.svoSelected[slot.key];
+    const isCurrent = !state.svoCompleted && idx === state.svoStep;
+    const isSpeaking = state.svoSpeakingSlot === idx;
+    let inner = `<span class="text-xs font-extrabold opacity-80">${slot.label}</span><span class="text-2xl font-black opacity-40">?</span>`;
+    if (val) {
+      if (slot.key === 'who') {
+        inner = `${renderAnimalImg(val, 'w-12 h-12')}${renderTextLabel(ANIMALS[val].name, ANIMALS[val].jyutping, 'text-sm font-black')}`;
+      } else if (slot.key === 'where') {
+        inner = `${renderSpatialBadge(val, 'w-14 h-10')}${renderTextLabel(PLACES[val].slotText, PLACES[val].jyutping, 'text-xs font-black')}`;
+      } else if (slot.key === 'verb') {
+        const vTxt = structure === 'sv' ? VERBS[val].sv : VERBS[val].svo;
+        const vJyt = structure === 'sv' ? VERBS[val].svJyut : VERBS[val].svoJyut;
+        inner = `${renderVerbImg(val, 'w-11 h-11')}${renderTextLabel(vTxt, vJyt, 'text-sm font-black')}`;
+      } else if (slot.key === 'object') {
+        inner = `${renderObjectImg(val, 'w-11 h-11')}${renderTextLabel(OBJECTS[val].name, OBJECTS[val].jyutping, 'text-sm font-black')}`;
+      }
+    }
+    return `<div class="cs-slot ${slot.roleClass} ${val ? 'filled' : ''} ${isCurrent ? 'active-slot' : ''} ${isSpeaking ? 'speaking-slot' : ''}">${inner}</div>`;
+  }).join('');
+
+  let choiceHtml = '';
+  if (!state.svoCompleted && currentSlot) {
+    const ids = state.svoSlotChoices[currentSlot.key] || [];
+    const targetMap = { who: item.animal, where: item.place, verb: item.verb, object: item.object };
+    const expected = targetMap[currentSlot.key];
+    const showHint = state.svoMistakesOnStep >= 2;
+    const gridCls = ids.length === 2 ? 'st-choice-grid-2' : 'st-choice-grid-3';
+
+    choiceHtml = `
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <span class="px-3 py-1 rounded-full text-sm font-black ${currentSlot.roleClass}" style="border:2.5px solid;">
+          請揀：${currentSlot.label}
+        </span>
+        ${showHint ? `<span class="text-xs font-extrabold" style="color:#B45309;">✨ 睇吓發光嗰張卡</span>` : ''}
+      </div>
+      <div class="${gridCls}">
+        ${ids.map((cid) => {
+          const isHint = showHint && cid === expected;
+          const isWig = state.svoWiggleId === `${currentSlot.key}:${cid}`;
+          let cardContent = '';
+          if (currentSlot.key === 'who') {
+            cardContent = `${renderAnimalImg(cid, 'w-20 h-20 sm:w-24 sm:h-24')}${renderTextLabel(ANIMALS[cid].name, ANIMALS[cid].jyutping)}`;
+          } else if (currentSlot.key === 'where') {
+            cardContent = `${renderSpatialBadge(cid, 'w-24 h-16')}${renderTextLabel(PLACES[cid].slotText, PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
+          } else if (currentSlot.key === 'verb') {
+            const vTxt = structure === 'sv' ? VERBS[cid].sv : VERBS[cid].svo;
+            const vJyt = structure === 'sv' ? VERBS[cid].svJyut : VERBS[cid].svoJyut;
+            cardContent = `${renderVerbImg(cid, 'w-20 h-20')}${renderTextLabel(vTxt, vJyt)}`;
+          } else if (currentSlot.key === 'object') {
+            cardContent = `${renderObjectImg(cid, 'w-20 h-20')}${renderTextLabel(OBJECTS[cid].name, OBJECTS[cid].jyutping)}`;
+          }
+          return `
+            <button type="button" class="st-choice-card ${currentSlot.roleClass} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="svo-choice" data-slot="${currentSlot.key}" data-id="${cid}">
+              ${cardContent}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } else if (state.svoCompleted) {
+    const sentence = `${getSvoSentenceParts(item, structure).join(' ')}！`;
+    choiceHtml = `
+      <div class="st-card p-4 text-center" style="background:#F0FDF4;border-color:#22C55E;">
+        <div class="text-xl sm:text-2xl font-black mb-3" style="color:#14532D;">${sentence}</div>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button type="button" class="st-btn st-btn-amber" data-action="svo-replay">
+            ${renderSpeakerSvg('w-5 h-5')}
+            <span>跟我講一次</span>
+          </button>
+          <button type="button" class="st-btn st-btn-green" data-action="svo-next">
+            <span>下一題 →</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="st-container">
+      ${modeTabs}
+      <div class="st-stage max-w-xl mx-auto mb-3">
+        ${renderScene({
+          animalId: item.animal,
+          verbId: item.verb,
+          objectId: item.object,
+          placeId: item.place || (item.verb === 'bath' ? 'bathtub' : null),
+          activeAnim: state.svoCompleted
+        })}
+      </div>
+
+      <div class="cs-slot-grid-${slotsDef.length} mb-4">
+        ${slotBoxes}
+      </div>
+
+      ${choiceHtml}
+      ${state.settings.scoringBar ? renderScoringBar() : ''}
+    </div>
+  `;
+}

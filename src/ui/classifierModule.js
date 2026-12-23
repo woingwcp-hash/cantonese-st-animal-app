@@ -1,0 +1,87 @@
+import { CLASSIFIER_MAP, QTY_WORDS } from '../data/lexicon.js';
+import {
+  renderAnimalImg,
+  renderShopItemImgs,
+  renderClassifierIconSvg,
+  renderSpeakerSvg
+} from '../engine/art.js';
+import { renderScoringBar } from './topBar.js';
+
+export function renderClassifier(state) {
+  const { item, qty, customerId } = state.clfCurrent;
+  const qtyObj = QTY_WORDS[qty];
+  const showHint = !state.clfCompleted && state.clfMistakes >= 2;
+  const gridCls = state.clfChoices.length === 2 ? 'st-choice-grid-2' : (state.clfChoices.length === 3 ? 'st-choice-grid-3' : 'st-choice-grid-4');
+
+  return `
+    <div class="st-container">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="text-xl font-black" style="color:#2B231D;">動物量詞小商店</span>
+        <button type="button" class="st-btn !min-h-[44px] !px-4 !rounded-full !text-sm st-btn-amber" data-action="clf-replay-q">
+          ${renderSpeakerSvg('w-4 h-4')}
+          <span>再聽題目</span>
+        </button>
+      </div>
+
+      <div class="st-card p-4 sm:p-5 mb-4" style="background:linear-gradient(180deg,#FFFDF7 0%,#FFF5E1 100%);">
+        <div class="flex items-center justify-center gap-3 mb-2">
+          <div class="shrink-0 hidden sm:block">
+            ${renderAnimalImg(customerId, 'w-24 h-24', state.clfCompleted ? 'svg-bob' : '')}
+          </div>
+          <div class="flex-1 text-center">
+            ${renderShopItemImgs(item, qty)}
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-lg sm:text-2xl font-black">
+          <span class="px-3 py-1.5 rounded-2xl" style="background:#FFFFFF;border:2.5px solid #E5D5BF;">
+            ${qtyObj.word}${state.settings.textMode === 'jyutping' ? `<span class="block st-jyutping">${qtyObj.jyutping}</span>` : ''}
+          </span>
+          <span class="px-4 py-1.5 rounded-2xl min-w-[68px] text-center" style="${state.clfCompleted ? 'background:#DCFCE7;border:3px solid #22C55E;color:#14532D;' : 'background:#FEF9C3;border:3px dashed #EAB308;color:#854D0E;'}">
+            ${state.clfCompleted ? item.classifier : '？'}
+            ${state.clfCompleted && state.settings.textMode === 'jyutping' ? `<span class="block st-jyutping">${CLASSIFIER_MAP[item.classifier].jyutping}</span>` : ''}
+          </span>
+          <span class="px-3 py-1.5 rounded-2xl" style="background:#FFFFFF;border:2.5px solid #E5D5BF;">
+            ${item.name}${state.settings.textMode === 'jyutping' ? `<span class="block st-jyutping">${item.jyutping}</span>` : ''}
+          </span>
+        </div>
+      </div>
+
+      ${!state.clfCompleted ? `
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-black" style="color:#6E5C4E;">揀啱嘅量詞幫動物買嘢啦！</span>
+          ${showHint ? `<span class="text-xs font-extrabold" style="color:#B45309;">✨ 睇吓發光嗰張卡</span>` : ''}
+        </div>
+        <div class="${gridCls}">
+          ${state.clfChoices.map((cls) => {
+            const info = CLASSIFIER_MAP[cls];
+            const isHint = showHint && cls === item.classifier;
+            const isWig = state.clfWiggleId === cls;
+            return `
+              <button type="button" class="st-choice-card ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="clf-choice" data-cls="${cls}">
+                ${renderClassifierIconSvg(cls, 'w-14 h-14 sm:w-16 sm:h-16')}
+                <div class="text-3xl font-black leading-none" style="color:#2B231D;">${cls}</div>
+                ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${info.jyutping}</div>` : ''}
+                ${state.settings.textMode !== 'none' ? `<div class="text-xs font-bold" style="color:#6E5C4E;">${info.hint}</div>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : `
+        <div class="st-card p-4 text-center" style="background:#F0FDF4;border-color:#22C55E;">
+          <div class="text-xl sm:text-2xl font-black mb-3" style="color:#14532D;">係喇！${qtyObj.word}${item.classifier}${item.name}！</div>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button type="button" class="st-btn st-btn-amber" data-action="clf-replay-ans">
+              ${renderSpeakerSvg('w-5 h-5')}
+              <span>跟我講一次</span>
+            </button>
+            <button type="button" class="st-btn st-btn-green" data-action="clf-next">
+              <span>下一題 →</span>
+            </button>
+          </div>
+        </div>
+      `}
+
+      ${state.settings.scoringBar ? renderScoringBar() : ''}
+    </div>
+  `;
+}

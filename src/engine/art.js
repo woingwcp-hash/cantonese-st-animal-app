@@ -1,0 +1,215 @@
+/* =========================================================================
+   Kawaii Cartoon Art Renderer & Layered Die-Cut Scene Compositor
+   Uses WebP picture-book illustrations + spatial CSS/HTML compositing.
+   Tiny crisp inline SVG icons only for UI controls (star/speaker/lock/home)
+   and abstract classifier shape hints (隻/條/個/本/杯/粒).
+   ========================================================================= */
+
+import { ANIMALS, OBJECTS, PLACES } from '../data/lexicon.js';
+
+export const ASSET_URLS = {
+  animal: (id) => `./assets/images/animals/${id}.webp`,
+  object: (id) => `./assets/images/objects/${id}.webp`,
+  verb: (id) => `./assets/images/verbs/${id}.webp`,
+  scene: (id) => `./assets/images/scenes/${id}.webp`
+};
+
+export function renderAnimalImg(id, sizeClass = 'w-16 h-16', extraClass = '') {
+  const name = ANIMALS[id]?.name || id;
+  return `<img src="${ASSET_URLS.animal(id)}" alt="${name}" class="st-sticker-img object-contain select-none pointer-events-none ${sizeClass} ${extraClass}" draggable="false" />`;
+}
+
+export function renderObjectImg(id, sizeClass = 'w-14 h-14', extraClass = '') {
+  const name = OBJECTS[id]?.name || id;
+  return `<img src="${ASSET_URLS.object(id)}" alt="${name}" class="st-sticker-img object-contain select-none pointer-events-none ${sizeClass} ${extraClass}" draggable="false" />`;
+}
+
+export function renderVerbImg(id, sizeClass = 'w-16 h-16', extraClass = '') {
+  return `<img src="${ASSET_URLS.verb(id)}" alt="${id}" class="rounded-2xl object-cover select-none pointer-events-none shadow-sm border-2 border-[#EFE4D2] ${sizeClass} ${extraClass}" draggable="false" />`;
+}
+
+export function renderShopItemImgs(item, count = 1) {
+  const renderOne = (cls) => item.kind === 'animal' ? renderAnimalImg(item.id, cls) : renderObjectImg(item.id, cls);
+  if (count === 1) return `<div class="flex items-center justify-center">${renderOne('w-32 h-32 sm:w-36 sm:h-36')}</div>`;
+  if (count === 2) return `<div class="flex items-center justify-center gap-3">${renderOne('w-24 h-24 sm:w-28 sm:h-28')}${renderOne('w-24 h-24 sm:w-28 sm:h-28')}</div>`;
+  return `<div class="flex items-center justify-center gap-1.5 sm:gap-2">${renderOne('w-20 h-20 sm:w-24 sm:h-24')}${renderOne('w-20 h-20 sm:w-24 sm:h-24')}${renderOne('w-20 h-20 sm:w-24 sm:h-24')}</div>`;
+}
+
+/* Spatial Diagram Thumbnail for Module 3 "Where" Choice Cards */
+export function renderSpatialBadge(placeId, sizeClass = 'w-20 h-14') {
+  const p = PLACES[placeId];
+  const sceneKey = p?.scene || 'grass';
+  // Cute mini painted backdrop with clear glowing orange marker dot indicating position
+  let dotStyle = 'left:50%;top:55%;';
+  if (placeId === 'house_in') dotStyle = 'left:53%;top:66%;';
+  else if (placeId === 'house_on') dotStyle = 'left:50%;top:22%;';
+  else if (placeId === 'box_in') dotStyle = 'left:48%;top:54%;';
+  else if (placeId === 'tree_under') dotStyle = 'left:50%;top:74%;';
+  else if (placeId === 'grass_on') dotStyle = 'left:50%;top:62%;';
+  else if (placeId === 'table_front') dotStyle = 'left:50%;top:74%;';
+  else if (placeId === 'bathtub') dotStyle = 'left:46%;top:50%;';
+  else if (placeId === 'park') dotStyle = 'left:38%;top:60%;';
+
+  return `
+    <div class="relative overflow-hidden rounded-xl border-2 border-[#E5D5BF] bg-[#E8F6FF] ${sizeClass}">
+      <img src="${ASSET_URLS.scene(sceneKey)}" alt="${p?.name || ''}" class="w-full h-full object-cover block" draggable="false" />
+      <span class="st-spatial-dot" style="${dotStyle}"></span>
+    </div>
+  `;
+}
+
+/* Classifier abstract visual shape hints (always clear for pre-readers) */
+export function renderClassifierIconSvg(cls, sizeClass = 'w-12 h-12') {
+  const s = '#5C4332';
+  let inner = '';
+  if (cls === '隻') {
+    inner = `
+      <ellipse cx="50" cy="60" rx="18" ry="15" fill="#FDBA74" stroke="${s}" stroke-width="3.2"/>
+      <circle cx="29" cy="40" r="8" fill="#FDBA74" stroke="${s}" stroke-width="3"/>
+      <circle cx="43" cy="29" r="8" fill="#FDBA74" stroke="${s}" stroke-width="3"/>
+      <circle cx="58" cy="29" r="8" fill="#FDBA74" stroke="${s}" stroke-width="3"/>
+      <circle cx="72" cy="40" r="8" fill="#FDBA74" stroke="${s}" stroke-width="3"/>
+    `;
+  } else if (cls === '條') {
+    inner = `
+      <path d="M16 62 Q40 24 84 48" fill="none" stroke="#38BDF8" stroke-width="18" stroke-linecap="round"/>
+      <path d="M16 62 Q40 24 84 48" fill="none" stroke="${s}" stroke-width="2.5" stroke-linecap="round" opacity="0.32"/>
+      <circle cx="24" cy="53" r="3.5" fill="#FFFFFF" opacity="0.88"/>
+    `;
+  } else if (cls === '個') {
+    inner = `
+      <circle cx="50" cy="50" r="28" fill="#FB7185" stroke="${s}" stroke-width="3.2"/>
+      <ellipse cx="40" cy="39" rx="6" ry="9" transform="rotate(26 40 39)" fill="#FFFFFF" opacity="0.55"/>
+    `;
+  } else if (cls === '本') {
+    inner = `
+      <path d="M18 32 L50 24 L82 32 L82 74 L50 82 L18 74 Z" fill="#60A5FA" stroke="${s}" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M24 34 L49 29 L49 74 L24 69 Z" fill="#FFFFFF"/>
+      <path d="M51 29 L76 34 L76 69 L51 74 Z" fill="#FFFBEB"/>
+    `;
+  } else if (cls === '杯') {
+    inner = `
+      <polygon points="28,28 72,28 65,80 35,80" fill="#BAE6FD" stroke="${s}" stroke-width="3.2" stroke-linejoin="round"/>
+      <polygon points="32,46 68,46 64,77 36,77" fill="#38BDF8"/>
+      <ellipse cx="50" cy="28" rx="22" ry="5" fill="#F0F9FF" stroke="${s}" stroke-width="2.6"/>
+    `;
+  } else if (cls === '粒') {
+    inner = `
+      <circle cx="50" cy="56" r="14" fill="#F43F5E" stroke="${s}" stroke-width="3.2"/>
+      <circle cx="45" cy="51" r="3.5" fill="#FFFFFF" opacity="0.7"/>
+      <circle cx="32" cy="34" r="5" fill="#FDE047"/>
+      <circle cx="68" cy="36" r="5" fill="#FDE047"/>
+    `;
+  }
+  return `<svg viewBox="0 0 100 100" class="${sizeClass}" aria-hidden="true">${inner}</svg>`;
+}
+
+/* Layered Painted Storybook Stage Composer (4:3 responsive container) */
+export function renderScene({ animalId, verbId, objectId, placeId, activeAnim = false }) {
+  const effectivePlace = placeId || (verbId === 'bath' ? 'bathtub' : 'grass');
+  const sceneKey = PLACES[effectivePlace]?.scene || 'grass';
+
+  // Exact placement coordinates (% of 4:3 stage) tuned to the generated backdrops
+  let animalPos = 'left:39%;bottom:10%;width:38%;';
+  let propPos = 'left:69%;bottom:14%;width:24%;';
+  let overlayHtml = '';
+
+  if (effectivePlace === 'park') {
+    animalPos = 'left:34%;bottom:10%;width:39%;';
+    propPos = 'left:60%;bottom:12%;width:23%;';
+  } else if (effectivePlace === 'house_in') {
+    animalPos = 'left:53%;bottom:17%;width:22%;';
+    propPos = 'left:67%;bottom:15%;width:16%;';
+  } else if (effectivePlace === 'house_on') {
+    animalPos = 'left:48%;top:2%;width:27%;';
+    propPos = 'left:70%;top:12%;width:18%;';
+  } else if (effectivePlace === 'box_in') {
+    animalPos = 'left:46%;bottom:30%;width:31%;';
+    propPos = 'left:66%;bottom:31%;width:18%;';
+    // Translucent warm-wood front lip band effect so animal looks clearly inside the toy box
+    overlayHtml += `<div class="st-box-lip" aria-hidden="true"></div>`;
+  } else if (effectivePlace === 'tree_under') {
+    animalPos = 'left:44%;bottom:7%;width:31%;';
+    propPos = 'left:68%;bottom:9%;width:20%;';
+  } else if (effectivePlace === 'table_front') {
+    animalPos = 'left:45%;bottom:5%;width:38%;';
+    propPos = 'left:71%;bottom:10%;width:21%;';
+  } else if (effectivePlace === 'bathtub' || verbId === 'bath') {
+    animalPos = 'left:44%;bottom:30%;width:34%;';
+    propPos = 'left:70%;bottom:36%;width:18%;';
+    overlayHtml += `
+      <div class="st-tub-bubbles" aria-hidden="true">
+        <span class="st-foam-puff" style="left:28%;bottom:24%;width:18%;height:14%;"></span>
+        <span class="st-foam-puff" style="left:41%;bottom:22%;width:22%;height:16%;"></span>
+        <span class="st-foam-puff" style="left:56%;bottom:25%;width:19%;height:15%;"></span>
+        <span class="st-foam-puff" style="left:36%;bottom:31%;width:15%;height:11%;"></span>
+        <span class="st-foam-puff" style="left:50%;bottom:30%;width:14%;height:10%;"></span>
+      </div>
+    `;
+  }
+
+  // Decide prop sticker
+  let propId = objectId || null;
+  if (!propId && verbId && verbId !== 'bath' && verbId !== 'sleep') {
+    const defaults = { eat: 'apple', drink: 'water', kick: 'ball', read: 'storybook', draw: 'sketchbook' };
+    propId = defaults[verbId] || null;
+  }
+
+  // Sleep badge overlay
+  if (verbId === 'sleep') {
+    overlayHtml += `
+      <div class="st-sleep-badge" aria-hidden="true">
+        <span class="st-zzz">Z</span>
+        <span class="st-zzz st-zzz-2">z</span>
+      </div>
+    `;
+  }
+
+  if (activeAnim) {
+    overlayHtml += `
+      <div class="st-stage-sparkles" aria-hidden="true">
+        <span class="st-spark" style="left:16%;top:18%;">✦</span>
+        <span class="st-spark" style="left:82%;top:16%;animation-delay:0.25s;color:#F472B6;">✦</span>
+        <span class="st-spark" style="left:22%;top:64%;animation-delay:0.45s;color:#38BDF8;">★</span>
+        <span class="st-spark" style="left:80%;top:58%;animation-delay:0.15s;color:#FACC15;">★</span>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="st-scene-composer">
+      <img src="${ASSET_URLS.scene(sceneKey)}" alt="場景背景" class="st-scene-bg" draggable="false" />
+      ${animalId ? `
+        <div class="st-scene-animal ${activeAnim ? 'anim-happy-pop' : ''}" style="${animalPos}">
+          <img src="${ASSET_URLS.animal(animalId)}" alt="${ANIMALS[animalId]?.name || ''}" class="w-full h-auto block st-sticker-img ${activeAnim ? 'svg-bob' : ''}" draggable="false" />
+        </div>
+      ` : ''}
+      ${propId && OBJECTS[propId] ? `
+        <div class="st-scene-prop ${activeAnim ? 'anim-happy-pop' : ''}" style="${propPos}">
+          <img src="${ASSET_URLS.object(propId)}" alt="${OBJECTS[propId]?.name || ''}" class="w-full h-auto block st-sticker-img" draggable="false" />
+        </div>
+      ` : ''}
+      ${overlayHtml}
+    </div>
+  `;
+}
+
+/* Crisp compact UI icons */
+export function renderStarSvg(filled, sizeClass = 'w-5 h-5') {
+  if (filled) {
+    return `<svg viewBox="0 0 24 24" class="${sizeClass}" aria-hidden="true"><path d="M12 2.4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.4z" fill="#F59E0B" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" class="${sizeClass}" aria-hidden="true"><path d="M12 3l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9L12 3z" fill="none" stroke="#CBB597" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+
+export function renderSpeakerSvg(sizeClass = 'w-5 h-5') {
+  return `<svg viewBox="0 0 24 24" class="${sizeClass}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9 9 0 0 1 0 13.6"/></svg>`;
+}
+
+export function renderLockSvg(sizeClass = 'w-5 h-5') {
+  return `<svg viewBox="0 0 24 24" class="${sizeClass}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+}
+
+export function renderHomeSvg(sizeClass = 'w-5 h-5') {
+  return `<svg viewBox="0 0 24 24" class="${sizeClass}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>`;
+}
