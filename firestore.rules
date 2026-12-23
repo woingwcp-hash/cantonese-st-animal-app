@@ -1,0 +1,190 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection therapistConfigs/{ownerId} (ID: Firebase Auth UID of owner) ->
+//   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//   level: int (required, 1..3)
+//   svoStructure: string (required, 'sv' | 'svo' | 'spvo' | 'free')
+//   activeClassifiers: list<string> (required, size 2..6, subset of ['隻','條','個','本','杯','粒'], unique)
+//   activeWhTypes: list<string> (required, size 1..3, subset of ['who','what_doing','where'], unique)
+//   sequencingSteps: int (required, 2..4)
+//   rate: number (required, 0.5..1.5)
+//   textMode: string (required, 'none' | 'text' | 'jyutping')
+//   lowMotion: bool (required)
+//   scoringBar: bool (required)
+//   stars: int (required, 0..5)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create and update)
+//
+// Collection sessionRecords/{recordId} (ID: auto-generated) ->
+//   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//   childLabel: string (required, size <= 60)
+//   level: int (required, 1..3)
+//   svoInd, svoPrompt, svoRetry: int (required, 0..9999)
+//   clfInd, clfPrompt, clfRetry: int (required, 0..9999)
+//   whInd, whPrompt, whRetry: int (required, 0..9999)
+//   seqInd, seqPrompt, seqRetry: int (required, 0..9999)
+//   totalTrials: int (required, 0..99999, exact sum of 12 count fields)
+//   accuracyPct: int (required, 0..100)
+//   notes: string (required, size <= 500)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create and update)
+//
+// Access Matrix:
+// - /therapistConfigs/{ownerId}:
+//     get, list, delete: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid)
+//     create: owner only (isOwner(ownerId) && request.resource.data.ownerId == request.auth.uid && isValidTherapistConfig)
+//     update: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidTherapistConfig)
+// - /sessionRecords/{recordId}:
+//     get, list, delete: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidSessionRecord)
+//     update: owner only (resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidSessionRecord)
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidCount(val) {
+      return val is int && val >= 0 && val <= 9999;
+    }
+
+    function isValidTherapistConfig(data) {
+      let allowed = [
+        'ownerId', 'level', 'svoStructure', 'activeClassifiers', 'activeWhTypes',
+        'sequencingSteps', 'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
+        'createdAt', 'updatedAt'
+      ];
+      return hasRequiredFields(data, allowed)
+        && hasOnlyAllowedFields(data, allowed)
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.level is int
+        && data.level >= 1 && data.level <= 3
+        && data.svoStructure is string
+        && data.svoStructure in ['sv', 'svo', 'spvo', 'free']
+        && data.activeClassifiers is list
+        && data.activeClassifiers.size() >= 2
+        && data.activeClassifiers.size() <= 6
+        && data.activeClassifiers.hasOnly(['隻', '條', '個', '本', '杯', '粒'])
+        && data.activeClassifiers.toSet().size() == data.activeClassifiers.size()
+        && data.activeWhTypes is list
+        && data.activeWhTypes.size() >= 1
+        && data.activeWhTypes.size() <= 3
+        && data.activeWhTypes.hasOnly(['who', 'what_doing', 'where'])
+        && data.activeWhTypes.toSet().size() == data.activeWhTypes.size()
+        && data.sequencingSteps is int
+        && data.sequencingSteps >= 2 && data.sequencingSteps <= 4
+        && data.rate is number
+        && data.rate >= 0.5 && data.rate <= 1.5
+        && data.textMode is string
+        && data.textMode in ['none', 'text', 'jyutping']
+        && data.lowMotion is bool
+        && data.scoringBar is bool
+        && data.stars is int
+        && data.stars >= 0 && data.stars <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionRecord(data) {
+      let allowed = [
+        'ownerId', 'childLabel', 'level',
+        'svoInd', 'svoPrompt', 'svoRetry',
+        'clfInd', 'clfPrompt', 'clfRetry',
+        'whInd', 'whPrompt', 'whRetry',
+        'seqInd', 'seqPrompt', 'seqRetry',
+        'totalTrials', 'accuracyPct', 'notes',
+        'createdAt', 'updatedAt'
+      ];
+      let sum = data.svoInd + data.svoPrompt + data.svoRetry
+        + data.clfInd + data.clfPrompt + data.clfRetry
+        + data.whInd + data.whPrompt + data.whRetry
+        + data.seqInd + data.seqPrompt + data.seqRetry;
+      return hasRequiredFields(data, allowed)
+        && hasOnlyAllowedFields(data, allowed)
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.childLabel is string
+        && data.childLabel.size() <= 60
+        && data.level is int
+        && data.level >= 1 && data.level <= 3
+        && isValidCount(data.svoInd)
+        && isValidCount(data.svoPrompt)
+        && isValidCount(data.svoRetry)
+        && isValidCount(data.clfInd)
+        && isValidCount(data.clfPrompt)
+        && isValidCount(data.clfRetry)
+        && isValidCount(data.whInd)
+        && isValidCount(data.whPrompt)
+        && isValidCount(data.whRetry)
+        && isValidCount(data.seqInd)
+        && isValidCount(data.seqPrompt)
+        && isValidCount(data.seqRetry)
+        && data.totalTrials is int
+        && data.totalTrials >= 0 && data.totalTrials <= 99999
+        && data.totalTrials == sum
+        && data.accuracyPct is int
+        && data.accuracyPct >= 0 && data.accuracyPct <= 100
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /therapistConfigs/{ownerId} {
+      allow get: if isOwner(ownerId);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(ownerId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidTherapistConfig(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(ownerId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidTherapistConfig(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /sessionRecords/{recordId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSessionRecord(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidSessionRecord(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

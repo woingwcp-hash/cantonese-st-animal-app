@@ -8,7 +8,14 @@ import { SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from './data/sequencingItems.j
 
 import { SFX } from './engine/sfx.js';
 import { AUDIO } from './engine/audio.js';
-import { defaultSettings, emptyStats, loadSavedState, saveState } from './engine/storage.js';
+import { defaultSettings, emptyStats } from './engine/storage.js';
+import { signInWithGoogle, signOutAccount } from './engine/firebase.js';
+import {
+  subscribeAuthAndCloudData,
+  saveTherapistConfig,
+  saveSessionRecord,
+  deleteSessionRecord
+} from './engine/cloudSync.js';
 import { renderStarSvg } from './engine/art.js';
 
 import { renderTopBar } from './ui/topBar.js';
@@ -16,19 +23,29 @@ import { renderHome } from './ui/home.js';
 import { renderSvo, getSvoSlotsDef, getSvoSentenceParts } from './ui/svoModule.js';
 import { renderClassifier } from './ui/classifierModule.js';
 import { renderWh, getWhModelParts } from './ui/whModule.js';
-import { renderSequencing, buildSeqNarrative } from './ui/sequencingModule.js';
+import { renderSequencing } from './ui/sequencingModule.js';
 import { renderRewardModal } from './ui/rewardParty.js';
 import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsole.js';
 
 /* =========================================================================
-   App State
+   App State (In-Memory defaults; synced to Firestore when signed in)
    ========================================================================= */
-const saved = loadSavedState();
 const state = {
   screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing'
-  settings: Object.assign(defaultSettings(), saved && saved.settings ? saved.settings : {}),
-  stars: saved && typeof saved.stars === 'number' ? Math.max(0, Math.min(5, saved.stars)) : 0,
-  stats: saved && saved.stats ? Object.assign(emptyStats(), saved.stats) : emptyStats(),
+  settings: defaultSettings(),
+  stars: 0,
+  stats: emptyStats(),
+
+  /* Cloud Auth & Session Sync */
+  authUser: null,
+  authBusy: false,
+  authNeedsExternalBrowser: false,
+  authExternalUrl: '',
+  saveBusy: false,
+  cloudError: '',
+  childLabel: '',
+  sessionNotes: '',
+  savedRecords: [],
 
   consoleOpen: false,
   rewardOpen: false,
@@ -97,8 +114,14 @@ const state = {
   copyStatus: ''
 };
 
-if (state.settings.voiceURI) {
-  AUDIO.setSelectedURI(state.settings.voiceURI);
+let syncingFromCloud = false;
+
+function persistCloudConfig() {
+  if (!state.authUser || syncingFromCloud) return;
+  saveTherapistConfig(state.authUser, state.settings, state.stars).catch((err) => {
+    state.cloudError = err instanceof Error ? err.message : String(err);
+    render();
+  });
 }
 
 /* =========================================================================
@@ -161,7 +184,6 @@ function renderTextLabel(label, jyutping, cls = 'st-label-lg') {
 function recordTrial(mod, outcome) {
   if (!state.stats[mod]) return;
   state.stats[mod][outcome] += 1;
-  saveState(state);
 }
 
 function awardStar(originEl) {
@@ -173,7 +195,7 @@ function awardStar(originEl) {
   const finish = () => {
     state.stars = Math.min(5, nextStar);
     SFX.star(state.stars);
-    saveState(state);
+    persistCloudConfig();
     render();
     if (state.stars >= 5) setTimeout(() => openRewardParty(), 650);
   };
@@ -229,7 +251,7 @@ function applyLevelPreset(level) {
     state.settings.sequencingSteps = 4;
     state.settings.rate = 0.92;
   }
-  saveState(state);
+  persistCloudConfig();
   if (state.screen === 'svo') setupSvoRound();
   if (state.screen === 'classifier') setupClfRound();
   if (state.screen === 'wh') setupWhRound();
@@ -331,7 +353,6 @@ function setupSeqRound() {
   const indices = story.slices[len] || [0, 1, 2];
   const steps = indices.map((i) => story.steps[i]);
   let pool = shuffle(steps);
-  // Ensure tray isn't accidentally already in exact order when >= 2 cards
   if (pool.length >= 2 && pool.every((s, idx) => s.id === steps[idx].id)) {
     pool = pool.slice(1).concat(pool[0]);
   }
@@ -395,7 +416,7 @@ function closeRewardAndReset() {
   if (rewardCtaTimer) clearTimeout(rewardCtaTimer);
   state.rewardOpen = false;
   state.stars = 0;
-  saveState(state);
+  persistCloudConfig();
   if (state.screen === 'svo') setupSvoRound();
   if (state.screen === 'classifier') setupClfRound();
   if (state.screen === 'wh') setupWhRound();
@@ -684,6 +705,57 @@ function handleClinicalScore(outcome) {
   render();
 }
 
+async function handleSignIn() {
+  state.authBusy = true;
+  state.cloudError = '';
+  state.authNeedsExternalBrowser = false;
+  render();
+  try {
+    const res = await signInWithGoogle();
+    if (res.redirected) return;
+    if (res.needsExternalBrowser) {
+      state.authNeedsExternalBrowser = true;
+      state.authExternalUrl = res.standaloneUrl || '';
+    } else if (res.user) {
+      showToast('✅ 已登入 Google 帳號');
+    }
+  } catch (err) {
+    state.cloudError = err instanceof Error ? err.message : String(err);
+  } finally {
+    state.authBusy = false;
+    render();
+  }
+}
+
+async function handleSaveSession() {
+  state.saveBusy = true;
+  state.cloudError = '';
+  state.authNeedsExternalBrowser = false;
+  render();
+  try {
+    const res = await saveSessionRecord({
+      childLabel: state.childLabel,
+      level: state.settings.level,
+      stats: state.stats,
+      notes: state.sessionNotes
+    });
+    if (res.redirected) return;
+    if (res.needsExternalBrowser) {
+      state.authNeedsExternalBrowser = true;
+      state.authExternalUrl = res.standaloneUrl || '';
+    } else if (res.saved) {
+      state.copyStatus = '已儲存本節記錄到雲端！';
+      showToast('💾 已儲存本節訓練記錄');
+      setTimeout(() => { state.copyStatus = ''; render(); }, 2500);
+    }
+  } catch (err) {
+    state.cloudError = err instanceof Error ? err.message : String(err);
+  } finally {
+    state.saveBusy = false;
+    render();
+  }
+}
+
 function copyReport() {
   const text = buildSessionReportText(state);
   const ok = () => {
@@ -758,7 +830,20 @@ function render() {
     voiceSelect.addEventListener('change', (e) => {
       AUDIO.setSelectedURI(e.target.value);
       state.settings.voiceURI = e.target.value;
-      saveState(state);
+    });
+  }
+
+  const childInput = document.getElementById('child-label-input');
+  if (childInput) {
+    childInput.addEventListener('input', (e) => {
+      state.childLabel = e.target.value.slice(0, 60);
+    });
+  }
+
+  const notesInput = document.getElementById('session-notes-input');
+  if (notesInput) {
+    notesInput.addEventListener('input', (e) => {
+      state.sessionNotes = e.target.value.slice(0, 500);
     });
   }
 }
@@ -791,7 +876,7 @@ document.getElementById('app').addEventListener('click', (e) => {
       state.settings.svoStructure = state.settings.level === 1 ? 'sv' : (state.settings.level === 2 ? 'svo' : 'spvo');
       setupSvoRound();
     }
-    saveState(state);
+    persistCloudConfig();
     return render();
   }
   if (act === 'svo-choice') return handleSvoChoice(btn.dataset.slot, btn.dataset.id, e, btn);
@@ -908,13 +993,38 @@ document.getElementById('app').addEventListener('click', (e) => {
   }
   if (act === 'reward-close') return closeRewardAndReset();
 
+  /* Cloud Auth & Session Records */
+  if (act === 'auth-signin') return handleSignIn();
+  if (act === 'auth-signout') {
+    signOutAccount().then(() => {
+      state.cloudError = '';
+      state.authNeedsExternalBrowser = false;
+      showToast('已登出帳號');
+    }).catch((err) => {
+      state.cloudError = err instanceof Error ? err.message : String(err);
+      render();
+    });
+    return;
+  }
+  if (act === 'save-session') return handleSaveSession();
+  if (act === 'delete-record') {
+    const recId = btn.dataset.id;
+    deleteSessionRecord(recId).then(() => {
+      showToast('已刪除該筆記錄');
+    }).catch((err) => {
+      state.cloudError = err instanceof Error ? err.message : String(err);
+      render();
+    });
+    return;
+  }
+
   /* Therapist Console */
   if (act === 'console-close') { state.consoleOpen = false; return render(); }
   if (act === 'set-level') { SFX.tap(); return applyLevelPreset(Number(btn.dataset.lv)); }
   if (act === 'set-svo-struct') {
     SFX.tap();
     state.settings.svoStructure = btn.dataset.id;
-    saveState(state);
+    persistCloudConfig();
     if (state.screen === 'svo') setupSvoRound();
     return render();
   }
@@ -929,7 +1039,7 @@ document.getElementById('app').addEventListener('click', (e) => {
       cur.push(cid);
       state.settings.activeClassifiers = cur;
     }
-    saveState(state);
+    persistCloudConfig();
     if (state.screen === 'classifier') setupClfRound();
     return render();
   }
@@ -944,14 +1054,14 @@ document.getElementById('app').addEventListener('click', (e) => {
       cur.push(wid);
       state.settings.activeWhTypes = cur;
     }
-    saveState(state);
+    persistCloudConfig();
     if (state.screen === 'wh') setupWhRound();
     return render();
   }
   if (act === 'set-seq-steps') {
     SFX.tap();
     state.settings.sequencingSteps = Number(btn.dataset.steps);
-    saveState(state);
+    persistCloudConfig();
     if (state.screen === 'sequencing') setupSeqRound();
     return render();
   }
@@ -959,19 +1069,64 @@ document.getElementById('app').addEventListener('click', (e) => {
     SFX.unlockAudio();
     return AUDIO.speak('你好呀！歡迎嚟到粵語動物說話樂園，一齊講廣東話啦！', state.settings.rate);
   }
-  if (act === 'set-rate') { SFX.tap(); state.settings.rate = Number(btn.dataset.rate); saveState(state); return render(); }
-  if (act === 'set-text') { SFX.tap(); state.settings.textMode = btn.dataset.mode; saveState(state); return render(); }
-  if (act === 'toggle-low-motion') { SFX.tap(); state.settings.lowMotion = !state.settings.lowMotion; saveState(state); return render(); }
-  if (act === 'toggle-scoring') { SFX.tap(); state.settings.scoringBar = !state.settings.scoringBar; saveState(state); return render(); }
+  if (act === 'set-rate') { SFX.tap(); state.settings.rate = Number(btn.dataset.rate); persistCloudConfig(); return render(); }
+  if (act === 'set-text') { SFX.tap(); state.settings.textMode = btn.dataset.mode; persistCloudConfig(); return render(); }
+  if (act === 'toggle-low-motion') { SFX.tap(); state.settings.lowMotion = !state.settings.lowMotion; persistCloudConfig(); return render(); }
+  if (act === 'toggle-scoring') { SFX.tap(); state.settings.scoringBar = !state.settings.scoringBar; persistCloudConfig(); return render(); }
   if (act === 'open-reward-now') { state.consoleOpen = false; return openRewardParty(); }
-  if (act === 'reset-stars') { SFX.tap(); state.stars = 0; saveState(state); showToast('已重設星星為 0/5'); return render(); }
+  if (act === 'reset-stars') { SFX.tap(); state.stars = 0; persistCloudConfig(); showToast('已重設星星為 0/5'); return render(); }
   if (act === 'copy-report') return copyReport();
-  if (act === 'reset-stats') { SFX.tap(); state.stats = emptyStats(); saveState(state); showToast('已重設本節訓練記錄'); return render(); }
+  if (act === 'reset-stats') { SFX.tap(); state.stats = emptyStats(); showToast('已重設本節訓練記錄'); return render(); }
 });
 
 window.__onStVoicesUpdated = () => {
   if (state.consoleOpen) render();
 };
+
+/* Auth-gated Firestore live subscriptions */
+subscribeAuthAndCloudData({
+  onAuthUser: (user) => {
+    state.authUser = user || null;
+    if (user) {
+      state.authNeedsExternalBrowser = false;
+      state.cloudError = '';
+    }
+    render();
+  },
+  onConfig: (data) => {
+    if (!data) return;
+    syncingFromCloud = true;
+    state.settings = {
+      ...state.settings,
+      level: [1, 2, 3].includes(data.level) ? data.level : state.settings.level,
+      svoStructure: data.svoStructure || state.settings.svoStructure,
+      activeClassifiers: Array.isArray(data.activeClassifiers) && data.activeClassifiers.length >= 2
+        ? data.activeClassifiers
+        : state.settings.activeClassifiers,
+      activeWhTypes: Array.isArray(data.activeWhTypes) && data.activeWhTypes.length >= 1
+        ? data.activeWhTypes
+        : state.settings.activeWhTypes,
+      sequencingSteps: [2, 3, 4].includes(data.sequencingSteps) ? data.sequencingSteps : state.settings.sequencingSteps,
+      rate: typeof data.rate === 'number' ? data.rate : state.settings.rate,
+      textMode: data.textMode || state.settings.textMode,
+      lowMotion: typeof data.lowMotion === 'boolean' ? data.lowMotion : state.settings.lowMotion,
+      scoringBar: typeof data.scoringBar === 'boolean' ? data.scoringBar : state.settings.scoringBar
+    };
+    if (typeof data.stars === 'number') {
+      state.stars = Math.max(0, Math.min(5, data.stars));
+    }
+    syncingFromCloud = false;
+    render();
+  },
+  onRecords: (list) => {
+    state.savedRecords = list || [];
+    render();
+  },
+  onError: (err) => {
+    state.cloudError = err instanceof Error ? err.message : String(err);
+    render();
+  }
+});
 
 /* Register PWA service worker cleanly when served over http(s) */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

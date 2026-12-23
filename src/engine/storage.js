@@ -1,8 +1,8 @@
 /* =========================================================================
-   Safe localStorage Persistence for Settings, Stars & 4-Module Stats
+   In-Memory Defaults (Cloud sync via Firestore when signed in with Google)
+   No login wall for young learners; unauthenticated play stays ephemeral
+   in memory without falling back to localStorage.
    ========================================================================= */
-
-const STORAGE_KEY = 'hk_st_animal_paradise_v2';
 
 export function defaultSettings() {
   return {
@@ -26,24 +26,4 @@ export function emptyStats() {
     wh:         { ind: 0, prompt: 0, retry: 0 },
     sequencing: { ind: 0, prompt: 0, retry: 0 }
   };
-}
-
-export function loadSavedState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (e) {
-    return null;
-  }
-}
-
-export function saveState(state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      settings: state.settings,
-      stars: state.stars,
-      stats: state.stats
-    }));
-  } catch (e) {}
 }

@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "TherapistConfig": {
+      "title": "Therapist Config",
+      "description": "Per-account therapist/parent settings and token board stars synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner.", "maxLength": 128 },
+        "level": { "type": "integer", "description": "Difficulty preset level (1-3).", "minimum": 1, "maximum": 3 },
+        "svoStructure": { "type": "string", "description": "Module 1 target structure.", "enum": ["sv", "svo", "spvo", "free"] },
+        "activeClassifiers": { "type": "array", "description": "Enabled Cantonese classifiers (2-6 items).", "minItems": 2, "maxItems": 6 },
+        "activeWhTypes": { "type": "array", "description": "Enabled Wh-question types (1-3 items).", "minItems": 1, "maxItems": 3 },
+        "sequencingSteps": { "type": "integer", "description": "Sequencing card count (2-4).", "minimum": 2, "maximum": 4 },
+        "rate": { "type": "number", "description": "Cantonese speech rate (0.5-1.5).", "minimum": 0.5, "maximum": 1.5 },
+        "textMode": { "type": "string", "description": "Text/Jyutping display mode.", "enum": ["none", "text", "jyutping"] },
+        "lowMotion": { "type": "boolean", "description": "Sensory-friendly low-motion mode." },
+        "scoringBar": { "type": "boolean", "description": "Show bottom therapist scoring bar." },
+        "stars": { "type": "integer", "description": "Token board star count (0-5).", "minimum": 0, "maximum": 5 },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp (immutable)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp." }
+      },
+      "required": [
+        "ownerId", "level", "svoStructure", "activeClassifiers", "activeWhTypes",
+        "sequencingSteps", "rate", "textMode", "lowMotion", "scoringBar", "stars",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SessionRecord": {
+      "title": "Session Record",
+      "description": "Completed speech therapy training session summary saved by a signed-in therapist or parent.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner.", "maxLength": 128 },
+        "childLabel": { "type": "string", "description": "Optional child nickname or code (no full real name required).", "maxLength": 60 },
+        "level": { "type": "integer", "description": "Difficulty level used (1-3).", "minimum": 1, "maximum": 3 },
+        "svoInd": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "svoPrompt": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "svoRetry": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "clfInd": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "clfPrompt": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "clfRetry": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "whInd": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "whPrompt": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "whRetry": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "seqInd": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "seqPrompt": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "seqRetry": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "totalTrials": { "type": "integer", "minimum": 0, "maximum": 99999 },
+        "accuracyPct": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "notes": { "type": "string", "description": "Optional therapist notes.", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp (immutable)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp." }
+      },
+      "required": [
+        "ownerId", "childLabel", "level",
+        "svoInd", "svoPrompt", "svoRetry",
+        "clfInd", "clfPrompt", "clfRetry",
+        "whInd", "whPrompt", "whRetry",
+        "seqInd", "seqPrompt", "seqRetry",
+        "totalTrials", "accuracyPct", "notes",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/therapistConfigs/{ownerId}": {
+      "schema": "TherapistConfig",
+      "description": "Owner-scoped therapist settings and token board state."
+    },
+    "/sessionRecords/{recordId}": {
+      "schema": "SessionRecord",
+      "description": "Owner-scoped clinical training session summary records."
+    }
+  }
+}

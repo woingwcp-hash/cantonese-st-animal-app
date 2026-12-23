@@ -1,6 +1,31 @@
 import { CLASSIFIERS } from '../data/lexicon.js';
 import { AUDIO } from '../engine/audio.js';
 import { renderSpeakerSvg } from '../engine/art.js';
+import { getStandaloneUrl } from '../engine/firebase.js';
+
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatRecordDate(ts) {
+  try {
+    if (ts && typeof ts.toDate === 'function') {
+      return ts.toDate().toLocaleString('zh-HK', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+  } catch (e) {}
+  return '剛剛';
+}
 
 export function buildSessionReportText(state) {
   const m = state.stats;
@@ -15,16 +40,20 @@ export function buildSessionReportText(state) {
   const allTot = allInd + allPro + allRet;
   const allPct = allTot ? Math.round((allInd / allTot) * 100) : 0;
   const nowStr = new Date().toLocaleString('zh-HK');
+  const labelLine = state.childLabel && state.childLabel.trim() ? `小朋友稱呼：${state.childLabel.trim()}` : '';
+  const notesLine = state.sessionNotes && state.sessionNotes.trim() ? `備註：${state.sessionNotes.trim()}` : '';
   return [
     `《粵語動物說話樂園》言語治療訓練簡報`,
     `日期時間：${nowStr}`,
+    labelLine,
     `目前級別：Lv ${state.settings.level}（${state.settings.level === 1 ? '2–3歲' : state.settings.level === 2 ? '3–4歲' : '4–6歲'}）`,
     fmt('彩色拼句工場 (SVO)', m.svo),
     fmt('動物量詞小商店', m.classifier),
     fmt('動物偵探問答屋 (Wh-)', m.wh),
     fmt('排程序圖卡 (故事排序)', m.sequencing),
-    `總計：共 ${allTot} 題｜獨立 ${allInd}｜提示 ${allPro}｜重試 ${allRet}（總獨立率 ${allPct}%）`
-  ].join('\n');
+    `總計：共 ${allTot} 題｜獨立 ${allInd}｜提示 ${allPro}｜重試 ${allRet}（總獨立率 ${allPct}%）`,
+    notesLine
+  ].filter(Boolean).join('\n');
 }
 
 export function renderConsoleModal(state) {
@@ -39,6 +68,9 @@ export function renderConsoleModal(state) {
                  (st.sequencing.ind + st.sequencing.prompt + st.sequencing.retry);
   const totPct = totAll ? Math.round((totInd / totAll) * 100) : 0;
 
+  const user = state.authUser;
+  const externalUrl = state.authExternalUrl || getStandaloneUrl();
+
   const statRow = (title, s) => {
     const t = s.ind + s.prompt + s.retry;
     const p = t ? Math.round((s.ind / t) * 100) : 0;
@@ -50,6 +82,28 @@ export function renderConsoleModal(state) {
     `;
   };
 
+  const historyHtml = user
+    ? (state.savedRecords && state.savedRecords.length > 0
+      ? state.savedRecords.map((rec) => `
+          <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border text-xs font-bold" style="background:#FFFBF2;border-color:#EFE4D2;">
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5" style="color:#2B231D;">
+                <span>${esc(rec.childLabel || '未命名練習')}</span>
+                <span class="px-1.5 py-0.5 rounded-full" style="background:#FEF3C7;color:#92400E;">Lv ${esc(rec.level)}</span>
+                <span class="px-1.5 py-0.5 rounded-full" style="background:#DCFCE7;color:#14532D;">獨立率 ${esc(rec.accuracyPct)}%</span>
+              </div>
+              <div class="tabular-nums" style="color:#6E5C4E;">
+                ${esc(formatRecordDate(rec.createdAt))}・共 ${esc(rec.totalTrials)} 題
+                （拼句 ${esc(rec.svoInd)}/${esc(rec.svoInd + rec.svoPrompt + rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${esc(rec.clfInd + rec.clfPrompt + rec.clfRetry)}・問答 ${esc(rec.whInd)}/${esc(rec.whInd + rec.whPrompt + rec.whRetry)}・排序 ${esc(rec.seqInd)}/${esc(rec.seqInd + rec.seqPrompt + rec.seqRetry)}）
+              </div>
+              ${rec.notes ? `<div class="break-words" style="color:#5E4C3E;">備註：${esc(rec.notes)}</div>` : ''}
+            </div>
+            <button type="button" class="px-2 py-1 rounded-lg border shrink-0 text-xs font-extrabold cursor-pointer" data-action="delete-record" data-id="${esc(rec.id)}" style="background:#FFF1F2;border-color:#FECDD3;color:#9F1239;" aria-label="刪除記錄">刪除</button>
+          </div>
+        `).join('')
+      : `<div class="text-xs font-bold py-2" style="color:#6E5C4E;">暫未有已儲存嘅訓練記錄。完成練習後按「儲存本節訓練記錄」即可同步到雲端。</div>`)
+    : `<div class="text-xs font-bold py-2" style="color:#6E5C4E;">登入 Google 帳號後，設定、星星同歷史訓練記錄會自動跨裝置同步。</div>`;
+
   return `
     <div class="st-modal-backdrop" role="dialog" aria-modal="true" aria-label="治療師與家長控制台">
       <div class="st-modal-panel">
@@ -59,6 +113,42 @@ export function renderConsoleModal(state) {
             <p class="text-xs font-bold m-0" style="color:#6E5C4E;">長按右上角鎖頭 1.5 秒解鎖，防止小朋友誤觸</p>
           </div>
           <button type="button" class="st-btn !min-h-[42px] !px-4 !rounded-full !text-sm" data-action="console-close">關閉</button>
+        </div>
+
+        <!-- 0. Account & Cloud Sync -->
+        <div class="st-console-section space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-black" style="color:#2B231D;">帳號與進度同步</div>
+            ${user
+              ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold" style="background:#DCFCE7;color:#14532D;">已登入・雲端同步中</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold" style="background:#F3F4F6;color:#4B5563;">訪客試玩模式</span>`}
+          </div>
+          ${user ? `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-bold min-w-0 truncate" style="color:#2B231D;">
+                ${esc(user.displayName || '')}${user.email ? `（${esc(user.email)}）` : ''}
+              </div>
+              <button type="button" class="st-btn !min-h-[38px] !px-3 !text-xs !rounded-full" data-action="auth-signout">登出</button>
+            </div>
+          ` : `
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="st-btn !min-h-[42px] !px-4 !text-sm st-btn-blue" data-action="auth-signin" ${state.authBusy ? 'disabled' : ''}>
+                ${state.authBusy ? '登入中…' : '使用 Google 帳號登入'}
+              </button>
+              <span class="text-xs font-bold" style="color:#6E5C4E;">小朋友照常可免登入即玩；登入後可跨裝置保存設定與訓練記錄</span>
+            </div>
+          `}
+          ${state.authNeedsExternalBrowser ? `
+            <div class="p-2.5 rounded-xl border text-xs font-bold" style="background:#FFFBEB;border-color:#FCD34D;color:#92400E;">
+              目前嵌入畫面可能無法彈出登入視窗：
+              <a href="${esc(externalUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-black" style="color:#1D4ED8;">Open in Browser to Sign In</a>
+            </div>
+          ` : ''}
+          ${state.cloudError ? `
+            <div class="p-2.5 rounded-xl border text-xs font-bold break-words" role="alert" style="background:#FFF1F2;border-color:#FECDD3;color:#9F1239;">
+              ${esc(state.cloudError)}
+            </div>
+          ` : ''}
         </div>
 
         <!-- 1. Level Presets -->
@@ -148,7 +238,7 @@ export function renderConsoleModal(state) {
             </button>
           </div>
           <select id="voice-select" class="w-full p-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFFBF2;color:#2B231D;">
-            ${voices.length ? voices.map((v) => `<option value="${v.voiceURI}" ${v.voiceURI === AUDIO.getSelectedURI() ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('') : `<option value="">系統預設 (zh-HK)</option>`}
+            ${voices.length ? voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === AUDIO.getSelectedURI() ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') : `<option value="">系統預設 (zh-HK)</option>`}
           </select>
 
           <div class="flex flex-wrap gap-2 items-center">
@@ -179,22 +269,44 @@ export function renderConsoleModal(state) {
           </div>
         </div>
 
-        <!-- 4. Session Report -->
-        <div class="st-console-section">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div class="text-sm font-black" style="color:#2B231D;">4. 本節訓練小結</div>
+        <!-- 4. Session Report & Cloud Save -->
+        <div class="st-console-section space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-black" style="color:#2B231D;">4. 本節訓練小結與紀錄儲存</div>
             <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full" style="background:#EFF6FF;color:#1E3A8A;">總獨立率 ${totPct}%（共 ${totAll} 題）</span>
           </div>
-          <div class="mb-3">
+          <div>
             ${statRow('彩色拼句工場 (SVO)', st.svo)}
             ${statRow('動物量詞小商店', st.classifier)}
             ${statRow('動物偵探問答屋 (Wh-)', st.wh)}
             ${statRow('排程序圖卡 (故事排序)', st.sequencing)}
           </div>
+
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="block text-xs font-extrabold" style="color:#6E5C4E;">
+              小朋友稱呼／代號（選填）
+              <input id="child-label-input" type="text" maxlength="60" value="${esc(state.childLabel || '')}" placeholder="例：仔仔 / K1-A" class="mt-1 w-full p-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFFBF2;color:#2B231D;" />
+            </label>
+            <label class="block text-xs font-extrabold" style="color:#6E5C4E;">
+              治療備註（選填）
+              <input id="session-notes-input" type="text" maxlength="500" value="${esc(state.sessionNotes || '')}" placeholder="例：今日量詞「條」有進步" class="mt-1 w-full p-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFFBF2;color:#2B231D;" />
+            </label>
+          </div>
+
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="st-btn !min-h-[42px] !text-sm st-btn-green" data-action="save-session" ${state.saveBusy ? 'disabled' : ''}>
+              ${state.saveBusy ? '儲存中…' : '💾 儲存本節訓練記錄'}
+            </button>
             <button type="button" class="st-btn !min-h-[42px] !text-sm st-btn-blue" data-action="copy-report">📋 複製文字簡報</button>
             <button type="button" class="st-btn !min-h-[42px] !text-sm" data-action="reset-stats">🗑️ 重設本節記錄</button>
-            ${state.copyStatus ? `<span class="text-xs font-extrabold" style="color:#15803D;">${state.copyStatus}</span>` : ''}
+            ${state.copyStatus ? `<span class="text-xs font-extrabold" style="color:#15803D;">${esc(state.copyStatus)}</span>` : ''}
+          </div>
+
+          <div class="pt-2 border-t" style="border-color:#EFE4D2;">
+            <div class="text-xs font-black mb-1.5" style="color:#2B231D;">已儲存歷史記錄（最近 20 筆）</div>
+            <div class="space-y-1.5">
+              ${historyHtml}
+            </div>
           </div>
         </div>
       </div>

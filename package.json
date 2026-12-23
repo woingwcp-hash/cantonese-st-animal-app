@@ -1,14 +1,18 @@
 {
   "name": "cantonese-st-animal-app",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "《粵語動物說話樂園》— 香港 2–6 歲廣東話言語治療互動 App（卡通繪本插畫、色彩語意 SVO 拼句、量詞、Wh- 疑問句、排程序圖卡、代幣獎勵板）",
+  "description": "《粵語動物說話樂園》— 香港 2–6 歲廣東話言語治療互動 App（卡通繪本插畫、色彩語意 SVO 拼句、量詞、Wh- 疑問句、排程序圖卡、代幣獎勵板、雲端進度同步）",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "start": "node server.js",
     "build:standalone": "vite build && node scripts/build_standalone.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
   },
   "devDependencies": {
     "vite": "^6.2.0"
