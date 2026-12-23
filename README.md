@@ -82,7 +82,18 @@ npm run build:standalone
 
 ---
 
-## 發佈為線上 App（GitHub Pages）
+## 發佈為線上 App（Vercel 一鍵部署・自動同步 GitHub）
+
+本專案已內置 `vercel.json`（Vite 建置設定與 PWA `sw.js`／WebP 圖片快取標頭）：
+
+- [在 Vercel 匯入並部署 `cantonese-st-animal-app`](https://vercel.com/new/import?s=https://github.com/woingwcp-hash/cantonese-st-animal-app)
+- 匯入時 Vercel 會自動偵測 **Vite** 與輸出目錄 `dist`，按一下 **Deploy** 即可獲得 `.vercel.app` 網址。
+- 之後每次推送更新至 GitHub `main` 分支，Vercel 都會自動重新建置並發佈！
+- 在 **iPad / iPhone Safari** 打開 `.vercel.app` 網址，點「分享 → **加入主畫面**」，即可變成全螢幕離線 App 使用。
+
+---
+
+## 發佈為線上 App（GitHub Pages 備選）
 
 1. 到 GitHub Repository **Settings → Pages**
 2. Source 選擇 **GitHub Actions**
