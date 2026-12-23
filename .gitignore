@@ -6,3 +6,6 @@ dist/
 .env.*
 ios/
 android/
+
+__pycache__/
+*.pyc
