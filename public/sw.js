@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hk-st-animal-v2';
+const CACHE_NAME = 'hk-st-animal-v2.2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -20,6 +20,20 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Network-first for HTML navigation so fresh releases load immediately
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {

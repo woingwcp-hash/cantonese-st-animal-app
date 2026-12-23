@@ -1,16 +1,25 @@
-/* Module 1: Colourful Semantics SVO Question Banks */
+/* Module 1: Colourful Semantics Sentence Pattern Banks */
 
+export const SVO_PATTERNS = [
+  { id: 'sv',           label: '人物＋動作',             shortLabel: '人物＋動作' },
+  { id: 'svo',          label: '人物＋動作＋物件',       shortLabel: '人物＋動作＋物件' },
+  { id: 'go_place_act', label: '去＋地方＋活動',         shortLabel: '去＋地方＋活動' },
+  { id: 'spvo',         label: '人物＋喺地方＋動作＋物件', shortLabel: '人物＋喺地方＋動作＋物件' },
+  { id: 'free',         label: '自由造句小劇場',         shortLabel: '自由造句小劇場' }
+];
+
+/* 100% mapped to dedicated cartoon action illustrations */
 export const SVO_LV1_ITEMS = [
   { id: 'sv1',  animal: 'cat',      verb: 'sleep' },
   { id: 'sv2',  animal: 'dog',      verb: 'bath' },
   { id: 'sv3',  animal: 'rabbit',   verb: 'eat',   object: 'carrot' },
   { id: 'sv4',  animal: 'elephant', verb: 'kick',  object: 'ball' },
-  { id: 'sv5',  animal: 'panda',    verb: 'drink', object: 'water' },
-  { id: 'sv6',  animal: 'monkey',   verb: 'draw',  object: 'sketchbook' },
+  { id: 'sv5',  animal: 'dog',      verb: 'drink', object: 'water' },
+  { id: 'sv6',  animal: 'rabbit',   verb: 'draw',  object: 'sketchbook' },
   { id: 'sv7',  animal: 'duck',     verb: 'read',  object: 'storybook' },
   { id: 'sv8',  animal: 'penguin',  verb: 'sleep' },
-  { id: 'sv9',  animal: 'cat',      verb: 'bath' },
-  { id: 'sv10', animal: 'dog',      verb: 'kick',  object: 'ball' },
+  { id: 'sv9',  animal: 'panda',    verb: 'sleep' },
+  { id: 'sv10', animal: 'cat',      verb: 'kick',  object: 'ball' },
   { id: 'sv11', animal: 'panda',    verb: 'eat',   object: 'bamboo' },
   { id: 'sv12', animal: 'monkey',   verb: 'eat',   object: 'banana' }
 ];
@@ -28,6 +37,15 @@ export const SVO_LV2_ITEMS = [
   { id: 'svo10', animal: 'rabbit',   verb: 'draw',  object: 'sketchbook' },
   { id: 'svo11', animal: 'dog',      verb: 'eat',   object: 'bread' },
   { id: 'svo12', animal: 'monkey',   verb: 'eat',   object: 'apple' }
+];
+
+export const SVO_GO_ITEMS = [
+  { id: 'go1', animal: 'cat',      goPlace: 'go_park',        activity: 'slide',       actionImg: 'go_park_slide' },
+  { id: 'go2', animal: 'elephant', goPlace: 'go_pool',        activity: 'swim',        actionImg: 'go_pool_swim' },
+  { id: 'go3', animal: 'dog',      goPlace: 'go_beach',       activity: 'sand',        actionImg: 'go_beach_sand' },
+  { id: 'go4', animal: 'panda',    goPlace: 'go_library',     activity: 'read_book',   actionImg: 'go_library_read' },
+  { id: 'go5', animal: 'rabbit',   goPlace: 'go_supermarket', activity: 'buy_fruit',   actionImg: 'go_supermarket_buy' },
+  { id: 'go6', animal: 'monkey',   goPlace: 'go_restaurant',  activity: 'eat_noodles', actionImg: 'go_restaurant_eat' }
 ];
 
 export const SVO_LV3_ITEMS = [

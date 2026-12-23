@@ -46,7 +46,7 @@ export function renderWh(state, renderTextLabel) {
         </span>
         <button type="button" class="st-btn !min-h-[44px] !px-4 !rounded-full !text-sm st-btn-amber" data-action="wh-replay-q">
           ${renderSpeakerSvg('w-4 h-4')}
-          <span>再聽問題</span>
+          <span>讀問題</span>
         </button>
       </div>
 

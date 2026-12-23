@@ -26,16 +26,13 @@ export function renderHome(state) {
       <section class="st-home-grid-4 mb-6">
         <button type="button" class="st-module-card" data-action="nav" data-screen="svo" style="border-color:#FDBA74;background:linear-gradient(180deg,#FFFFFF 0%,#FFF9F2 100%);">
           <div class="flex items-center justify-center gap-1 h-24">
-            ${renderAnimalImg('cat', 'w-20 h-20')}
-            ${renderObjectImg('fish', 'w-16 h-16')}
+            <img src="./assets/images/actions/dog_eat_bread.webp" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</div>
-          <div class="text-sm font-bold" style="color:#6E5C4E;">SVO 句子結構・色彩語意法</div>
+          <div class="text-sm font-bold" style="color:#6E5C4E;">生動動作動畫・多種句式組合</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">邊個</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">做緊咩</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">咩嘢</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">喺邊度</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">人物＋動作＋物件</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">去＋地方＋活動</span>
           </div>
         </button>
 
@@ -68,16 +65,15 @@ export function renderHome(state) {
 
         <button type="button" class="st-module-card" data-action="nav" data-screen="sequencing" style="border-color:#F9A8D4;background:linear-gradient(180deg,#FFFFFF 0%,#FFF5FA 100%);">
           <div class="flex items-center justify-center gap-1.5 h-24">
-            <img src="./assets/images/sequencing/carrot_1.webp" alt="淋水" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
-            <img src="./assets/images/sequencing/carrot_3.webp" alt="掹紅蘿蔔" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
+            <img src="./assets/images/sequencing/washhands_2.webp" alt="洗手" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
+            <img src="./assets/images/sequencing/carrot_3.webp" alt="掹起紅蘿蔔" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">排程序圖卡</div>
-          <div class="text-sm font-bold" style="color:#6E5C4E;">故事先後排序・講連接詞表達</div>
+          <div class="text-sm font-bold" style="color:#6E5C4E;">日常程序・故事排序・拖放圖卡</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">首先</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">跟住</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">然後</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">最後</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">日常程序</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">故事排序</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">拖放操作</span>
           </div>
         </button>
       </section>

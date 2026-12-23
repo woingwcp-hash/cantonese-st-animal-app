@@ -7,10 +7,12 @@
 export function defaultSettings() {
   return {
     level: 2, // 1 (2-3yo), 2 (3-4yo), 3 (4-6yo)
-    svoStructure: 'svo', // 'sv' | 'svo' | 'spvo' | 'free'
+    svoStructure: 'svo', // 'sv' | 'svo' | 'go_place_act' | 'spvo' | 'free'
     activeClassifiers: ['隻', '條', '個', '本', '杯'],
     activeWhTypes: ['who', 'what_doing', 'where'],
+    seqCategory: 'routine', // 'routine' | 'story'
     sequencingSteps: 3, // 2 | 3 | 4
+    autoSpeak: false, // manual-first: only speak when user taps speaker button
     rate: 0.72, // slow: 0.72, normal: 0.92
     textMode: 'text', // 'none' | 'text' | 'jyutping'
     lowMotion: false,

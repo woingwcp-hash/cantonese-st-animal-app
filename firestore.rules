@@ -4,10 +4,12 @@ rules_version = '2';
 // Collection therapistConfigs/{ownerId} (ID: Firebase Auth UID of owner) ->
 //   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
 //   level: int (required, 1..3)
-//   svoStructure: string (required, 'sv' | 'svo' | 'spvo' | 'free')
+//   svoStructure: string (required, 'sv' | 'svo' | 'go_place_act' | 'spvo' | 'free')
 //   activeClassifiers: list<string> (required, size 2..6, subset of ['隻','條','個','本','杯','粒'], unique)
 //   activeWhTypes: list<string> (required, size 1..3, subset of ['who','what_doing','where'], unique)
+//   seqCategory: string (required, 'routine' | 'story')
 //   sequencingSteps: int (required, 2..4)
+//   autoSpeak: bool (required)
 //   rate: number (required, 0.5..1.5)
 //   textMode: string (required, 'none' | 'text' | 'jyutping')
 //   lowMotion: bool (required)
@@ -24,7 +26,7 @@ rules_version = '2';
 //   clfInd, clfPrompt, clfRetry: int (required, 0..9999)
 //   whInd, whPrompt, whRetry: int (required, 0..9999)
 //   seqInd, seqPrompt, seqRetry: int (required, 0..9999)
-//   totalTrials: int (required, 0..99999, exact sum of 12 count fields)
+//   totalTrials: int (required, 0..119988, exact sum of 12 count fields)
 //   accuracyPct: int (required, 0..100)
 //   notes: string (required, size <= 500)
 //   createdAt: timestamp (required, immutable, == request.time on create)
@@ -70,7 +72,7 @@ service cloud.firestore {
     function isValidTherapistConfig(data) {
       let allowed = [
         'ownerId', 'level', 'svoStructure', 'activeClassifiers', 'activeWhTypes',
-        'sequencingSteps', 'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
+        'seqCategory', 'sequencingSteps', 'autoSpeak', 'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
         'createdAt', 'updatedAt'
       ];
       return hasRequiredFields(data, allowed)
@@ -81,7 +83,7 @@ service cloud.firestore {
         && data.level is int
         && data.level >= 1 && data.level <= 3
         && data.svoStructure is string
-        && data.svoStructure in ['sv', 'svo', 'spvo', 'free']
+        && data.svoStructure in ['sv', 'svo', 'go_place_act', 'spvo', 'free']
         && data.activeClassifiers is list
         && data.activeClassifiers.size() >= 2
         && data.activeClassifiers.size() <= 6
@@ -92,8 +94,11 @@ service cloud.firestore {
         && data.activeWhTypes.size() <= 3
         && data.activeWhTypes.hasOnly(['who', 'what_doing', 'where'])
         && data.activeWhTypes.toSet().size() == data.activeWhTypes.size()
+        && data.seqCategory is string
+        && data.seqCategory in ['routine', 'story']
         && data.sequencingSteps is int
         && data.sequencingSteps >= 2 && data.sequencingSteps <= 4
+        && data.autoSpeak is bool
         && data.rate is number
         && data.rate >= 0.5 && data.rate <= 1.5
         && data.textMode is string
@@ -116,10 +121,6 @@ service cloud.firestore {
         'totalTrials', 'accuracyPct', 'notes',
         'createdAt', 'updatedAt'
       ];
-      let sum = data.svoInd + data.svoPrompt + data.svoRetry
-        + data.clfInd + data.clfPrompt + data.clfRetry
-        + data.whInd + data.whPrompt + data.whRetry
-        + data.seqInd + data.seqPrompt + data.seqRetry;
       return hasRequiredFields(data, allowed)
         && hasOnlyAllowedFields(data, allowed)
         && data.ownerId is string
@@ -142,8 +143,13 @@ service cloud.firestore {
         && isValidCount(data.seqPrompt)
         && isValidCount(data.seqRetry)
         && data.totalTrials is int
-        && data.totalTrials >= 0 && data.totalTrials <= 99999
-        && data.totalTrials == sum
+        && data.totalTrials >= 0 && data.totalTrials <= 119988
+        && data.totalTrials == (
+          data.svoInd + data.svoPrompt + data.svoRetry
+          + data.clfInd + data.clfPrompt + data.clfRetry
+          + data.whInd + data.whPrompt + data.whRetry
+          + data.seqInd + data.seqPrompt + data.seqRetry
+        )
         && data.accuracyPct is int
         && data.accuracyPct >= 0 && data.accuracyPct <= 100
         && data.notes is string

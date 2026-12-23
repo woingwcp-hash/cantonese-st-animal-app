@@ -19,7 +19,7 @@ export function renderClassifier(state) {
         <span class="text-xl font-black" style="color:#2B231D;">動物量詞小商店</span>
         <button type="button" class="st-btn !min-h-[44px] !px-4 !rounded-full !text-sm st-btn-amber" data-action="clf-replay-q">
           ${renderSpeakerSvg('w-4 h-4')}
-          <span>再聽題目</span>
+          <span>讀題目</span>
         </button>
       </div>
 

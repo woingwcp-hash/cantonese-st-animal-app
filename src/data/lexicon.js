@@ -16,8 +16,8 @@ export const ANIMALS = {
 export const ANIMAL_LIST = Object.values(ANIMALS);
 
 export const VERBS = {
-  eat:   { id: 'eat',   sv: '食',   svJyut: 'sik6',         svo: '食', svoJyut: 'sik6',  prog: '食緊',   progJyut: 'sik6 gan2',         fullProg: '食緊嘢', fullProgJyut: 'sik6 gan2 je5' },
-  drink: { id: 'drink', sv: '飲',   svJyut: 'jam2',         svo: '飲', svoJyut: 'jam2',  prog: '飲緊',   progJyut: 'jam2 gan2',         fullProg: '飲緊嘢', fullProgJyut: 'jam2 gan2 je5' },
+  eat:   { id: 'eat',   sv: '食嘢', svJyut: 'sik6 je5',     svo: '食', svoJyut: 'sik6',  prog: '食緊',   progJyut: 'sik6 gan2',         fullProg: '食緊嘢', fullProgJyut: 'sik6 gan2 je5' },
+  drink: { id: 'drink', sv: '飲水', svJyut: 'jam2 seoi2',   svo: '飲', svoJyut: 'jam2',  prog: '飲緊',   progJyut: 'jam2 gan2',         fullProg: '飲緊嘢', fullProgJyut: 'jam2 gan2 je5' },
   sleep: { id: 'sleep', sv: '瞓覺', svJyut: 'fan3 gaau3',   svo: '瞓', svoJyut: 'fan3',  prog: '瞓緊覺', progJyut: 'fan3 gan2 gaau3',   fullProg: '瞓緊覺', fullProgJyut: 'fan3 gan2 gaau3' },
   bath:  { id: 'bath',  sv: '沖涼', svJyut: 'cung1 loeng4', svo: '沖', svoJyut: 'cung1', prog: '沖緊涼', progJyut: 'cung1 gan2 loeng4', fullProg: '沖緊涼', fullProgJyut: 'cung1 gan2 loeng4' },
   read:  { id: 'read',  sv: '睇書', svJyut: 'tai2 syu1',    svo: '睇', svoJyut: 'tai2',  prog: '睇緊',   progJyut: 'tai2 gan2',         fullProg: '睇緊書', fullProgJyut: 'tai2 gan2 syu1' },
@@ -70,4 +70,23 @@ export const QTY_WORDS = {
   1: { word: '一', jyutping: 'jat1' },
   2: { word: '兩', jyutping: 'loeng5' },
   3: { word: '三', jyutping: 'saam1' }
+};
+
+/* Destinations & Activities for 「去＋地方＋活動」 sentence pattern */
+export const GO_PLACES = {
+  go_park:        { id: 'go_park',        name: '公園',   slotText: '去公園',   jyutping: 'heoi3 gung1 jyun2',    scene: 'park' },
+  go_pool:        { id: 'go_pool',        name: '泳池',   slotText: '去泳池',   jyutping: 'heoi3 wing6 ci4',      scene: 'pool' },
+  go_beach:       { id: 'go_beach',       name: '沙灘',   slotText: '去沙灘',   jyutping: 'heoi3 saa1 taan1',     scene: 'beach' },
+  go_library:     { id: 'go_library',     name: '圖書館', slotText: '去圖書館', jyutping: 'heoi3 tou4 syu1 gun2', scene: 'library' },
+  go_supermarket: { id: 'go_supermarket', name: '超市',   slotText: '去超市',   jyutping: 'heoi3 ciu1 si5',       scene: 'supermarket' },
+  go_restaurant:  { id: 'go_restaurant',  name: '餐廳',   slotText: '去餐廳',   jyutping: 'heoi3 caan1 teng1',    scene: 'restaurant' }
+};
+
+export const GO_ACTIVITIES = {
+  slide:       { id: 'slide',       label: '瀡滑梯', jyutping: 'soe4 waat6 tai1',    icon: 'slide' },
+  swim:        { id: 'swim',        label: '游水',   jyutping: 'jau4 seoi2',         icon: 'swim' },
+  sand:        { id: 'sand',        label: '玩沙',   jyutping: 'waan2 saa1',         icon: 'sand' },
+  read_book:   { id: 'read_book',   label: '睇書',   jyutping: 'tai2 syu1',          icon: 'read' },
+  buy_fruit:   { id: 'buy_fruit',   label: '買水果', jyutping: 'maai5 seoi2 gwo2',   icon: 'buy_fruit' },
+  eat_noodles: { id: 'eat_noodles', label: '食麵',   jyutping: 'sik6 min6',          icon: 'eat_noodles' }
 };

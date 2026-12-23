@@ -5,14 +5,103 @@
    and abstract classifier shape hints (隻/條/個/本/杯/粒).
    ========================================================================= */
 
-import { ANIMALS, OBJECTS, PLACES } from '../data/lexicon.js';
+import { ANIMALS, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
 
 export const ASSET_URLS = {
   animal: (id) => `./assets/images/animals/${id}.webp`,
   object: (id) => `./assets/images/objects/${id}.webp`,
   verb: (id) => `./assets/images/verbs/${id}.webp`,
-  scene: (id) => `./assets/images/scenes/${id}.webp`
+  scene: (id) => `./assets/images/scenes/${id}.webp`,
+  action: (id) => `./assets/images/actions/${id}.webp`,
+  sequencing: (id) => `./assets/images/sequencing/${id}.webp`
 };
+
+/* Maps animal_verb(_object) to dedicated full-bleed cartoon action illustrations */
+const ACTION_SCENE_MAP = {
+  dog_eat_bread:          { dir: 'action',     id: 'dog_eat_bread',          fx: 'eat' },
+  cat_eat_fish:           { dir: 'action',     id: 'cat_eat_fish',           fx: 'eat' },
+  rabbit_eat_carrot:      { dir: 'sequencing', id: 'carrot_4',               fx: 'eat' },
+  panda_eat_bamboo:       { dir: 'action',     id: 'panda_eat_bamboo',       fx: 'eat' },
+  monkey_eat_banana:      { dir: 'sequencing', id: 'banana_3',               fx: 'eat' },
+  monkey_eat_apple:       { dir: 'action',     id: 'monkey_eat_apple',       fx: 'eat' },
+  dog_drink_water:        { dir: 'action',     id: 'dog_drink_water',        fx: 'drink' },
+  penguin_drink_milk:     { dir: 'action',     id: 'penguin_drink_milk',     fx: 'drink' },
+  elephant_kick_ball:     { dir: 'action',     id: 'elephant_kick_ball',     fx: 'kick' },
+  cat_kick_ball:          { dir: 'action',     id: 'cat_kick_ball',          fx: 'kick' },
+  duck_read_storybook:    { dir: 'action',     id: 'duck_read_storybook',    fx: 'read' },
+  rabbit_draw_sketchbook: { dir: 'action',     id: 'rabbit_draw_sketchbook', fx: 'draw' },
+  cat_sleep:              { dir: 'action',     id: 'cat_sleep',              fx: 'sleep' },
+  penguin_sleep:          { dir: 'action',     id: 'penguin_sleep',          fx: 'sleep' },
+  panda_sleep:            { dir: 'sequencing', id: 'bedtime_4',              fx: 'sleep' },
+  dog_bath:               { dir: 'sequencing', id: 'bath_2',                 fx: 'bath' }
+};
+
+function renderActionFxOverlay(fxType, activeAnim = false) {
+  let html = '';
+  if (fxType === 'eat' || fxType === 'eat_noodles') {
+    html += `
+      <div class="st-action-fx" aria-hidden="true">
+        <span class="st-fx-crumb" style="left:44%;top:48%;background:#FBBF24;"></span>
+        <span class="st-fx-crumb" style="left:58%;top:45%;background:#FDBA74;animation-delay:0.28s;"></span>
+        <span class="st-fx-crumb" style="left:36%;top:53%;background:#FEF08A;animation-delay:0.55s;"></span>
+        <span class="st-fx-spark" style="left:22%;top:22%;color:#F59E0B;">✦</span>
+        <span class="st-fx-spark" style="left:78%;top:24%;color:#FB7185;animation-delay:0.4s;">✦</span>
+      </div>
+    `;
+  } else if (fxType === 'drink') {
+    html += `
+      <div class="st-action-fx" aria-hidden="true">
+        <span class="st-fx-drop" style="left:54%;top:26%;"></span>
+        <span class="st-fx-drop" style="left:60%;top:32%;animation-delay:0.35s;"></span>
+        <span class="st-fx-spark" style="left:24%;top:24%;color:#38BDF8;">✦</span>
+      </div>
+    `;
+  } else if (fxType === 'kick' || fxType === 'slide') {
+    html += `
+      <div class="st-action-fx" aria-hidden="true">
+        <span class="st-fx-swoosh" style="left:68%;top:24%;">»</span>
+        <span class="st-fx-spark" style="left:74%;top:18%;color:#FACC15;">★</span>
+        <span class="st-fx-spark" style="left:22%;top:22%;color:#38BDF8;animation-delay:0.3s;">✦</span>
+      </div>
+    `;
+  } else if (fxType === 'sleep') {
+    html += `
+      <div class="st-sleep-badge" aria-hidden="true">
+        <span class="st-zzz">Z</span>
+        <span class="st-zzz st-zzz-2">z</span>
+      </div>
+    `;
+  } else if (fxType === 'bath' || fxType === 'swim') {
+    html += `
+      <div class="st-action-fx" aria-hidden="true">
+        <span class="st-fx-bubble" style="left:20%;bottom:18%;width:18px;height:18px;"></span>
+        <span class="st-fx-bubble" style="left:76%;bottom:24%;width:24px;height:24px;animation-delay:0.5s;"></span>
+        <span class="st-fx-bubble" style="left:32%;bottom:12%;width:14px;height:14px;animation-delay:0.95s;"></span>
+        <span class="st-fx-bubble" style="left:64%;bottom:16%;width:16px;height:16px;animation-delay:1.3s;"></span>
+      </div>
+    `;
+  } else {
+    html += `
+      <div class="st-action-fx" aria-hidden="true">
+        <span class="st-fx-spark" style="left:20%;top:24%;color:#FACC15;">✦</span>
+        <span class="st-fx-spark" style="left:78%;top:22%;color:#F472B6;animation-delay:0.35s;">✦</span>
+        <span class="st-fx-spark" style="left:50%;top:14%;color:#38BDF8;animation-delay:0.7s;">★</span>
+      </div>
+    `;
+  }
+
+  if (activeAnim) {
+    html += `
+      <div class="st-stage-sparkles" aria-hidden="true">
+        <span class="st-spark" style="left:16%;top:18%;">✦</span>
+        <span class="st-spark" style="left:82%;top:16%;animation-delay:0.25s;color:#F472B6;">✦</span>
+        <span class="st-spark" style="left:22%;top:64%;animation-delay:0.45s;color:#38BDF8;">★</span>
+        <span class="st-spark" style="left:80%;top:58%;animation-delay:0.15s;color:#FACC15;">★</span>
+      </div>
+    `;
+  }
+  return html;
+}
 
 export function renderAnimalImg(id, sizeClass = 'w-16 h-16', extraClass = '') {
   const name = ANIMALS[id]?.name || id;
@@ -28,6 +117,16 @@ export function renderVerbImg(id, sizeClass = 'w-16 h-16', extraClass = '') {
   return `<img src="${ASSET_URLS.verb(id)}" alt="${id}" class="rounded-2xl object-cover select-none pointer-events-none shadow-sm border-2 border-[#EFE4D2] ${sizeClass} ${extraClass}" draggable="false" />`;
 }
 
+export function renderPlaceCard(goPlaceId, sizeClass = 'w-24 h-16') {
+  const p = GO_PLACES[goPlaceId];
+  const sceneKey = p?.scene || 'park';
+  return `
+    <div class="relative overflow-hidden rounded-xl border-2 border-[#BFDBFE] bg-[#E8F6FF] shadow-sm ${sizeClass}">
+      <img src="${ASSET_URLS.scene(sceneKey)}" alt="${p?.name || ''}" class="w-full h-full object-cover block" draggable="false" />
+    </div>
+  `;
+}
+
 export function renderShopItemImgs(item, count = 1) {
   const renderOne = (cls) => item.kind === 'animal' ? renderAnimalImg(item.id, cls) : renderObjectImg(item.id, cls);
   if (count === 1) return `<div class="flex items-center justify-center">${renderOne('w-32 h-32 sm:w-36 sm:h-36')}</div>`;
@@ -39,7 +138,6 @@ export function renderShopItemImgs(item, count = 1) {
 export function renderSpatialBadge(placeId, sizeClass = 'w-20 h-14') {
   const p = PLACES[placeId];
   const sceneKey = p?.scene || 'grass';
-  // Cute mini painted backdrop with clear glowing orange marker dot indicating position
   let dotStyle = 'left:50%;top:55%;';
   if (placeId === 'house_in') dotStyle = 'left:53%;top:66%;';
   else if (placeId === 'house_on') dotStyle = 'left:50%;top:22%;';
@@ -104,12 +202,41 @@ export function renderClassifierIconSvg(cls, sizeClass = 'w-12 h-12') {
   return `<svg viewBox="0 0 100 100" class="${sizeClass}" aria-hidden="true">${inner}</svg>`;
 }
 
-/* Layered Painted Storybook Stage Composer (4:3 responsive container) */
-export function renderScene({ animalId, verbId, objectId, placeId, activeAnim = false }) {
+/* Dual-Path Storybook Action Stage Composer (4:3 responsive container)
+   Path A: Dedicated full-bleed cartoon action illustration + lively verb FX
+   Path B: Verb-animated layered spatial compositor (for spvo / free combos) */
+export function renderScene({ animalId, verbId, objectId, placeId, actionImg = null, activityId = null, activeAnim = false }) {
+  // Path A1: Explicit go_place_act dedicated scene
+  if (actionImg) {
+    const fxKey = activityId || 'read';
+    return `
+      <div class="st-scene-composer st-action-stage st-action-${fxKey}">
+        <img src="${ASSET_URLS.action(actionImg)}" alt="動作示範圖" class="st-action-img" draggable="false" />
+        ${renderActionFxOverlay(fxKey, activeAnim)}
+      </div>
+    `;
+  }
+
+  // Path A2: Dedicated SV/SVO/Wh action scene when no non-bathtub spatial preposition overrides it
+  if (!placeId || placeId === 'bathtub') {
+    const keyFull = `${animalId}_${verbId}_${objectId || ''}`;
+    const keyShort = `${animalId}_${verbId}`;
+    const match = ACTION_SCENE_MAP[keyFull] || ACTION_SCENE_MAP[keyShort];
+    if (match) {
+      const src = match.dir === 'action' ? ASSET_URLS.action(match.id) : ASSET_URLS.sequencing(match.id);
+      return `
+        <div class="st-scene-composer st-action-stage st-action-${match.fx}">
+          <img src="${src}" alt="${ANIMALS[animalId]?.name || ''}動作圖" class="st-action-img" draggable="false" />
+          ${renderActionFxOverlay(match.fx, activeAnim)}
+        </div>
+      `;
+    }
+  }
+
+  // Path B: Verb-animated layered spatial compositor
   const effectivePlace = placeId || (verbId === 'bath' ? 'bathtub' : 'grass');
   const sceneKey = PLACES[effectivePlace]?.scene || 'grass';
 
-  // Exact placement coordinates (% of 4:3 stage) tuned to the generated backdrops
   let animalPos = 'left:39%;bottom:10%;width:38%;';
   let propPos = 'left:69%;bottom:14%;width:24%;';
   let overlayHtml = '';
@@ -126,7 +253,6 @@ export function renderScene({ animalId, verbId, objectId, placeId, activeAnim = 
   } else if (effectivePlace === 'box_in') {
     animalPos = 'left:46%;bottom:30%;width:31%;';
     propPos = 'left:66%;bottom:31%;width:18%;';
-    // Translucent warm-wood front lip band effect so animal looks clearly inside the toy box
     overlayHtml += `<div class="st-box-lip" aria-hidden="true"></div>`;
   } else if (effectivePlace === 'tree_under') {
     animalPos = 'left:44%;bottom:7%;width:31%;';
@@ -148,24 +274,16 @@ export function renderScene({ animalId, verbId, objectId, placeId, activeAnim = 
     `;
   }
 
-  // Decide prop sticker
   let propId = objectId || null;
   if (!propId && verbId && verbId !== 'bath' && verbId !== 'sleep') {
     const defaults = { eat: 'apple', drink: 'water', kick: 'ball', read: 'storybook', draw: 'sketchbook' };
     propId = defaults[verbId] || null;
   }
 
-  // Sleep badge overlay
-  if (verbId === 'sleep') {
-    overlayHtml += `
-      <div class="st-sleep-badge" aria-hidden="true">
-        <span class="st-zzz">Z</span>
-        <span class="st-zzz st-zzz-2">z</span>
-      </div>
-    `;
-  }
-
-  if (activeAnim) {
+  // Always add subtle verb-specific ambient FX so the verb reads instantly
+  if (verbId) {
+    overlayHtml += renderActionFxOverlay(verbId, activeAnim);
+  } else if (activeAnim) {
     overlayHtml += `
       <div class="st-stage-sparkles" aria-hidden="true">
         <span class="st-spark" style="left:16%;top:18%;">✦</span>
@@ -176,17 +294,19 @@ export function renderScene({ animalId, verbId, objectId, placeId, activeAnim = 
     `;
   }
 
+  const verbCls = verbId ? `st-layer-verb-${verbId}` : '';
+
   return `
-    <div class="st-scene-composer">
+    <div class="st-scene-composer ${verbCls}">
       <img src="${ASSET_URLS.scene(sceneKey)}" alt="場景背景" class="st-scene-bg" draggable="false" />
       ${animalId ? `
         <div class="st-scene-animal ${activeAnim ? 'anim-happy-pop' : ''}" style="${animalPos}">
-          <img src="${ASSET_URLS.animal(animalId)}" alt="${ANIMALS[animalId]?.name || ''}" class="w-full h-auto block st-sticker-img ${activeAnim ? 'svg-bob' : ''}" draggable="false" />
+          <img src="${ASSET_URLS.animal(animalId)}" alt="${ANIMALS[animalId]?.name || ''}" class="w-full h-auto block st-sticker-img st-layer-animal-img" draggable="false" />
         </div>
       ` : ''}
       ${propId && OBJECTS[propId] ? `
         <div class="st-scene-prop ${activeAnim ? 'anim-happy-pop' : ''}" style="${propPos}">
-          <img src="${ASSET_URLS.object(propId)}" alt="${OBJECTS[propId]?.name || ''}" class="w-full h-auto block st-sticker-img" draggable="false" />
+          <img src="${ASSET_URLS.object(propId)}" alt="${OBJECTS[propId]?.name || ''}" class="w-full h-auto block st-sticker-img st-layer-prop-img" draggable="false" />
         </div>
       ` : ''}
       ${overlayHtml}

@@ -170,9 +170,10 @@ export function renderConsoleModal(state) {
             <div class="text-xs font-extrabold mb-1.5" style="color:#6E5C4E;">拼句工場句型</div>
             <div class="flex flex-wrap gap-1.5">
               ${[
-                { id: 'sv', label: 'S+V (兩詞)' },
-                { id: 'svo', label: 'S+V+O (三詞)' },
-                { id: 'spvo', label: 'S+地點+V+O (四詞)' },
+                { id: 'sv', label: '人物＋動作' },
+                { id: 'svo', label: '人物＋動作＋物件' },
+                { id: 'go_place_act', label: '去＋地方＋活動' },
+                { id: 'spvo', label: '人物＋喺地方＋動作＋物件' },
                 { id: 'free', label: '自由造句' }
               ].map((opt) => `
                 <button type="button" class="st-check-chip ${state.settings.svoStructure === opt.id ? 'checked' : ''}" data-action="set-svo-struct" data-id="${opt.id}">
@@ -214,8 +215,18 @@ export function renderConsoleModal(state) {
             </div>
           </div>
 
-          <div>
-            <div class="text-xs font-extrabold mb-1.5" style="color:#6E5C4E;">排程序圖卡步數</div>
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold" style="color:#6E5C4E;">排程序圖卡（類別與步數）</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { id: 'routine', label: '🪥 日常程序' },
+                { id: 'story', label: '📖 故事排序' }
+              ].map((cat) => `
+                <button type="button" class="st-check-chip ${state.settings.seqCategory === cat.id ? 'checked' : ''}" data-action="set-seq-cat" data-cat="${cat.id}">
+                  ${cat.label}
+                </button>
+              `).join('')}
+            </div>
             <div class="flex flex-wrap gap-1.5">
               ${[2, 3, 4].map((n) => `
                 <button type="button" class="st-check-chip ${state.settings.sequencingSteps === n ? 'checked' : ''}" data-action="set-seq-steps" data-steps="${n}">
@@ -240,6 +251,12 @@ export function renderConsoleModal(state) {
           <select id="voice-select" class="w-full p-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFFBF2;color:#2B231D;">
             ${voices.length ? voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === AUDIO.getSelectedURI() ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') : `<option value="">系統預設 (zh-HK)</option>`}
           </select>
+
+          <div class="flex flex-wrap gap-2 items-center">
+            <span class="text-xs font-extrabold" style="color:#6E5C4E;">語音播放：</span>
+            <button type="button" class="st-check-chip ${!state.settings.autoSpeak ? 'checked' : ''}" data-action="set-auto-speak" data-val="false">人手按先講（預設）</button>
+            <button type="button" class="st-check-chip ${state.settings.autoSpeak ? 'checked' : ''}" data-action="set-auto-speak" data-val="true">自動朗讀</button>
+          </div>
 
           <div class="flex flex-wrap gap-2 items-center">
             <span class="text-xs font-extrabold" style="color:#6E5C4E;">語速：</span>

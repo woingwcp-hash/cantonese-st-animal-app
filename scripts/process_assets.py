@@ -22,9 +22,23 @@ OBJECTS = [
     "fish", "carrot", "banana", "towel", "apple", "orange", "ball", "bread",
     "storybook", "sketchbook", "milk", "water", "strawberry", "candy", "bamboo"
 ]
-VERBS = ["eat", "drink", "sleep", "bath", "read", "kick", "draw"]
-SCENES = ["grass", "park", "house", "tree", "box", "table", "bathtub"]
-SEQ_STORIES = ["bath", "carrot", "banana", "bedtime"]
+VERBS = [
+    "eat", "drink", "sleep", "bath", "read", "kick", "draw",
+    "slide", "swim", "sand", "buy_fruit", "eat_noodles"
+]
+SCENES = [
+    "grass", "park", "house", "tree", "box", "table", "bathtub",
+    "pool", "beach", "library", "supermarket", "restaurant"
+]
+SEQ_STORIES = ["bath", "carrot", "banana", "bedtime", "washhands", "icecream"]
+ACTIONS = [
+    "dog_eat_bread", "cat_eat_fish", "panda_eat_bamboo", "dog_drink_water",
+    "elephant_kick_ball", "duck_read_storybook", "penguin_drink_milk",
+    "cat_kick_ball", "rabbit_draw_sketchbook", "monkey_eat_apple",
+    "cat_sleep", "penguin_sleep",
+    "go_park_slide", "go_pool_swim", "go_beach_sand",
+    "go_library_read", "go_supermarket_buy", "go_restaurant_eat"
+]
 
 
 def find_source(prefix: str) -> str:
@@ -260,6 +274,15 @@ def main():
             total_bytes += sz
             count += 1
             print(f"seq/{story}_{step}.webp  {sz/1024:.1f}KB")
+
+    for act in ACTIONS:
+        src = find_source(f"st_act_{act}")
+        out = os.path.join(OUT_ROOT, "actions", f"{act}.webp")
+        process_landscape(src, out, 520, 390, trim_pct=0.0)
+        sz = os.path.getsize(out)
+        total_bytes += sz
+        count += 1
+        print(f"action/{act}.webp  {sz/1024:.1f}KB")
 
     build_pwa_icons()
     print(f"\nDONE: {count} WebP assets, total {total_bytes / (1024*1024):.2f} MB + 3 PWA PNG icons")

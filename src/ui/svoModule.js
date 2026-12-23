@@ -1,8 +1,10 @@
-import { ANIMALS, ANIMAL_LIST, VERBS, OBJECTS, PLACES } from '../data/lexicon.js';
+import { ANIMALS, ANIMAL_LIST, VERBS, OBJECTS, PLACES, GO_PLACES, GO_ACTIVITIES } from '../data/lexicon.js';
+import { SVO_PATTERNS } from '../data/svoItems.js';
 import {
   renderAnimalImg,
   renderObjectImg,
   renderVerbImg,
+  renderPlaceCard,
   renderSpatialBadge,
   renderScene,
   renderSpeakerSvg
@@ -14,6 +16,13 @@ export function getSvoSlotsDef(structure) {
     return [
       { key: 'who', label: '邊個', roleClass: 'cs-who' },
       { key: 'verb', label: '做緊咩', roleClass: 'cs-verb' }
+    ];
+  }
+  if (structure === 'go_place_act') {
+    return [
+      { key: 'who', label: '邊個', roleClass: 'cs-who' },
+      { key: 'goPlace', label: '去邊度', roleClass: 'cs-where' },
+      { key: 'activity', label: '做咩活動', roleClass: 'cs-verb' }
     ];
   }
   if (structure === 'svo') {
@@ -33,23 +42,39 @@ export function getSvoSlotsDef(structure) {
 
 export function getSvoSentenceParts(item, structure) {
   const a = ANIMALS[item.animal];
+  if (structure === 'sv') {
+    const v = VERBS[item.verb];
+    return [a.name, v.sv];
+  }
+  if (structure === 'go_place_act') {
+    return [a.name, GO_PLACES[item.goPlace].slotText, GO_ACTIVITIES[item.activity].label];
+  }
   const v = VERBS[item.verb];
   const o = item.object ? OBJECTS[item.object] : null;
   const p = item.place ? PLACES[item.place] : null;
-  if (structure === 'sv') return [a.name, v.sv];
   if (structure === 'svo') return [a.name, v.svo, o.name];
   return [a.name, p.slotText, v.svo, o.name];
 }
 
 export function renderSvo(state, renderTextLabel) {
   const structure = state.settings.svoStructure;
-  const modeTabs = `
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+
+  const headerAndPatterns = `
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
       <span class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</span>
-      <div class="flex items-center gap-2">
-        <button type="button" class="st-pill-tab ${structure !== 'free' ? 'active' : ''}" data-action="svo-mode" data-mode="guided">引導拼句</button>
-        <button type="button" class="st-pill-tab ${structure === 'free' ? 'active' : ''}" data-action="svo-mode" data-mode="free">自由造句小劇場</button>
-      </div>
+      ${structure !== 'free' ? `
+        <button type="button" class="st-btn !min-h-[42px] !px-4 !rounded-full !text-sm st-btn-amber" data-action="svo-replay-q">
+          ${renderSpeakerSvg('w-4 h-4')}
+          <span>讀題目</span>
+        </button>
+      ` : ''}
+    </div>
+    <div class="st-pattern-bar mb-3" role="tablist" aria-label="句式組合選擇">
+      ${SVO_PATTERNS.map((pat) => `
+        <button type="button" role="tab" aria-selected="${structure === pat.id}" class="st-pill-tab !min-h-[38px] !px-3 !py-1 !text-xs sm:!text-sm ${structure === pat.id ? 'active' : ''}" data-action="set-svo-struct" data-id="${pat.id}">
+          ${pat.shortLabel}
+        </button>
+      `).join('')}
     </div>
   `;
 
@@ -65,7 +90,7 @@ export function renderSvo(state, renderTextLabel) {
 
     return `
       <div class="st-container">
-        ${modeTabs}
+        ${headerAndPatterns}
         <div class="st-stage max-w-xl mx-auto mb-3">
           ${renderScene({
             animalId: fs.animal,
@@ -153,12 +178,17 @@ export function renderSvo(state, renderTextLabel) {
     const val = state.svoSelected[slot.key];
     const isCurrent = !state.svoCompleted && idx === state.svoStep;
     const isSpeaking = state.svoSpeakingSlot === idx;
-    let inner = `<span class="text-xs font-extrabold opacity-80">${slot.label}</span><span class="text-2xl font-black opacity-40">?</span>`;
     if (val) {
+      let inner = '';
       if (slot.key === 'who') {
         inner = `${renderAnimalImg(val, 'w-12 h-12')}${renderTextLabel(ANIMALS[val].name, ANIMALS[val].jyutping, 'text-sm font-black')}`;
       } else if (slot.key === 'where') {
         inner = `${renderSpatialBadge(val, 'w-14 h-10')}${renderTextLabel(PLACES[val].slotText, PLACES[val].jyutping, 'text-xs font-black')}`;
+      } else if (slot.key === 'goPlace') {
+        inner = `${renderPlaceCard(val, 'w-14 h-10')}${renderTextLabel(GO_PLACES[val].slotText, GO_PLACES[val].jyutping, 'text-xs font-black')}`;
+      } else if (slot.key === 'activity') {
+        const act = GO_ACTIVITIES[val];
+        inner = `${renderVerbImg(act.icon, 'w-11 h-11')}${renderTextLabel(act.label, act.jyutping, 'text-sm font-black')}`;
       } else if (slot.key === 'verb') {
         const vTxt = structure === 'sv' ? VERBS[val].sv : VERBS[val].svo;
         const vJyt = structure === 'sv' ? VERBS[val].svJyut : VERBS[val].svoJyut;
@@ -166,14 +196,32 @@ export function renderSvo(state, renderTextLabel) {
       } else if (slot.key === 'object') {
         inner = `${renderObjectImg(val, 'w-11 h-11')}${renderTextLabel(OBJECTS[val].name, OBJECTS[val].jyutping, 'text-sm font-black')}`;
       }
+      return `
+        <button type="button" class="cs-slot ${slot.roleClass} filled cursor-pointer relative ${isSpeaking ? 'speaking-slot' : ''}" data-action="svo-speak-slot" data-idx="${idx}" aria-label="讀出詞語">
+          <span class="st-slot-speak-chip">${renderSpeakerSvg('w-3.5 h-3.5')}</span>
+          ${inner}
+        </button>
+      `;
     }
-    return `<div class="cs-slot ${slot.roleClass} ${val ? 'filled' : ''} ${isCurrent ? 'active-slot' : ''} ${isSpeaking ? 'speaking-slot' : ''}">${inner}</div>`;
+    return `
+      <div class="cs-slot ${slot.roleClass} ${isCurrent ? 'active-slot' : ''} ${isSpeaking ? 'speaking-slot' : ''}">
+        <span class="text-xs font-extrabold opacity-80">${slot.label}</span>
+        <span class="text-2xl font-black opacity-40">?</span>
+      </div>
+    `;
   }).join('');
 
   let choiceHtml = '';
   if (!state.svoCompleted && currentSlot) {
     const ids = state.svoSlotChoices[currentSlot.key] || [];
-    const targetMap = { who: item.animal, where: item.place, verb: item.verb, object: item.object };
+    const targetMap = {
+      who: item.animal,
+      where: item.place,
+      goPlace: item.goPlace,
+      activity: item.activity,
+      verb: item.verb,
+      object: item.object
+    };
     const expected = targetMap[currentSlot.key];
     const showHint = state.svoMistakesOnStep >= 2;
     const gridCls = ids.length === 2 ? 'st-choice-grid-2' : 'st-choice-grid-3';
@@ -194,6 +242,11 @@ export function renderSvo(state, renderTextLabel) {
             cardContent = `${renderAnimalImg(cid, 'w-20 h-20 sm:w-24 sm:h-24')}${renderTextLabel(ANIMALS[cid].name, ANIMALS[cid].jyutping)}`;
           } else if (currentSlot.key === 'where') {
             cardContent = `${renderSpatialBadge(cid, 'w-24 h-16')}${renderTextLabel(PLACES[cid].slotText, PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
+          } else if (currentSlot.key === 'goPlace') {
+            cardContent = `${renderPlaceCard(cid, 'w-24 h-16 sm:w-28 sm:h-20')}${renderTextLabel(GO_PLACES[cid].slotText, GO_PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
+          } else if (currentSlot.key === 'activity') {
+            const act = GO_ACTIVITIES[cid];
+            cardContent = `${renderVerbImg(act.icon, 'w-20 h-20')}${renderTextLabel(act.label, act.jyutping)}`;
           } else if (currentSlot.key === 'verb') {
             const vTxt = structure === 'sv' ? VERBS[cid].sv : VERBS[cid].svo;
             const vJyt = structure === 'sv' ? VERBS[cid].svJyut : VERBS[cid].svoJyut;
@@ -229,13 +282,15 @@ export function renderSvo(state, renderTextLabel) {
 
   return `
     <div class="st-container">
-      ${modeTabs}
+      ${headerAndPatterns}
       <div class="st-stage max-w-xl mx-auto mb-3">
         ${renderScene({
           animalId: item.animal,
-          verbId: item.verb,
-          objectId: item.object,
+          verbId: item.verb || null,
+          objectId: item.object || null,
           placeId: item.place || (item.verb === 'bath' ? 'bathtub' : null),
+          actionImg: item.actionImg || null,
+          activityId: item.activity || null,
           activeAnim: state.svoCompleted
         })}
       </div>

@@ -79,7 +79,9 @@ html = html
   .replace(/`\.\/*assets\/images\/animals\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/animals/' + ($1) + '.webp'] || '')`)
   .replace(/`\.\/*assets\/images\/objects\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/objects/' + ($1) + '.webp'] || '')`)
   .replace(/`\.\/*assets\/images\/verbs\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/verbs/' + ($1) + '.webp'] || '')`)
-  .replace(/`\.\/*assets\/images\/scenes\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/scenes/' + ($1) + '.webp'] || '')`);
+  .replace(/`\.\/*assets\/images\/scenes\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/scenes/' + ($1) + '.webp'] || '')`)
+  .replace(/`\.\/*assets\/images\/actions\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/actions/' + ($1) + '.webp'] || '')`)
+  .replace(/`\.\/*assets\/images\/sequencing\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/sequencing/' + ($1) + '.webp'] || '')`);
 
 fs.mkdirSync(path.dirname(OUT_ARTIFACT), { recursive: true });
 fs.mkdirSync(path.dirname(OUT_COPY), { recursive: true });

@@ -26,22 +26,24 @@ import {
   signInWithGoogle
 } from './firebase.js';
 
-const VALID_SVO = new Set(['sv', 'svo', 'spvo', 'free']);
+const VALID_SVO = new Set(['sv', 'svo', 'go_place_act', 'spvo', 'free']);
 const VALID_CLF = new Set(['隻', '條', '個', '本', '杯', '粒']);
 const VALID_WH = new Set(['who', 'what_doing', 'where']);
+const VALID_SEQ_CAT = new Set(['routine', 'story']);
 const VALID_TEXT = new Set(['none', 'text', 'jyutping']);
 
 function sanitizeConfigPayload(settings, stars) {
   const level = [1, 2, 3].includes(Number(settings.level)) ? Number(settings.level) : 2;
   const svoStructure = VALID_SVO.has(settings.svoStructure) ? settings.svoStructure : 'svo';
   const activeClassifiers = Array.isArray(settings.activeClassifiers)
-    ? settings.activeClassifiers.filter((c) => VALID_CLF.has(c)).slice(0, 6)
+    ? Array.from(new Set(settings.activeClassifiers.filter((c) => VALID_CLF.has(c)))).slice(0, 6)
     : ['隻', '條', '個', '本', '杯'];
   const ensuredClf = activeClassifiers.length >= 2 ? activeClassifiers : ['隻', '條', '個'];
   const activeWhTypes = Array.isArray(settings.activeWhTypes)
-    ? settings.activeWhTypes.filter((w) => VALID_WH.has(w)).slice(0, 3)
+    ? Array.from(new Set(settings.activeWhTypes.filter((w) => VALID_WH.has(w)))).slice(0, 3)
     : ['who', 'what_doing', 'where'];
   const ensuredWh = activeWhTypes.length >= 1 ? activeWhTypes : ['who', 'what_doing'];
+  const seqCategory = VALID_SEQ_CAT.has(settings.seqCategory) ? settings.seqCategory : 'routine';
   const sequencingSteps = [2, 3, 4].includes(Number(settings.sequencingSteps)) ? Number(settings.sequencingSteps) : 3;
   const rateNum = Number(settings.rate);
   const rate = Number.isFinite(rateNum) ? Math.min(1.5, Math.max(0.5, rateNum)) : 0.72;
@@ -53,7 +55,9 @@ function sanitizeConfigPayload(settings, stars) {
     svoStructure,
     activeClassifiers: ensuredClf,
     activeWhTypes: ensuredWh,
+    seqCategory,
     sequencingSteps,
+    autoSpeak: Boolean(settings.autoSpeak),
     rate,
     textMode,
     lowMotion: Boolean(settings.lowMotion),
@@ -136,31 +140,39 @@ export function subscribeAuthAndCloudData({ onAuthUser, onConfig, onRecords, onE
   };
 }
 
-export async function saveTherapistConfig(user, settings, stars) {
-  if (!user) return false;
+let configWriteChain = Promise.resolve();
+
+export function saveTherapistConfig(user, settings, stars) {
+  if (!user) return Promise.resolve(false);
   const path = `therapistConfigs/${user.uid}`;
   const ref = doc(db, 'therapistConfigs', user.uid);
   const payload = sanitizeConfigPayload(settings, stars);
 
-  try {
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
-      await updateDoc(ref, {
-        ...payload,
-        updatedAt: serverTimestamp()
-      });
-    } else {
-      await setDoc(ref, {
-        ownerId: user.uid,
-        ...payload,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    }
-    return true;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
+  const task = configWriteChain
+    .catch(() => {})
+    .then(async () => {
+      try {
+        const existing = await getDoc(ref);
+        if (existing.exists()) {
+          await updateDoc(ref, {
+            ...payload,
+            updatedAt: serverTimestamp()
+          });
+        } else {
+          await setDoc(ref, {
+            ownerId: user.uid,
+            ...payload,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        }
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    });
+  configWriteChain = task;
+  return task;
 }
 
 export async function saveSessionRecord({ childLabel, level, stats, notes }) {
@@ -194,7 +206,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
 
   const totalInd = svoInd + clfInd + whInd + seqInd;
   const totalTrials = Math.min(
-    99999,
+    119988,
     totalInd +
       svoPrompt + svoRetry +
       clfPrompt + clfRetry +

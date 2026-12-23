@@ -1,7 +1,7 @@
 import './styles/app.css';
 
-import { ANIMALS, VERBS, OBJECTS, PLACES, QTY_WORDS } from './data/lexicon.js';
-import { SVO_LV1_ITEMS, SVO_LV2_ITEMS, SVO_LV3_ITEMS } from './data/svoItems.js';
+import { ANIMALS, VERBS, OBJECTS, PLACES, QTY_WORDS, GO_PLACES, GO_ACTIVITIES } from './data/lexicon.js';
+import { SVO_LV1_ITEMS, SVO_LV2_ITEMS, SVO_GO_ITEMS, SVO_LV3_ITEMS } from './data/svoItems.js';
 import { SHOP_ITEMS } from './data/classifierItems.js';
 import { WH_ITEMS } from './data/whItems.js';
 import { SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from './data/sequencingItems.js';
@@ -109,6 +109,7 @@ const state = {
   seqCompleted: false,
   seqSpeakingIdx: -1,
   seqWiggleId: null,
+  seqWrongSlotIdx: -1,
   seqScoredThisTrial: false,
 
   copyStatus: ''
@@ -116,10 +117,24 @@ const state = {
 
 let syncingFromCloud = false;
 
+function friendlyCloudError(err) {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  if (/permission|insufficient/i.test(raw)) return '雲端權限不足，請重新登入 Google 帳號後再試。';
+  if (/network|offline|unavailable/i.test(raw)) return '暫時未能連接雲端，請檢查網絡後再試。';
+  if (/auth|popup|credential/i.test(raw)) return '登入未完成，請再試一次或於瀏覽器開啟頁面登入。';
+  return '雲端同步暫時未能完成，請稍後再試。';
+}
+
+function speakIfAuto(text) {
+  if (state.settings.autoSpeak && text) {
+    AUDIO.speak(text, state.settings.rate);
+  }
+}
+
 function persistCloudConfig() {
   if (!state.authUser || syncingFromCloud) return;
   saveTherapistConfig(state.authUser, state.settings, state.stars).catch((err) => {
-    state.cloudError = err instanceof Error ? err.message : String(err);
+    state.cloudError = friendlyCloudError(err);
     render();
   });
 }
@@ -259,13 +274,24 @@ function applyLevelPreset(level) {
   render();
 }
 
+function getSvoPromptText(structure) {
+  if (structure === 'sv') return '睇吓圖片，邊個做緊咩呀？';
+  if (structure === 'go_place_act') return '睇吓圖片，動物去邊度做咩活動呀？';
+  if (structure === 'svo') return '睇吓圖片，一齊拼一句完整嘅句子啦！';
+  return '睇吓圖片，一齊拼一句有地點嘅長句子啦！';
+}
+
 function setupSvoRound() {
   const structure = state.settings.svoStructure;
   if (structure === 'free') {
     state.freeAnimating = false;
     return;
   }
-  const bank = structure === 'sv' ? SVO_LV1_ITEMS : (structure === 'svo' ? SVO_LV2_ITEMS : SVO_LV3_ITEMS);
+  const bank = structure === 'sv'
+    ? SVO_LV1_ITEMS
+    : (structure === 'go_place_act'
+      ? SVO_GO_ITEMS
+      : (structure === 'svo' ? SVO_LV2_ITEMS : SVO_LV3_ITEMS));
   if (!state.svoQueue.length || state.svoQueue._struct !== structure) {
     state.svoQueue = shuffle(bank);
     state.svoQueue._struct = structure;
@@ -285,15 +311,19 @@ function setupSvoRound() {
   const placePool = ['park', 'house_in', 'grass_on', 'tree_under'];
   const slotChoices = {};
   slotChoices.who = shuffle([item.animal, ...pickDistractors(Object.keys(ANIMALS), item.animal, numChoices - 1)]);
-  slotChoices.verb = shuffle([item.verb, ...pickDistractors(Object.keys(VERBS), item.verb, numChoices - 1)]);
-  if (item.object) slotChoices.object = shuffle([item.object, ...pickDistractors(Object.keys(OBJECTS), item.object, numChoices - 1)]);
-  if (item.place) slotChoices.where = shuffle([item.place, ...pickDistractors(placePool, item.place, numChoices - 1)]);
+  if (structure === 'go_place_act') {
+    slotChoices.goPlace = shuffle([item.goPlace, ...pickDistractors(Object.keys(GO_PLACES), item.goPlace, numChoices - 1)]);
+    slotChoices.activity = shuffle([item.activity, ...pickDistractors(Object.keys(GO_ACTIVITIES), item.activity, numChoices - 1)]);
+  } else {
+    slotChoices.verb = shuffle([item.verb, ...pickDistractors(Object.keys(VERBS), item.verb, numChoices - 1)]);
+    if (item.object) slotChoices.object = shuffle([item.object, ...pickDistractors(Object.keys(OBJECTS), item.object, numChoices - 1)]);
+    if (item.place) slotChoices.where = shuffle([item.place, ...pickDistractors(placePool, item.place, numChoices - 1)]);
+  }
   state.svoSlotChoices = slotChoices;
 
-  const promptMsg = structure === 'sv'
-    ? '搵出邊個做緊咩呀！'
-    : (structure === 'svo' ? '一齊拼一句完整嘅句子啦！' : '一齊拼一句有地點嘅長句子啦！');
-  setTimeout(() => AUDIO.speak(promptMsg, state.settings.rate), 220);
+  if (state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto(getSvoPromptText(structure)), 220);
+  }
 }
 
 function setupClfRound() {
@@ -319,7 +349,9 @@ function setupClfRound() {
   state.clfWiggleId = null;
   state.clfScoredThisTrial = false;
 
-  setTimeout(() => AUDIO.speak(`我想買${QTY_WORDS[qty].word}咩${item.name}呀？`, state.settings.rate), 220);
+  if (state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto(`我想買${QTY_WORDS[qty].word}咩${item.name}呀？`), 220);
+  }
 }
 
 function setupWhRound() {
@@ -341,14 +373,22 @@ function setupWhRound() {
   state.whWiggleId = null;
   state.whScoredThisTrial = false;
 
-  setTimeout(() => AUDIO.speak(item.prompt, state.settings.rate), 220);
+  if (state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto(item.prompt), 220);
+  }
 }
 
-function setupSeqRound() {
-  if (!state.seqQueue.length) {
-    state.seqQueue = shuffle(SEQUENCING_STORIES);
+function setupSeqRound(forcedStoryId = null) {
+  const cat = state.settings.seqCategory === 'story' ? 'story' : 'routine';
+  const catStories = SEQUENCING_STORIES.filter((s) => s.category === cat);
+  let story = forcedStoryId ? catStories.find((s) => s.id === forcedStoryId) : null;
+  if (!story) {
+    if (!state.seqQueue.length || state.seqQueue._cat !== cat) {
+      state.seqQueue = shuffle(catStories);
+      state.seqQueue._cat = cat;
+    }
+    story = state.seqQueue.shift();
   }
-  const story = state.seqQueue.shift();
   const len = [2, 3, 4].includes(state.settings.sequencingSteps) ? state.settings.sequencingSteps : 3;
   const indices = story.slices[len] || [0, 1, 2];
   const steps = indices.map((i) => story.steps[i]);
@@ -360,15 +400,18 @@ function setupSeqRound() {
   state.seqCurrent = story;
   state.seqSteps = steps;
   state.seqPool = pool;
-  state.seqPlaced = [];
+  state.seqPlaced = Array(steps.length).fill(null);
   state.seqMistakesOnSlot = 0;
   state.seqHadMistakeInTrial = false;
   state.seqCompleted = false;
   state.seqSpeakingIdx = -1;
   state.seqWiggleId = null;
+  state.seqWrongSlotIdx = -1;
   state.seqScoredThisTrial = false;
 
-  setTimeout(() => AUDIO.speak(story.prompt, state.settings.rate), 220);
+  if (state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto(story.prompt), 220);
+  }
 }
 
 /* =========================================================================
@@ -403,7 +446,7 @@ function openRewardParty() {
   state.rewardCtaHighlight = false;
   generateBubbles();
   SFX.rewardFanfare();
-  AUDIO.speak('好叻呀！儲滿五粒星星喇！一齊開動物獎勵小派對！', state.settings.rate);
+  speakIfAuto('好叻呀！儲滿五粒星星喇！一齊開動物獎勵小派對！');
   if (rewardCtaTimer) clearTimeout(rewardCtaTimer);
   rewardCtaTimer = setTimeout(() => {
     state.rewardCtaHighlight = true;
@@ -515,6 +558,8 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
   const targetMap = {
     who: state.svoCurrent.animal,
     where: state.svoCurrent.place,
+    goPlace: state.svoCurrent.goPlace,
+    activity: state.svoCurrent.activity,
     verb: state.svoCurrent.verb,
     object: state.svoCurrent.object
   };
@@ -522,6 +567,8 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
   let spoken = '';
   if (slotKey === 'who') spoken = ANIMALS[pickedId].name;
   else if (slotKey === 'where') spoken = PLACES[pickedId].slotText;
+  else if (slotKey === 'goPlace') spoken = GO_PLACES[pickedId].slotText;
+  else if (slotKey === 'activity') spoken = GO_ACTIVITIES[pickedId].label;
   else if (slotKey === 'verb') spoken = structure === 'sv' ? VERBS[pickedId].sv : VERBS[pickedId].svo;
   else if (slotKey === 'object') spoken = OBJECTS[pickedId].name;
 
@@ -542,16 +589,18 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
         state.svoScoredThisTrial = true;
       }
       render();
-      AUDIO.speakSentenceSequence(
-        parts,
-        `${parts.join('')}！`,
-        state.settings.rate,
-        (hi) => { state.svoSpeakingSlot = hi; render(); },
-        () => { state.svoSpeakingSlot = -1; render(); }
-      );
+      if (state.settings.autoSpeak) {
+        AUDIO.speakSentenceSequence(
+          parts,
+          `${parts.join('')}！`,
+          state.settings.rate,
+          (hi) => { state.svoSpeakingSlot = hi; render(); },
+          () => { state.svoSpeakingSlot = -1; render(); }
+        );
+      }
       awardStar(originRect);
     } else {
-      AUDIO.speak(spoken, state.settings.rate);
+      speakIfAuto(spoken);
       render();
     }
   } else {
@@ -559,7 +608,7 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
     state.svoMistakesOnStep += 1;
     state.svoHadMistakeInTrial = true;
     state.svoWiggleId = `${slotKey}:${pickedId}`;
-    AUDIO.speak(`${spoken}。唔啱喎，再試一次呀！`, state.settings.rate);
+    speakIfAuto(`${spoken}。唔啱喎，再試一次呀！`);
     render();
     setTimeout(() => { state.svoWiggleId = null; render(); }, 520);
   }
@@ -577,7 +626,7 @@ function handleClfChoice(cls, ev, originBtn) {
     state.clfWiggleId = null;
     SFX.success();
     if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY);
-    AUDIO.speak(`係喇！${qtyWord}${cls}${item.name}！`, state.settings.rate);
+    speakIfAuto(`係喇！${qtyWord}${cls}${item.name}！`);
     if (!state.settings.scoringBar && !state.clfScoredThisTrial) {
       recordTrial('classifier', state.clfMistakes > 0 ? 'prompt' : 'ind');
       state.clfScoredThisTrial = true;
@@ -588,7 +637,7 @@ function handleClfChoice(cls, ev, originBtn) {
     state.clfMistakes += 1;
     state.clfWiggleId = cls;
     SFX.gentleRetry();
-    AUDIO.speak(`唔係${cls}喎，再試一次呀！`, state.settings.rate);
+    speakIfAuto(`唔係${cls}喎，再試一次呀！`);
     render();
     setTimeout(() => { state.clfWiggleId = null; render(); }, 520);
   }
@@ -608,7 +657,7 @@ function handleWhChoice(choiceId, ev, originBtn) {
     SFX.success();
     if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY);
     const sentence = `${getWhModelParts(item).map((p) => p.text).join('')}！`;
-    AUDIO.speak(`答啱喇！${sentence}`, state.settings.rate);
+    speakIfAuto(`答啱喇！${sentence}`);
     if (!state.settings.scoringBar && !state.whScoredThisTrial) {
       recordTrial('wh', state.whMistakes > 0 ? 'prompt' : 'ind');
       state.whScoredThisTrial = true;
@@ -619,7 +668,7 @@ function handleWhChoice(choiceId, ev, originBtn) {
     state.whMistakes += 1;
     state.whWiggleId = choiceId;
     SFX.gentleRetry();
-    AUDIO.speak('再睇清楚，再試一次呀！', state.settings.rate);
+    speakIfAuto('再睇清楚，再試一次呀！');
     render();
     setTimeout(() => { state.whWiggleId = null; render(); }, 520);
   }
@@ -639,22 +688,24 @@ function replaySeqNarration() {
   );
 }
 
-function handleSeqPick(stepId, ev, originBtn) {
+function handleSeqPlace(stepId, targetSlotIdx, pt, originRect) {
   SFX.unlockAudio();
   if (state.seqCompleted || !state.seqCurrent) return;
-  const originRect = originBtn ? originBtn.getBoundingClientRect() : null;
-  const expected = state.seqSteps[state.seqPlaced.length];
+  if (targetSlotIdx < 0 || targetSlotIdx >= state.seqSteps.length) return;
+  if (state.seqPlaced[targetSlotIdx]) return;
+  const expected = state.seqSteps[targetSlotIdx];
   const picked = state.seqSteps.find((s) => s.id === stepId);
   if (!expected || !picked) return;
 
   if (stepId === expected.id) {
     SFX.tap();
-    state.seqPlaced.push(picked);
+    state.seqPlaced[targetSlotIdx] = picked;
     state.seqMistakesOnSlot = 0;
     state.seqWiggleId = null;
-    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY);
+    state.seqWrongSlotIdx = -1;
+    if (pt && pt.clientX) spawnMiniBurst(pt.clientX, pt.clientY);
 
-    if (state.seqPlaced.length >= state.seqSteps.length) {
+    if (state.seqPlaced.every(Boolean)) {
       state.seqCompleted = true;
       SFX.success();
       if (!state.settings.scoringBar && !state.seqScoredThisTrial) {
@@ -662,22 +713,27 @@ function handleSeqPick(stepId, ev, originBtn) {
         state.seqScoredThisTrial = true;
       }
       render();
-      replaySeqNarration();
+      if (state.settings.autoSpeak) replaySeqNarration();
       awardStar(originRect);
     } else {
       const connectives = CONNECTIVES_BY_LEN[state.seqSteps.length] || CONNECTIVES_BY_LEN[3];
-      const conn = connectives[state.seqPlaced.length - 1];
-      AUDIO.speak(`${conn.label}，${picked.caption}！`, state.settings.rate);
+      const conn = connectives[targetSlotIdx];
+      speakIfAuto(`${conn.label}，${picked.caption}！`);
       render();
     }
   } else {
     state.seqMistakesOnSlot += 1;
     state.seqHadMistakeInTrial = true;
     state.seqWiggleId = stepId;
+    state.seqWrongSlotIdx = targetSlotIdx;
     SFX.gentleRetry();
-    AUDIO.speak('呢張唔係最先發生喎，再諗一諗，再試一次呀！', state.settings.rate);
+    speakIfAuto('呢格唔係呢張圖喎，再諗一諗，試吓放第格呀！');
     render();
-    setTimeout(() => { state.seqWiggleId = null; render(); }, 520);
+    setTimeout(() => {
+      state.seqWiggleId = null;
+      state.seqWrongSlotIdx = -1;
+      render();
+    }, 520);
   }
 }
 
@@ -695,7 +751,7 @@ function handleClinicalScore(outcome) {
     if (mod === 'svo') { state.svoStep = 0; state.svoSelected = {}; state.svoCompleted = false; state.svoMistakesOnStep = 0; }
     if (mod === 'classifier') { state.clfCompleted = false; state.clfPicked = null; state.clfMistakes = 0; }
     if (mod === 'wh') { state.whCompleted = false; state.whPicked = null; state.whMistakes = 0; }
-    if (mod === 'sequencing') { state.seqPlaced = []; state.seqCompleted = false; state.seqMistakesOnSlot = 0; }
+    if (mod === 'sequencing') { state.seqPlaced = Array(state.seqSteps.length).fill(null); state.seqCompleted = false; state.seqMistakesOnSlot = 0; state.seqWrongSlotIdx = -1; }
   } else {
     if (mod === 'svo') { state.svoScoredThisTrial = true; setupSvoRound(); }
     if (mod === 'classifier') { state.clfScoredThisTrial = true; setupClfRound(); }
@@ -720,7 +776,7 @@ async function handleSignIn() {
       showToast('✅ 已登入 Google 帳號');
     }
   } catch (err) {
-    state.cloudError = err instanceof Error ? err.message : String(err);
+    state.cloudError = friendlyCloudError(err);
   } finally {
     state.authBusy = false;
     render();
@@ -749,7 +805,7 @@ async function handleSaveSession() {
       setTimeout(() => { state.copyStatus = ''; render(); }, 2500);
     }
   } catch (err) {
-    state.cloudError = err instanceof Error ? err.message : String(err);
+    state.cloudError = friendlyCloudError(err);
   } finally {
     state.saveBusy = false;
     render();
@@ -848,7 +904,156 @@ function render() {
   }
 }
 
-document.getElementById('app').addEventListener('click', (e) => {
+/* =========================================================================
+   Module 4 Pointer Events Drag-and-Drop Controller (Bound ONCE globally)
+   Works seamlessly on iPad/iOS Safari touch, Android touch, and desktop mouse.
+   ========================================================================= */
+const seqDrag = {
+  pointerId: null,
+  cardEl: null,
+  stepId: null,
+  startX: 0,
+  startY: 0,
+  offsetX: 0,
+  offsetY: 0,
+  width: 0,
+  height: 0,
+  moved: false,
+  ghostEl: null,
+  hoverSlotIdx: -1,
+  hoverRect: null
+};
+let suppressNextSeqClick = false;
+
+function clearDropHover() {
+  document.querySelectorAll('.st-seq-slot.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
+  seqDrag.hoverSlotIdx = -1;
+  seqDrag.hoverRect = null;
+}
+
+function findDropSlot(clientX, clientY) {
+  const slots = Array.from(document.querySelectorAll('.st-seq-slot[data-slot-idx]:not(.filled)'));
+  const margin = 16;
+  let best = null;
+  let bestDist = Infinity;
+  for (const el of slots) {
+    const r = el.getBoundingClientRect();
+    if (
+      clientX >= r.left - margin &&
+      clientX <= r.right + margin &&
+      clientY >= r.top - margin &&
+      clientY <= r.bottom + margin
+    ) {
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dist = Math.hypot(clientX - cx, clientY - cy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { el, idx: Number(el.dataset.slotIdx), rect: r };
+      }
+    }
+  }
+  return best;
+}
+
+function cleanupSeqDrag() {
+  clearDropHover();
+  if (seqDrag.ghostEl) {
+    seqDrag.ghostEl.remove();
+    seqDrag.ghostEl = null;
+  }
+  if (seqDrag.cardEl) {
+    seqDrag.cardEl.classList.remove('is-dragging-source');
+    seqDrag.cardEl = null;
+  }
+  seqDrag.pointerId = null;
+  seqDrag.stepId = null;
+  seqDrag.moved = false;
+}
+
+const appRoot = document.getElementById('app');
+
+appRoot.addEventListener('pointerdown', (e) => {
+  if (state.screen !== 'sequencing' || state.seqCompleted || state.consoleOpen || state.rewardOpen) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.target.closest('[data-no-drag]')) return;
+  const card = e.target.closest('[data-seq-drag-id]');
+  if (!card) return;
+
+  const rect = card.getBoundingClientRect();
+  seqDrag.pointerId = e.pointerId;
+  seqDrag.cardEl = card;
+  seqDrag.stepId = card.dataset.seqDragId;
+  seqDrag.startX = e.clientX;
+  seqDrag.startY = e.clientY;
+  seqDrag.offsetX = e.clientX - rect.left;
+  seqDrag.offsetY = e.clientY - rect.top;
+  seqDrag.width = rect.width;
+  seqDrag.height = rect.height;
+  seqDrag.moved = false;
+  seqDrag.hoverSlotIdx = -1;
+  seqDrag.hoverRect = null;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!seqDrag.cardEl || e.pointerId !== seqDrag.pointerId) return;
+  const dx = e.clientX - seqDrag.startX;
+  const dy = e.clientY - seqDrag.startY;
+  if (!seqDrag.moved && Math.hypot(dx, dy) > 8) {
+    seqDrag.moved = true;
+    const ghost = seqDrag.cardEl.cloneNode(true);
+    ghost.removeAttribute('data-seq-drag-id');
+    ghost.removeAttribute('data-action');
+    ghost.querySelectorAll('[data-no-drag], .st-drag-cue').forEach((n) => n.remove());
+    ghost.className = 'st-seq-drag-ghost flex flex-col items-center text-center';
+    ghost.style.width = `${seqDrag.width}px`;
+    ghost.style.left = `${e.clientX - seqDrag.offsetX}px`;
+    ghost.style.top = `${e.clientY - seqDrag.offsetY}px`;
+    ghost.style.transform = 'scale(1.05) rotate(-2deg)';
+    document.body.appendChild(ghost);
+    seqDrag.ghostEl = ghost;
+    seqDrag.cardEl.classList.add('is-dragging-source');
+  }
+  if (!seqDrag.moved) return;
+  e.preventDefault();
+  if (seqDrag.ghostEl) {
+    seqDrag.ghostEl.style.left = `${e.clientX - seqDrag.offsetX}px`;
+    seqDrag.ghostEl.style.top = `${e.clientY - seqDrag.offsetY}px`;
+  }
+  const hit = findDropSlot(e.clientX, e.clientY);
+  if (hit) {
+    if (seqDrag.hoverSlotIdx !== hit.idx) {
+      clearDropHover();
+      hit.el.classList.add('drop-hover');
+      seqDrag.hoverSlotIdx = hit.idx;
+      seqDrag.hoverRect = hit.rect;
+    }
+  } else {
+    clearDropHover();
+  }
+}, { passive: false });
+
+function finishSeqDrag(e, cancelled = false) {
+  if (!seqDrag.cardEl || e.pointerId !== seqDrag.pointerId) return;
+  const wasMoved = seqDrag.moved;
+  const stepId = seqDrag.stepId;
+  const dropIdx = seqDrag.hoverSlotIdx;
+  const dropRect = seqDrag.hoverRect;
+  cleanupSeqDrag();
+
+  if (wasMoved) {
+    suppressNextSeqClick = true;
+    setTimeout(() => { suppressNextSeqClick = false; }, 120);
+    if (!cancelled && dropIdx >= 0 && stepId) {
+      handleSeqPlace(stepId, dropIdx, { clientX: e.clientX, clientY: e.clientY }, dropRect);
+    }
+  }
+}
+
+window.addEventListener('pointerup', (e) => finishSeqDrag(e, false));
+window.addEventListener('pointercancel', (e) => finishSeqDrag(e, true));
+
+appRoot.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const act = btn.dataset.action;
@@ -880,6 +1085,19 @@ document.getElementById('app').addEventListener('click', (e) => {
     return render();
   }
   if (act === 'svo-choice') return handleSvoChoice(btn.dataset.slot, btn.dataset.id, e, btn);
+  if (act === 'svo-replay-q') {
+    SFX.unlockAudio();
+    AUDIO.speak(getSvoPromptText(state.settings.svoStructure), state.settings.rate);
+    return;
+  }
+  if (act === 'svo-speak-slot') {
+    SFX.unlockAudio();
+    if (!state.svoCurrent) return;
+    const idx = Number(btn.dataset.idx);
+    const parts = getSvoSentenceParts(state.svoCurrent, state.settings.svoStructure);
+    if (parts[idx]) AUDIO.speak(parts[idx], state.settings.rate);
+    return;
+  }
   if (act === 'svo-replay') {
     if (!state.svoCurrent) return;
     const parts = getSvoSentenceParts(state.svoCurrent, state.settings.svoStructure);
@@ -902,7 +1120,7 @@ document.getElementById('app').addEventListener('click', (e) => {
       : part === 'verb' ? VERBS[btn.dataset.id].svo
       : part === 'object' ? OBJECTS[btn.dataset.id].name
       : PLACES[btn.dataset.id].slotText;
-    AUDIO.speak(spoken, state.settings.rate);
+    speakIfAuto(spoken);
     return render();
   }
   if (act === 'free-toggle-place') {
@@ -933,8 +1151,25 @@ document.getElementById('app').addEventListener('click', (e) => {
   if (act === 'wh-replay-ans' && state.whCurrent) return AUDIO.speak(`${getWhModelParts(state.whCurrent).map((p) => p.text).join('')}！`, state.settings.rate);
   if (act === 'wh-next') { SFX.tap(); setupWhRound(); return render(); }
 
-  if (act === 'seq-pick') return handleSeqPick(btn.dataset.id, e, btn);
+  if (act === 'seq-speak-card') {
+    e.stopPropagation();
+    SFX.unlockAudio();
+    const st = state.seqSteps.find((s) => s.id === btn.dataset.id);
+    if (st) AUDIO.speak(st.caption, state.settings.rate);
+    return;
+  }
+  if (act === 'seq-card-tap') {
+    if (suppressNextSeqClick || e.target.closest('[data-no-drag]')) return;
+    const firstEmpty = state.seqPlaced.findIndex((s) => s === null);
+    if (firstEmpty >= 0) {
+      const slotEl = document.querySelector(`.st-seq-slot[data-slot-idx="${firstEmpty}"]`);
+      const rect = slotEl ? slotEl.getBoundingClientRect() : btn.getBoundingClientRect();
+      handleSeqPlace(btn.dataset.id, firstEmpty, { clientX: e.clientX, clientY: e.clientY }, rect);
+    }
+    return;
+  }
   if (act === 'seq-speak-step') {
+    SFX.unlockAudio();
     const idx = Number(btn.dataset.idx);
     const placed = state.seqPlaced[idx];
     if (placed) {
@@ -943,9 +1178,24 @@ document.getElementById('app').addEventListener('click', (e) => {
     }
     return;
   }
+  if (act === 'seq-pick-story') {
+    SFX.tap();
+    AUDIO.cancel();
+    setupSeqRound(btn.dataset.id);
+    return render();
+  }
+  if (act === 'set-seq-cat') {
+    SFX.tap();
+    AUDIO.cancel();
+    state.settings.seqCategory = btn.dataset.cat === 'story' ? 'story' : 'routine';
+    state.seqQueue = [];
+    persistCloudConfig();
+    setupSeqRound();
+    return render();
+  }
   if (act === 'seq-replay-q' && state.seqCurrent) return AUDIO.speak(state.seqCurrent.prompt, state.settings.rate);
   if (act === 'seq-replay-story') return replaySeqNarration();
-  if (act === 'seq-next') { SFX.tap(); setupSeqRound(); return render(); }
+  if (act === 'seq-next') { SFX.tap(); AUDIO.cancel(); setupSeqRound(); return render(); }
 
   if (act === 'score') return handleClinicalScore(btn.dataset.outcome);
 
@@ -962,7 +1212,7 @@ document.getElementById('app').addEventListener('click', (e) => {
     state.rewardFlyingFood = btn.dataset.id;
     state.rewardFeedCount += 1;
     const praises = ['好好味呀！多謝你！', '啅啅啅！真係叻！', '好開心呀！仲想食！'];
-    AUDIO.speak(praises[state.rewardFeedCount % praises.length], state.settings.rate);
+    speakIfAuto(praises[state.rewardFeedCount % praises.length]);
     if (e.clientX) spawnMiniBurst(e.clientX, e.clientY, ['#F472B6', '#FACC15', '#FB7185', '#FFFFFF']);
     render();
     setTimeout(() => { state.rewardFlyingFood = null; render(); }, 650);
@@ -1001,7 +1251,7 @@ document.getElementById('app').addEventListener('click', (e) => {
       state.authNeedsExternalBrowser = false;
       showToast('已登出帳號');
     }).catch((err) => {
-      state.cloudError = err instanceof Error ? err.message : String(err);
+      state.cloudError = friendlyCloudError(err);
       render();
     });
     return;
@@ -1012,7 +1262,7 @@ document.getElementById('app').addEventListener('click', (e) => {
     deleteSessionRecord(recId).then(() => {
       showToast('已刪除該筆記錄');
     }).catch((err) => {
-      state.cloudError = err instanceof Error ? err.message : String(err);
+      state.cloudError = friendlyCloudError(err);
       render();
     });
     return;
@@ -1023,6 +1273,7 @@ document.getElementById('app').addEventListener('click', (e) => {
   if (act === 'set-level') { SFX.tap(); return applyLevelPreset(Number(btn.dataset.lv)); }
   if (act === 'set-svo-struct') {
     SFX.tap();
+    AUDIO.cancel();
     state.settings.svoStructure = btn.dataset.id;
     persistCloudConfig();
     if (state.screen === 'svo') setupSvoRound();
@@ -1060,9 +1311,16 @@ document.getElementById('app').addEventListener('click', (e) => {
   }
   if (act === 'set-seq-steps') {
     SFX.tap();
+    AUDIO.cancel();
     state.settings.sequencingSteps = Number(btn.dataset.steps);
     persistCloudConfig();
-    if (state.screen === 'sequencing') setupSeqRound();
+    if (state.screen === 'sequencing') setupSeqRound(state.seqCurrent ? state.seqCurrent.id : null);
+    return render();
+  }
+  if (act === 'set-auto-speak') {
+    SFX.tap();
+    state.settings.autoSpeak = btn.dataset.val === 'true';
+    persistCloudConfig();
     return render();
   }
   if (act === 'test-voice') {
@@ -1106,7 +1364,11 @@ subscribeAuthAndCloudData({
       activeWhTypes: Array.isArray(data.activeWhTypes) && data.activeWhTypes.length >= 1
         ? data.activeWhTypes
         : state.settings.activeWhTypes,
+      seqCategory: data.seqCategory === 'story' || data.seqCategory === 'routine'
+        ? data.seqCategory
+        : state.settings.seqCategory,
       sequencingSteps: [2, 3, 4].includes(data.sequencingSteps) ? data.sequencingSteps : state.settings.sequencingSteps,
+      autoSpeak: typeof data.autoSpeak === 'boolean' ? data.autoSpeak : state.settings.autoSpeak,
       rate: typeof data.rate === 'number' ? data.rate : state.settings.rate,
       textMode: data.textMode || state.settings.textMode,
       lowMotion: typeof data.lowMotion === 'boolean' ? data.lowMotion : state.settings.lowMotion,
@@ -1123,13 +1385,13 @@ subscribeAuthAndCloudData({
     render();
   },
   onError: (err) => {
-    state.cloudError = err instanceof Error ? err.message : String(err);
+    state.cloudError = friendlyCloudError(err);
     render();
   }
 });
 
-/* Register PWA service worker cleanly when served over http(s) */
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+/* Register PWA service worker cleanly over HTTPS production origins */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
