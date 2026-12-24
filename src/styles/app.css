@@ -1067,3 +1067,349 @@ html, body {
   box-shadow: 0 0 0 5px #FDE047 !important;
 }
 .st-app.low-motion .st-bubble { opacity: 0.96; }
+
+/* =========================================================================
+   v3.0 Upgrades: New Semantic Roles, Fade Colors, 5-Module Grid, 5-Step
+   Sequencing, Listen & Stick, Riddles, Recorder, and A4 Print Sheet
+   (Strictly scoped to .st-app / @media print; NO :root declarations)
+   ========================================================================= */
+
+.st-app .cs-describe {
+  background: #FFFFFF;
+  border-color: #64748B;
+  color: #1E293B;
+  border-style: dashed;
+  box-shadow: 0 3px 0 rgba(100, 116, 139, 0.16), inset 0 0 0 2px #F1F5F9;
+}
+.st-app .cs-when {
+  background: #FEF3E8;
+  border-color: #92400E;
+  color: #78350F;
+}
+.st-app .cs-why {
+  background: #FAF5FF;
+  border-color: #A855F7;
+  color: #581C87;
+}
+.st-app .cs-infer {
+  background: #F0FDFA;
+  border-color: #0D9488;
+  color: #115E59;
+}
+
+/* Fade Colors Generalization Mode (neutralizes Colourful Semantics cues) */
+.st-fade-colors .cs-who,
+.st-fade-colors .cs-verb,
+.st-fade-colors .cs-object,
+.st-fade-colors .cs-where,
+.st-fade-colors .cs-describe,
+.st-fade-colors .cs-when,
+.st-fade-colors .cs-why,
+.st-fade-colors .cs-infer {
+  background: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #334155 !important;
+  box-shadow: 0 4px 0 rgba(71, 85, 105, 0.08) !important;
+}
+
+/* Home 5-Module Responsive Grid */
+.st-home-grid-5 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 680px) {
+  .st-home-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .st-home-grid-5 .st-module-featured {
+    grid-column: span 2;
+  }
+}
+
+/* 5-Step Sequencing Grid */
+.st-seq-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .st-seq-grid-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (min-width: 920px) {
+  .st-seq-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* Voice Recorder Widget */
+.st-recorder-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.st-rec-active {
+  background: #FEE2E2 !important;
+  border-color: #EF4444 !important;
+  color: #991B1B !important;
+  animation: pulseSoft 0.9s ease-in-out infinite;
+}
+
+/* Module 5: Listen & Stick Scene */
+.st-listen-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #E8F6FF;
+}
+.st-listen-zone {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2.5px dashed rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(15, 118, 110, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  touch-action: manipulation;
+}
+.st-listen-zone.ready-zone {
+  border-color: #0D9488;
+  background: rgba(204, 251, 241, 0.32);
+}
+.st-listen-zone.drop-hover {
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: #0D9488;
+  border-style: solid;
+  background: rgba(153, 246, 228, 0.56);
+  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.34);
+  z-index: 6;
+}
+.st-listen-zone.hint-zone {
+  border-color: #F59E0B;
+  background: rgba(254, 243, 199, 0.48);
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.45);
+  z-index: 5;
+}
+.st-listen-zone.wrong-drop {
+  border-color: #EF4444;
+  background: rgba(254, 226, 226, 0.58);
+}
+.st-listen-zone-label {
+  font-size: 10px;
+  font-weight: 900;
+  color: #134E4A;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 1px 6px;
+  border-radius: 999px;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+@media (min-width: 640px) {
+  .st-listen-zone-label { font-size: 11px; padding: 2px 7px; }
+}
+.st-listen-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .st-listen-tray {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+.st-listen-sticker {
+  background: #FFFFFF;
+  border: 3px solid #E5D5BF;
+  border-radius: 22px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: grab;
+  box-shadow: var(--st-shadow-sm);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+.st-listen-sticker.is-selected {
+  border-color: #0D9488;
+  background: #F0FDFA;
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.28);
+}
+.st-listen-sticker.is-dragging-source {
+  opacity: 0.35;
+  transform: scale(0.94);
+}
+.st-listen-drag-ghost {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.22));
+}
+
+/* Module 5B: Feature Riddle Clues */
+.st-riddle-clue {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 2.5px solid #E5D5BF;
+  background: #FFFFFF;
+  box-shadow: var(--st-shadow-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.14s ease;
+}
+.st-riddle-clue.unlocked {
+  border-color: #F59E0B;
+  background: #FFFDF5;
+}
+.st-riddle-clue.locked {
+  border-style: dashed;
+  background: #FFFBF2;
+  justify-content: center;
+}
+.st-riddle-clue:active { transform: scale(0.985); }
+
+/* A4 Printable Flashcard Sheet */
+.st-print-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: #F4EFE6;
+  overflow-y: auto;
+  padding: 16px;
+}
+.st-print-controls {
+  max-width: 960px;
+  margin: 0 auto 16px;
+  background: #FFFFFF;
+  border: 2.5px solid #EFE4D2;
+  border-radius: 22px;
+  padding: 14px 16px;
+  box-shadow: var(--st-shadow-sm);
+}
+.st-print-sheet {
+  max-width: 960px;
+  margin: 0 auto 24px;
+  background: #FFFFFF;
+  border: 2px solid #E5D5BF;
+  border-radius: 16px;
+  padding: 18px;
+}
+.st-print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5E4C3E;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 2px dashed #CBD5E1;
+}
+.st-print-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 680px) {
+  .st-print-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.st-print-card {
+  border: 2.5px dashed #94A3B8;
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #FFFFFF;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.st-print-tag {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.st-print-img-sq {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.st-print-img-43 {
+  width: 100%;
+  max-width: 180px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.st-print-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #1E293B;
+  text-align: center;
+}
+.st-print-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748B;
+  text-align: center;
+}
+
+@media print {
+  body { background: #FFFFFF !important; }
+  .st-topbar,
+  main,
+  .st-toast,
+  .st-modal-backdrop,
+  .st-print-controls {
+    display: none !important;
+  }
+  .st-print-overlay {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+  }
+  .st-print-sheet {
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 8mm !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .st-print-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5mm !important;
+  }
+}

@@ -7,7 +7,7 @@
 
 import { ANIMALS, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
 
-export const ASSET_VERSION = '2.4';
+export const ASSET_VERSION = '3.0';
 
 export function assetUrl(relPath) {
   if (!relPath || relPath.startsWith('data:')) return relPath;
@@ -23,7 +23,8 @@ export const ASSET_URLS = {
   verb: (id) => assetUrl(`./assets/images/verbs/${id}.webp`),
   scene: (id) => assetUrl(`./assets/images/scenes/${id}.webp`),
   action: (id) => assetUrl(`./assets/images/actions/${id}.webp`),
-  sequencing: (id) => assetUrl(`./assets/images/sequencing/${id}.webp`)
+  sequencing: (id) => assetUrl(`./assets/images/sequencing/${id}.webp`),
+  icon: (id) => assetUrl(`./assets/images/icons/${id}.webp`)
 };
 
 /* Maps animal_verb(_object) to dedicated full-bleed cartoon action illustrations */
@@ -46,7 +47,21 @@ const ACTION_SCENE_MAP = {
   penguin_sleep:          { dir: 'action',     id: 'penguin_sleep',          fx: 'sleep' },
   panda_sleep:            { dir: 'sequencing', id: 'bedtime_4',              fx: 'sleep' },
   dog_bath:               { dir: 'sequencing', id: 'bath_2',                 fx: 'bath' },
-  duck_bath:              { dir: 'action',     id: 'duck_bath',              fx: 'bath' }
+  duck_bath:              { dir: 'action',     id: 'duck_bath',              fx: 'bath' },
+  dog_blow_bubbles:       { dir: 'action',     id: 'dog_blow_bubbles',       fx: 'bath' },
+  rabbit_blow_candle:     { dir: 'action',     id: 'rabbit_blow_candle',     fx: 'read' },
+  panda_cut_apple:        { dir: 'action',     id: 'panda_cut_apple',        fx: 'eat' },
+  cat_wipe_table:         { dir: 'action',     id: 'cat_wipe_table',         fx: 'bath' },
+  cat_wipe:               { dir: 'action',     id: 'cat_wipe_table',         fx: 'bath' },
+  rabbit_open_box:        { dir: 'action',     id: 'rabbit_open_box',        fx: 'read' },
+  rabbit_open:            { dir: 'action',     id: 'rabbit_open_box',        fx: 'read' },
+  elephant_push_cart:     { dir: 'action',     id: 'elephant_push_cart',     fx: 'kick' },
+  rabbit_jump:            { dir: 'action',     id: 'rabbit_jump',            fx: 'kick' },
+  panda_hug_teddy:        { dir: 'action',     id: 'panda_hug_bear',         fx: 'read' },
+  panda_hug:              { dir: 'action',     id: 'panda_hug_bear',         fx: 'read' },
+  desc_cat_scared:        { dir: 'action',     id: 'desc_cat_scared',        fx: 'read' },
+  desc_panda_angry:       { dir: 'action',     id: 'desc_panda_angry',       fx: 'read' },
+  when_rainy_duck_umbrella:{ dir: 'action',    id: 'when_rainy_duck_umbrella', fx: 'drink' }
 };
 
 function renderActionFxOverlay(fxType, activeAnim = false) {
@@ -128,6 +143,10 @@ export function renderObjectImg(id, sizeClass = 'w-14 h-14', extraClass = '') {
 
 export function renderVerbImg(id, sizeClass = 'w-16 h-16', extraClass = '') {
   return `<img src="${ASSET_URLS.verb(id)}" alt="${id}" class="rounded-2xl object-cover select-none pointer-events-none shadow-sm border-2 border-[#EFE4D2] ${sizeClass} ${extraClass}" draggable="false" />`;
+}
+
+export function renderIconImg(id, sizeClass = 'w-20 h-20', extraClass = '') {
+  return `<img src="${ASSET_URLS.icon(id)}" alt="${id}" class="rounded-2xl object-cover select-none pointer-events-none shadow-sm border-2 border-[#EFE4D2] bg-white ${sizeClass} ${extraClass}" draggable="false" />`;
 }
 
 export function renderPlaceCard(goPlaceId, sizeClass = 'w-24 h-16') {
@@ -218,7 +237,33 @@ export function renderClassifierIconSvg(cls, sizeClass = 'w-12 h-12') {
 /* Dual-Path Storybook Action Stage Composer (4:3 responsive container)
    Path A: Dedicated full-bleed cartoon action illustration + lively verb FX
    Path B: Verb-animated layered spatial compositor (for free combos) */
-export function renderScene({ animalId, verbId, objectId, placeId, actionImg = null, activityId = null, activeAnim = false }) {
+export function renderScene({ animalId, verbId, objectId, placeId, actionImg = null, seqImg = null, clueImg = null, objClue = null, activityId = null, activeAnim = false }) {
+  // Clean pure-white clue card stage for Twinkl-style Wh- inference questions
+  if (clueImg) {
+    return `
+      <div class="st-scene-composer flex items-center justify-center bg-white">
+        <img src="${ASSET_URLS.icon(clueImg)}" alt="線索圖卡" class="w-[74%] h-[74%] max-w-[300px] max-h-[300px] object-contain block" draggable="false" />
+        ${activeAnim ? renderActionFxOverlay('read', true) : ''}
+      </div>
+    `;
+  }
+  if (objClue && OBJECTS[objClue]) {
+    return `
+      <div class="st-scene-composer flex items-center justify-center bg-white">
+        <img src="${ASSET_URLS.object(objClue)}" alt="${OBJECTS[objClue].name}" class="w-[68%] h-[68%] max-w-[280px] max-h-[280px] object-contain block st-sticker-img" draggable="false" />
+        ${activeAnim ? renderActionFxOverlay('read', true) : ''}
+      </div>
+    `;
+  }
+  if (seqImg) {
+    const fxKey = verbId || 'read';
+    return `
+      <div class="st-scene-composer st-action-stage st-action-${fxKey}">
+        <img src="${ASSET_URLS.sequencing(seqImg)}" alt="情境示範圖" class="st-action-img" draggable="false" />
+        ${renderActionFxOverlay(fxKey, activeAnim)}
+      </div>
+    `;
+  }
   // Path A1: Explicit go_place_act / spvo dedicated scene
   if (actionImg) {
     const fxKey = activityId || verbId || 'read';

@@ -1,15 +1,17 @@
 rules_version = '2';
 
-// Assumed Data Model:
+// Assumed Data Model (v3.0):
 // Collection therapistConfigs/{ownerId} (ID: Firebase Auth UID of owner) ->
 //   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
 //   level: int (required, 1..3)
-//   svoStructure: string (required, 'sv' | 'svo' | 'go_place_act' | 'spvo' | 'free')
+//   svoStructure: string (required, 'sv' | 'svo' | 'go_place_act' | 's_desc' | 'when_svo' | 'spvo' | 'free')
 //   activeClassifiers: list<string> (required, size 2..6, subset of ['隻','條','個','本','杯','粒'], unique)
-//   activeWhTypes: list<string> (required, size 1..3, subset of ['who','what_doing','where'], unique)
+//   activeWhTypes: list<string> (required, size 1..6, subset of ['who','what_doing','where','when','why','infer'], unique)
 //   seqCategory: string (required, 'routine' | 'story')
-//   sequencingSteps: int (required, 2..4)
+//   sequencingSteps: int (required, 2..5)
 //   autoSpeak: bool (required)
+//   expressiveMode: bool (required)
+//   fadeColors: bool (required)
 //   rate: number (required, 0.5..1.5)
 //   textMode: string (required, 'none' | 'text' | 'jyutping')
 //   lowMotion: bool (required)
@@ -26,7 +28,8 @@ rules_version = '2';
 //   clfInd, clfPrompt, clfRetry: int (required, 0..9999)
 //   whInd, whPrompt, whRetry: int (required, 0..9999)
 //   seqInd, seqPrompt, seqRetry: int (required, 0..9999)
-//   totalTrials: int (required, 0..119988, exact sum of 12 count fields)
+//   listenInd, listenPrompt, listenRetry: int (required, 0..9999)
+//   totalTrials: int (required, 0..149985, exact sum of 15 count fields)
 //   accuracyPct: int (required, 0..100)
 //   notes: string (required, size <= 500)
 //   createdAt: timestamp (required, immutable, == request.time on create)
@@ -72,7 +75,8 @@ service cloud.firestore {
     function isValidTherapistConfig(data) {
       let allowed = [
         'ownerId', 'level', 'svoStructure', 'activeClassifiers', 'activeWhTypes',
-        'seqCategory', 'sequencingSteps', 'autoSpeak', 'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
+        'seqCategory', 'sequencingSteps', 'autoSpeak', 'expressiveMode', 'fadeColors',
+        'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
         'createdAt', 'updatedAt'
       ];
       return hasRequiredFields(data, allowed)
@@ -83,7 +87,7 @@ service cloud.firestore {
         && data.level is int
         && data.level >= 1 && data.level <= 3
         && data.svoStructure is string
-        && data.svoStructure in ['sv', 'svo', 'go_place_act', 'spvo', 'free']
+        && data.svoStructure in ['sv', 'svo', 'go_place_act', 's_desc', 'when_svo', 'spvo', 'free']
         && data.activeClassifiers is list
         && data.activeClassifiers.size() >= 2
         && data.activeClassifiers.size() <= 6
@@ -91,14 +95,16 @@ service cloud.firestore {
         && data.activeClassifiers.toSet().size() == data.activeClassifiers.size()
         && data.activeWhTypes is list
         && data.activeWhTypes.size() >= 1
-        && data.activeWhTypes.size() <= 3
-        && data.activeWhTypes.hasOnly(['who', 'what_doing', 'where'])
+        && data.activeWhTypes.size() <= 6
+        && data.activeWhTypes.hasOnly(['who', 'what_doing', 'where', 'when', 'why', 'infer'])
         && data.activeWhTypes.toSet().size() == data.activeWhTypes.size()
         && data.seqCategory is string
         && data.seqCategory in ['routine', 'story']
         && data.sequencingSteps is int
-        && data.sequencingSteps >= 2 && data.sequencingSteps <= 4
+        && data.sequencingSteps >= 2 && data.sequencingSteps <= 5
         && data.autoSpeak is bool
+        && data.expressiveMode is bool
+        && data.fadeColors is bool
         && data.rate is number
         && data.rate >= 0.5 && data.rate <= 1.5
         && data.textMode is string
@@ -118,6 +124,7 @@ service cloud.firestore {
         'clfInd', 'clfPrompt', 'clfRetry',
         'whInd', 'whPrompt', 'whRetry',
         'seqInd', 'seqPrompt', 'seqRetry',
+        'listenInd', 'listenPrompt', 'listenRetry',
         'totalTrials', 'accuracyPct', 'notes',
         'createdAt', 'updatedAt'
       ];
@@ -142,13 +149,17 @@ service cloud.firestore {
         && isValidCount(data.seqInd)
         && isValidCount(data.seqPrompt)
         && isValidCount(data.seqRetry)
+        && isValidCount(data.listenInd)
+        && isValidCount(data.listenPrompt)
+        && isValidCount(data.listenRetry)
         && data.totalTrials is int
-        && data.totalTrials >= 0 && data.totalTrials <= 119988
+        && data.totalTrials >= 0 && data.totalTrials <= 149985
         && data.totalTrials == (
           data.svoInd + data.svoPrompt + data.svoRetry
           + data.clfInd + data.clfPrompt + data.clfRetry
           + data.whInd + data.whPrompt + data.whRetry
           + data.seqInd + data.seqPrompt + data.seqRetry
+          + data.listenInd + data.listenPrompt + data.listenRetry
         )
         && data.accuracyPct is int
         && data.accuracyPct >= 0 && data.accuracyPct <= 100

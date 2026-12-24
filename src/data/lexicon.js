@@ -1,5 +1,5 @@
 /* =========================================================================
-   Core Lexicon — Hong Kong Cantonese Speech-Language Therapy
+   Core Lexicon — Hong Kong Cantonese Speech-Language Therapy (v3.0)
    ========================================================================= */
 
 export const ANIMALS = {
@@ -16,13 +16,20 @@ export const ANIMALS = {
 export const ANIMAL_LIST = Object.values(ANIMALS);
 
 export const VERBS = {
-  eat:   { id: 'eat',   sv: '食嘢', svJyut: 'sik6 je5',     svo: '食', svoJyut: 'sik6',  prog: '食緊',   progJyut: 'sik6 gan2',         fullProg: '食緊嘢', fullProgJyut: 'sik6 gan2 je5' },
-  drink: { id: 'drink', sv: '飲水', svJyut: 'jam2 seoi2',   svo: '飲', svoJyut: 'jam2',  prog: '飲緊',   progJyut: 'jam2 gan2',         fullProg: '飲緊嘢', fullProgJyut: 'jam2 gan2 je5' },
-  sleep: { id: 'sleep', sv: '瞓覺', svJyut: 'fan3 gaau3',   svo: '瞓', svoJyut: 'fan3',  prog: '瞓緊覺', progJyut: 'fan3 gan2 gaau3',   fullProg: '瞓緊覺', fullProgJyut: 'fan3 gan2 gaau3' },
-  bath:  { id: 'bath',  sv: '沖涼', svJyut: 'cung1 loeng4', svo: '沖', svoJyut: 'cung1', prog: '沖緊涼', progJyut: 'cung1 gan2 loeng4', fullProg: '沖緊涼', fullProgJyut: 'cung1 gan2 loeng4' },
-  read:  { id: 'read',  sv: '睇書', svJyut: 'tai2 syu1',    svo: '睇', svoJyut: 'tai2',  prog: '睇緊',   progJyut: 'tai2 gan2',         fullProg: '睇緊書', fullProgJyut: 'tai2 gan2 syu1' },
-  kick:  { id: 'kick',  sv: '踢波', svJyut: 'tek3 bo1',     svo: '踢', svoJyut: 'tek3',  prog: '踢緊',   progJyut: 'tek3 gan2',         fullProg: '踢緊波', fullProgJyut: 'tek3 gan2 bo1' },
-  draw:  { id: 'draw',  sv: '畫畫', svJyut: 'waak6 waa2',   svo: '畫', svoJyut: 'waak6', prog: '畫緊',   progJyut: 'waak6 gan2',        fullProg: '畫緊畫', fullProgJyut: 'waak6 gan2 waa2' }
+  eat:   { id: 'eat',   sv: '食嘢',   svJyut: 'sik6 je5',         svo: '食', svoJyut: 'sik6',  prog: '食緊',   progJyut: 'sik6 gan2',         fullProg: '食緊嘢',   fullProgJyut: 'sik6 gan2 je5' },
+  drink: { id: 'drink', sv: '飲水',   svJyut: 'jam2 seoi2',       svo: '飲', svoJyut: 'jam2',  prog: '飲緊',   progJyut: 'jam2 gan2',         fullProg: '飲緊嘢',   fullProgJyut: 'jam2 gan2 je5' },
+  sleep: { id: 'sleep', sv: '瞓覺',   svJyut: 'fan3 gaau3',       svo: '瞓', svoJyut: 'fan3',  prog: '瞓緊覺', progJyut: 'fan3 gan2 gaau3',   fullProg: '瞓緊覺',   fullProgJyut: 'fan3 gan2 gaau3' },
+  bath:  { id: 'bath',  sv: '沖涼',   svJyut: 'cung1 loeng4',     svo: '沖', svoJyut: 'cung1', prog: '沖緊涼', progJyut: 'cung1 gan2 loeng4', fullProg: '沖緊涼',   fullProgJyut: 'cung1 gan2 loeng4' },
+  read:  { id: 'read',  sv: '睇書',   svJyut: 'tai2 syu1',        svo: '睇', svoJyut: 'tai2',  prog: '睇緊',   progJyut: 'tai2 gan2',         fullProg: '睇緊書',   fullProgJyut: 'tai2 gan2 syu1' },
+  kick:  { id: 'kick',  sv: '踢波',   svJyut: 'tek3 bo1',         svo: '踢', svoJyut: 'tek3',  prog: '踢緊',   progJyut: 'tek3 gan2',         fullProg: '踢緊波',   fullProgJyut: 'tek3 gan2 bo1' },
+  draw:  { id: 'draw',  sv: '畫畫',   svJyut: 'waak6 waa2',       svo: '畫', svoJyut: 'waak6', prog: '畫緊',   progJyut: 'waak6 gan2',        fullProg: '畫緊畫',   fullProgJyut: 'waak6 gan2 waa2' },
+  blow:  { id: 'blow',  sv: '吹泡泡', svJyut: 'ceoi1 pou5 pou5',  svo: '吹', svoJyut: 'ceoi1', prog: '吹緊',   progJyut: 'ceoi1 gan2',        fullProg: '吹緊泡泡', fullProgJyut: 'ceoi1 gan2 pou5 pou5' },
+  cut:   { id: 'cut',   sv: '切蘋果', svJyut: 'cit3 ping4 gwo2',  svo: '切', svoJyut: 'cit3',  prog: '切緊',   progJyut: 'cit3 gan2',         fullProg: '切緊蘋果', fullProgJyut: 'cit3 gan2 ping4 gwo2' },
+  wipe:  { id: 'wipe',  sv: '抹枱',   svJyut: 'maat3 toi2',       svo: '抹', svoJyut: 'maat3', prog: '抹緊',   progJyut: 'maat3 gan2',        fullProg: '抹緊枱',   fullProgJyut: 'maat3 gan2 toi2' },
+  open:  { id: 'open',  sv: '開箱仔', svJyut: 'hoi1 soeng1 zai2', svo: '開', svoJyut: 'hoi1',  prog: '開緊',   progJyut: 'hoi1 gan2',         fullProg: '開緊箱仔', fullProgJyut: 'hoi1 gan2 soeng1 zai2' },
+  push:  { id: 'push',  sv: '推車仔', svJyut: 'teoi1 ce1 zai2',   svo: '推', svoJyut: 'teoi1', prog: '推緊',   progJyut: 'teoi1 gan2',        fullProg: '推緊車仔', fullProgJyut: 'teoi1 gan2 ce1 zai2' },
+  jump:  { id: 'jump',  sv: '跳高',   svJyut: 'tiu3 gou1',        svo: '跳', svoJyut: 'tiu3',  prog: '跳緊',   progJyut: 'tiu3 gan2',         fullProg: '跳緊高',   fullProgJyut: 'tiu3 gan2 gou1' },
+  hug:   { id: 'hug',   sv: '攬公仔', svJyut: 'laam2 gung1 zai2', svo: '攬', svoJyut: 'laam2', prog: '攬緊',   progJyut: 'laam2 gan2',        fullProg: '攬緊公仔', fullProgJyut: 'laam2 gan2 gung1 zai2' }
 };
 
 export const OBJECTS = {
@@ -40,7 +47,13 @@ export const OBJECTS = {
   water:      { id: 'water',      name: '水',       shopName: '水',       jyutping: 'seoi2',             classifier: '杯', edible: true },
   strawberry: { id: 'strawberry', name: '士多啤梨', shopName: '士多啤梨', jyutping: 'si6 do1 be1 lei2',  classifier: '粒', edible: true },
   candy:      { id: 'candy',      name: '糖果',     shopName: '糖果',     jyutping: 'tong4 gwo2',        classifier: '粒', edible: true },
-  bamboo:     { id: 'bamboo',     name: '竹葉',     shopName: '竹葉',     jyutping: 'zuk1 jip6',         classifier: '塊', edible: true }
+  bamboo:     { id: 'bamboo',     name: '竹葉',     shopName: '竹葉',     jyutping: 'zuk1 jip6',         classifier: '塊', edible: true },
+  bubbles:    { id: 'bubbles',    name: '泡泡',     shopName: '泡泡',     jyutping: 'pou5 pou5',         classifier: '粒', edible: false },
+  candle:     { id: 'candle',     name: '蠟燭',     shopName: '蠟燭',     jyutping: 'laap6 zuk1',        classifier: '條', edible: false },
+  cart:       { id: 'cart',       name: '車仔',     shopName: '車仔',     jyutping: 'ce1 zai2',          classifier: '架', edible: false },
+  teddy:      { id: 'teddy',      name: '公仔',     shopName: '公仔',     jyutping: 'gung1 zai2',        classifier: '隻', edible: false },
+  umbrella:   { id: 'umbrella',   name: '雨遮',     shopName: '雨遮',     jyutping: 'jyu5 ze1',          classifier: '把', edible: false },
+  cake:       { id: 'cake',       name: '蛋糕',     shopName: '蛋糕',     jyutping: 'daan6 gou1',        classifier: '個', edible: true }
 };
 
 export const PLACES = {
@@ -83,10 +96,36 @@ export const GO_PLACES = {
 };
 
 export const GO_ACTIVITIES = {
-  slide:       { id: 'slide',       label: '瀡滑梯', jyutping: 'soe4 waat6 tai1',    icon: 'slide' },
-  swim:        { id: 'swim',        label: '游水',   jyutping: 'jau4 seoi2',         icon: 'swim' },
-  sand:        { id: 'sand',        label: '玩沙',   jyutping: 'waan2 saa1',         icon: 'sand' },
-  read_book:   { id: 'read_book',   label: '睇書',   jyutping: 'tai2 syu1',          icon: 'read' },
-  buy_fruit:   { id: 'buy_fruit',   label: '買水果', jyutping: 'maai5 seoi2 gwo2',   icon: 'buy_fruit' },
-  eat_noodles: { id: 'eat_noodles', label: '食麵',   jyutping: 'sik6 min6',          icon: 'eat_noodles' }
+  slide:       { id: 'slide',       label: '瀡滑梯', jyutping: 'soe4 waat6 tai1',   icon: 'slide' },
+  swim:        { id: 'swim',        label: '游水',   jyutping: 'jau4 seoi2',        icon: 'swim' },
+  sand:        { id: 'sand',        label: '玩沙',   jyutping: 'waan2 saa1',        icon: 'sand' },
+  read_book:   { id: 'read_book',   label: '睇書',   jyutping: 'tai2 syu1',         icon: 'read' },
+  buy_fruit:   { id: 'buy_fruit',   label: '買生果', jyutping: 'maai5 saang1 gwo2', icon: 'buy_fruit' },
+  eat_noodles: { id: 'eat_noodles', label: '食麵',   jyutping: 'sik6 min6',         icon: 'eat_noodles' }
+};
+
+/* White Cloud Describe / Emotion cards (Colourful Semantics) */
+export const DESCRIBES = {
+  happy:  { id: 'happy',  label: '好開心', jyutping: 'hou2 hoi1 sam1',   icon: 'desc_happy' },
+  sad:    { id: 'sad',    label: '好傷心', jyutping: 'hou2 soeng1 sam1', icon: 'desc_sad' },
+  angry:  { id: 'angry',  label: '好嬲',   jyutping: 'hou2 nau1',        icon: 'desc_angry' },
+  scared: { id: 'scared', label: '好驚',   jyutping: 'hou2 geng1',       icon: 'desc_scared' },
+  dirty:  { id: 'dirty',  label: '好污糟', jyutping: 'hou2 wu1 zou1',    icon: 'desc_dirty' },
+  clean:  { id: 'clean',  label: '好乾淨', jyutping: 'hou2 gon1 zeng6',  icon: 'desc_clean' }
+};
+
+/* Brown When / Time / Weather / Occasion cards (Colourful Semantics) */
+export const WHENS = {
+  morning:  { id: 'morning',  label: '朝早',     jyutping: 'ziu1 zou2',          icon: 'when_morning' },
+  night:    { id: 'night',    label: '夜晚',     jyutping: 'je6 maan5',          icon: 'when_night' },
+  rainy:    { id: 'rainy',    label: '落雨嗰陣', jyutping: 'lok6 jyu5 go2 zan6', icon: 'when_rainy' },
+  birthday: { id: 'birthday', label: '生日嗰陣', jyutping: 'saang1 jat6 go2 zan6', icon: 'when_birthday' }
+};
+
+/* Community Helpers for Wh- Inference questions */
+export const HELPERS = {
+  dentist:     { id: 'dentist',     name: '牙醫',     jyutping: 'ngaa4 ji1',          icon: 'helper_dentist' },
+  firefighter: { id: 'firefighter', name: '消防員',   jyutping: 'siu1 fong4 jyun4',   icon: 'helper_firefighter' },
+  driver:      { id: 'driver',      name: '巴士司機', jyutping: 'baa1 si2 si1 gei1',  icon: 'helper_driver' },
+  chef:        { id: 'chef',        name: '廚師',     jyutping: 'cyu4 si1',           icon: 'helper_chef' }
 };

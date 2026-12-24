@@ -7,12 +7,14 @@
 export function defaultSettings() {
   return {
     level: 2, // 1 (2-3yo), 2 (3-4yo), 3 (4-6yo)
-    svoStructure: 'svo', // 'sv' | 'svo' | 'go_place_act' | 'spvo' | 'free'
+    svoStructure: 'svo', // 'sv' | 'svo' | 'go_place_act' | 's_desc' | 'when_svo' | 'spvo' | 'free'
     activeClassifiers: ['隻', '條', '個', '本', '杯'],
-    activeWhTypes: ['who', 'what_doing', 'where'],
+    activeWhTypes: ['who', 'what_doing', 'where', 'when', 'why', 'infer'],
     seqCategory: 'routine', // 'routine' | 'story'
-    sequencingSteps: 3, // 2 | 3 | 4
+    sequencingSteps: 3, // 2 | 3 | 4 | 5
     autoSpeak: false, // manual-first: only speak when user taps speaker button
+    expressiveMode: false, // hide choices initially ("先講後睇")
+    fadeColors: false, // generalization mode: hide Colourful Semantics colors
     rate: 0.72, // slow: 0.72, normal: 0.92
     textMode: 'text', // 'none' | 'text' | 'jyutping'
     lowMotion: false,
@@ -26,6 +28,7 @@ export function emptyStats() {
     svo:        { ind: 0, prompt: 0, retry: 0 },
     classifier: { ind: 0, prompt: 0, retry: 0 },
     wh:         { ind: 0, prompt: 0, retry: 0 },
-    sequencing: { ind: 0, prompt: 0, retry: 0 }
+    sequencing: { ind: 0, prompt: 0, retry: 0 },
+    listen:     { ind: 0, prompt: 0, retry: 0 }
   };
 }

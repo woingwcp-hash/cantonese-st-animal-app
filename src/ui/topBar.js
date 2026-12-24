@@ -11,18 +11,22 @@ export function renderTopBar(state) {
     </div>
   `).join('');
 
+  const mode = state.settings.textMode;
+  const modeShort = mode === 'none' ? '圖' : (mode === 'text' ? '字' : '拼');
+  const modeLong = mode === 'none' ? '🖼️ 純圖' : (mode === 'text' ? '字 繁體' : '拼 粵拼');
+
   return `
     <header class="st-topbar">
       <div class="st-topbar-inner">
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
           ${state.screen !== 'home' ? `
-            <button type="button" class="st-btn !min-h-[40px] !w-[40px] sm:!w-auto sm:!min-h-[44px] !p-0 sm:!px-3 !rounded-full !text-sm" data-action="go-home" aria-label="返回主頁">
-              ${renderHomeSvg('w-5 h-5')}
+            <button type="button" class="st-btn !min-h-[38px] !w-[38px] sm:!w-auto sm:!min-h-[42px] !p-0 sm:!px-3 !rounded-full !text-sm" data-action="go-home" aria-label="返回主頁">
+              ${renderHomeSvg('w-4 h-4 sm:w-5 sm:h-5')}
               <span class="hidden sm:inline">主頁</span>
             </button>
           ` : ''}
-          <span class="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full text-xs font-extrabold whitespace-nowrap" style="background:#FEF3C7;color:#92400E;border:2px solid #FDE68A;">
-            ${lvShort}<span class="hidden sm:inline">${lvAge}</span>
+          <span class="inline-flex items-center px-1.5 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#FEF3C7;color:#92400E;border:2px solid #FDE68A;">
+            ${lvShort}<span class="hidden md:inline">${lvAge}</span>
           </span>
         </div>
 
@@ -31,15 +35,21 @@ export function renderTopBar(state) {
           <span class="hidden sm:inline text-xs font-extrabold ml-1 tabular-nums" style="color:#92400E;">${state.stars}/5</span>
         </div>
 
-        <div class="st-lock-wrap">
-          <svg class="st-lock-ring" viewBox="0 0 54 54" aria-hidden="true">
-            <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(180,83,9,0.16)" stroke-width="4"/>
-            <circle id="lock-progress-circle" cx="27" cy="27" r="${r}" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"
-              style="stroke-dasharray:${c};stroke-dashoffset:${c};"/>
-          </svg>
-          <button type="button" id="lock-btn" class="st-lock-btn" aria-label="長按 1.5 秒開啟治療師控制台" title="長按 1.5 秒開啟治療師控制台">
-            ${renderLockSvg('w-4 h-4 sm:w-5 sm:h-5')}
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button type="button" class="st-btn !min-h-[38px] !px-2 sm:!px-3 !py-0 !rounded-full !text-xs font-black whitespace-nowrap" data-action="cycle-text-mode" title="切換純圖卡 / 繁體字 / 粵拼" aria-label="切換文字顯示模式" style="background:#FFF7ED;border-color:#FDBA74;color:#9A3412;">
+            <span class="sm:hidden">${modeShort}</span>
+            <span class="hidden sm:inline">${modeLong}</span>
           </button>
+          <div class="st-lock-wrap">
+            <svg class="st-lock-ring" viewBox="0 0 54 54" aria-hidden="true">
+              <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(180,83,9,0.16)" stroke-width="4"/>
+              <circle id="lock-progress-circle" cx="27" cy="27" r="${r}" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"
+                style="stroke-dasharray:${c};stroke-dashoffset:${c};"/>
+            </svg>
+            <button type="button" id="lock-btn" class="st-lock-btn" aria-label="長按 1.5 秒開啟治療師控制台" title="長按 1.5 秒開啟治療師控制台">
+              ${renderLockSvg('w-4 h-4 sm:w-5 sm:h-5')}
+            </button>
+          </div>
         </div>
       </div>
     </header>

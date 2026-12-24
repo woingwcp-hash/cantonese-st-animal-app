@@ -6,22 +6,35 @@ import {
   renderSpeakerSvg
 } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
+import { renderClinicalToolbar, renderPromptBanner, renderExpressiveCover, renderRecorderWidget } from './clinicalWidgets.js';
 
 export function renderClassifier(state) {
   const { item, qty, customerId } = state.clfCurrent;
   const qtyObj = QTY_WORDS[qty];
-  const showHint = !state.clfCompleted && state.clfMistakes >= 2;
+  const showHint = !state.clfCompleted && (state.clfMistakes >= 2 || state.promptLevel >= 1);
   const gridCls = state.clfChoices.length === 2 ? 'st-choice-grid-2' : (state.clfChoices.length === 3 ? 'st-choice-grid-3' : 'st-choice-grid-4');
+  const showExpressiveCover = state.settings.expressiveMode && !state.choicesRevealed && !state.clfCompleted;
+  const clueInfo = CLASSIFIER_MAP[item.classifier];
+  const clueText = state.promptLevel >= 3
+    ? `完整答案：「${qtyObj.word}${item.classifier}${item.name}！」`
+    : `佢嘅形狀提示：「${clueInfo?.hint || ''}」嘅量詞！`;
 
   return `
     <div class="st-container">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <span class="text-xl font-black" style="color:#2B231D;">動物量詞小商店</span>
-        <button type="button" class="st-btn !min-h-[44px] !px-4 !rounded-full !text-sm st-btn-amber" data-action="clf-replay-q">
+        <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="clf-replay-q">
           ${renderSpeakerSvg('w-4 h-4')}
           <span>讀題目</span>
         </button>
       </div>
+
+      ${renderClinicalToolbar({
+        expressiveMode: state.settings.expressiveMode,
+        promptLevel: state.promptLevel,
+        showPrompt: !state.clfCompleted
+      })}
+      ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-card p-4 sm:p-5 mb-4 max-w-[860px] mx-auto" style="background:linear-gradient(180deg,#FFFDF7 0%,#FFF5E1 100%);">
         <div class="flex items-center justify-center gap-3 mb-2">
@@ -46,7 +59,25 @@ export function renderClassifier(state) {
         </div>
       </div>
 
-      ${!state.clfCompleted ? `
+      ${state.clfCompleted ? `
+        <div class="st-card p-4 text-center max-w-[860px] mx-auto space-y-3" style="background:#F0FDF4;border-color:#22C55E;">
+          <div class="text-xl sm:text-2xl font-black" style="color:#14532D;">係喇！${qtyObj.word}${item.classifier}${item.name}！</div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" class="st-btn st-btn-amber" data-action="clf-replay-ans">
+              ${renderSpeakerSvg('w-5 h-5')}
+              <span>跟我講一次</span>
+            </button>
+            ${renderRecorderWidget(state.recStatus)}
+            <button type="button" class="st-btn st-btn-green" data-action="clf-next">
+              <span>下一題 →</span>
+            </button>
+          </div>
+        </div>
+      ` : (showExpressiveCover ? renderExpressiveCover({
+        recStatus: state.recStatus,
+        promptText: '先自己講出「數量＋量詞＋物件」，再撳下面掣！',
+        speakAction: 'clf-replay-q'
+      }) : `
         <div class="max-w-[860px] mx-auto">
           <div class="flex items-center justify-between mb-2">
             <span class="text-sm font-black" style="color:#6E5C4E;">揀啱嘅量詞幫動物買嘢啦！</span>
@@ -68,20 +99,7 @@ export function renderClassifier(state) {
             }).join('')}
           </div>
         </div>
-      ` : `
-        <div class="st-card p-4 text-center max-w-[860px] mx-auto" style="background:#F0FDF4;border-color:#22C55E;">
-          <div class="text-xl sm:text-2xl font-black mb-3" style="color:#14532D;">係喇！${qtyObj.word}${item.classifier}${item.name}！</div>
-          <div class="flex flex-wrap items-center justify-center gap-3">
-            <button type="button" class="st-btn st-btn-amber" data-action="clf-replay-ans">
-              ${renderSpeakerSvg('w-5 h-5')}
-              <span>跟我講一次</span>
-            </button>
-            <button type="button" class="st-btn st-btn-green" data-action="clf-next">
-              <span>下一題 →</span>
-            </button>
-          </div>
-        </div>
-      `}
+      `)}
 
       ${state.settings.scoringBar ? renderScoringBar() : ''}
     </div>

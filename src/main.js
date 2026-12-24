@@ -1,13 +1,21 @@
 import './styles/app.css';
 
-import { ANIMALS, VERBS, OBJECTS, PLACES, QTY_WORDS, GO_PLACES, GO_ACTIVITIES } from './data/lexicon.js';
-import { SVO_LV1_ITEMS, SVO_LV2_ITEMS, SVO_GO_ITEMS, SVO_LV3_ITEMS } from './data/svoItems.js';
+import {
+  ANIMALS, VERBS, OBJECTS, PLACES, QTY_WORDS,
+  GO_PLACES, GO_ACTIVITIES, DESCRIBES, WHENS, HELPERS
+} from './data/lexicon.js';
+import {
+  SVO_LV1_ITEMS, SVO_LV2_ITEMS, SVO_GO_ITEMS,
+  SVO_DESC_ITEMS, SVO_WHEN_ITEMS, SVO_LV3_ITEMS
+} from './data/svoItems.js';
 import { SHOP_ITEMS } from './data/classifierItems.js';
-import { WH_ITEMS } from './data/whItems.js';
+import { WH_ITEMS, WHY_CAUSES } from './data/whItems.js';
 import { SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from './data/sequencingItems.js';
+import { LISTEN_SCENES, LISTEN_STICK_ITEMS, RIDDLE_ITEMS } from './data/listenItems.js';
 
 import { SFX } from './engine/sfx.js';
 import { AUDIO } from './engine/audio.js';
+import { RECORDER } from './engine/recorder.js';
 import { defaultSettings, emptyStats } from './engine/storage.js';
 import { signInWithGoogle, signOutAccount } from './engine/firebase.js';
 import {
@@ -22,8 +30,10 @@ import { renderTopBar } from './ui/topBar.js';
 import { renderHome } from './ui/home.js';
 import { renderSvo, getSvoSlotsDef, getSvoSentenceParts } from './ui/svoModule.js';
 import { renderClassifier } from './ui/classifierModule.js';
-import { renderWh, getWhModelParts } from './ui/whModule.js';
+import { renderWh, getWhModelParts, getWhTargetId } from './ui/whModule.js';
 import { renderSequencing } from './ui/sequencingModule.js';
+import { renderListen } from './ui/listenModule.js';
+import { renderPrintModal } from './ui/printCards.js';
 import { renderRewardModal } from './ui/rewardParty.js';
 import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsole.js';
 
@@ -31,7 +41,7 @@ import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsol
    App State (In-Memory defaults; synced to Firestore when signed in)
    ========================================================================= */
 const state = {
-  screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing'
+  screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing' | 'listen'
   settings: defaultSettings(),
   stars: 0,
   stats: emptyStats(),
@@ -48,6 +58,11 @@ const state = {
   savedRecords: [],
 
   consoleOpen: false,
+  printOpen: false,
+  printDeck: 'animals_verbs',
+  printShowText: true,
+  printShowJyut: false,
+
   rewardOpen: false,
   rewardMode: 'feed',
   rewardAnimalId: 'cat',
@@ -62,6 +77,11 @@ const state = {
   greetingActiveId: null,
   holdProgress: 0,
   holdingLock: false,
+
+  /* Direction 1 Shared Clinical Teaching Controls */
+  promptLevel: 0, // 0..3
+  choicesRevealed: false,
+  recStatus: 'idle', // 'idle' | 'recording' | 'ready' | 'playing' | 'denied'
 
   /* Module 1: SVO */
   svoQueue: [],
@@ -91,6 +111,7 @@ const state = {
   /* Module 3: Wh-Questions */
   whQueue: [],
   whCurrent: null,
+  whQuickFilter: 'all',
   whChoices: [],
   whMistakes: 0,
   whCompleted: false,
@@ -111,6 +132,26 @@ const state = {
   seqWiggleId: null,
   seqWrongSlotIdx: -1,
   seqScoredThisTrial: false,
+  seqActiveGrammarKey: null,
+  seqGrammarShowAns: false,
+
+  /* Module 5: Listen & Stick + Feature Riddles */
+  listenSubMode: 'stick', // 'stick' | 'riddle'
+  listenStickQueue: [],
+  listenStickCurrent: null,
+  listenPlaced: [],
+  listenUsedTrayIdxs: [],
+  listenSelectedTrayIdx: -1,
+  listenWiggleTrayIdx: -1,
+  listenWrongZoneId: '',
+  listenMistakes: 0,
+  listenCompleted: false,
+  listenScoredThisTrial: false,
+  riddleQueue: [],
+  riddleCurrent: null,
+  riddleCluesShown: 1,
+  riddleChoices: [],
+  listenWiggleId: null,
 
   copyStatus: ''
 };
@@ -129,6 +170,13 @@ function speakIfAuto(text) {
   if (state.settings.autoSpeak && text) {
     AUDIO.speak(text, state.settings.rate);
   }
+}
+
+function resetTrialHelpers() {
+  state.promptLevel = 0;
+  state.choicesRevealed = false;
+  RECORDER.reset();
+  state.recStatus = 'idle';
 }
 
 function persistCloudConfig() {
@@ -256,14 +304,14 @@ function applyLevelPreset(level) {
   } else if (level === 2) {
     state.settings.svoStructure = 'svo';
     state.settings.activeClassifiers = ['隻', '條', '個', '本', '杯'];
-    state.settings.activeWhTypes = ['who', 'what_doing', 'where'];
+    state.settings.activeWhTypes = ['who', 'what_doing', 'where', 'when'];
     state.settings.sequencingSteps = 3;
     state.settings.rate = 0.72;
   } else {
     state.settings.svoStructure = 'spvo';
     state.settings.activeClassifiers = ['隻', '條', '個', '本', '杯', '粒'];
-    state.settings.activeWhTypes = ['who', 'what_doing', 'where'];
-    state.settings.sequencingSteps = 4;
+    state.settings.activeWhTypes = ['who', 'what_doing', 'where', 'when', 'why', 'infer'];
+    state.settings.sequencingSteps = 5;
     state.settings.rate = 0.92;
   }
   persistCloudConfig();
@@ -271,17 +319,21 @@ function applyLevelPreset(level) {
   if (state.screen === 'classifier') setupClfRound();
   if (state.screen === 'wh') setupWhRound();
   if (state.screen === 'sequencing') setupSeqRound();
+  if (state.screen === 'listen') setupListenRound();
   render();
 }
 
 function getSvoPromptText(structure) {
   if (structure === 'sv') return '睇吓圖片，邊個做緊咩呀？';
+  if (structure === 's_desc') return '睇吓圖片，動物嘅感受點樣呀？';
+  if (structure === 'when_svo') return '睇吓圖片，幾時會做呢件事呀？';
   if (structure === 'go_place_act') return '睇吓圖片，動物去邊度做咩活動呀？';
   if (structure === 'svo') return '睇吓圖片，一齊拼一句完整嘅句子啦！';
   return '睇吓圖片，一齊拼一句有地點嘅長句子啦！';
 }
 
 function setupSvoRound() {
+  resetTrialHelpers();
   const structure = state.settings.svoStructure;
   if (structure === 'free') {
     state.freeAnimating = false;
@@ -289,9 +341,13 @@ function setupSvoRound() {
   }
   const bank = structure === 'sv'
     ? SVO_LV1_ITEMS
-    : (structure === 'go_place_act'
-      ? SVO_GO_ITEMS
-      : (structure === 'svo' ? SVO_LV2_ITEMS : SVO_LV3_ITEMS));
+    : (structure === 's_desc'
+      ? SVO_DESC_ITEMS
+      : (structure === 'when_svo'
+        ? SVO_WHEN_ITEMS
+        : (structure === 'go_place_act'
+          ? SVO_GO_ITEMS
+          : (structure === 'svo' ? SVO_LV2_ITEMS : SVO_LV3_ITEMS))));
   if (!state.svoQueue.length || state.svoQueue._struct !== structure) {
     state.svoQueue = shuffle(bank);
     state.svoQueue._struct = structure;
@@ -314,6 +370,11 @@ function setupSvoRound() {
   if (structure === 'go_place_act') {
     slotChoices.goPlace = shuffle([item.goPlace, ...pickDistractors(Object.keys(GO_PLACES), item.goPlace, numChoices - 1)]);
     slotChoices.activity = shuffle([item.activity, ...pickDistractors(Object.keys(GO_ACTIVITIES), item.activity, numChoices - 1)]);
+  } else if (structure === 's_desc') {
+    slotChoices.describe = shuffle([item.describe, ...pickDistractors(Object.keys(DESCRIBES), item.describe, numChoices - 1)]);
+  } else if (structure === 'when_svo') {
+    slotChoices.when = shuffle([item.when, ...pickDistractors(Object.keys(WHENS), item.when, numChoices - 1)]);
+    slotChoices.verb = shuffle([item.verb, ...pickDistractors(Object.keys(VERBS), item.verb, numChoices - 1)]);
   } else {
     slotChoices.verb = shuffle([item.verb, ...pickDistractors(Object.keys(VERBS), item.verb, numChoices - 1)]);
     if (item.object) slotChoices.object = shuffle([item.object, ...pickDistractors(Object.keys(OBJECTS), item.object, numChoices - 1)]);
@@ -327,6 +388,7 @@ function setupSvoRound() {
 }
 
 function setupClfRound() {
+  resetTrialHelpers();
   const active = state.settings.activeClassifiers.length >= 2 ? state.settings.activeClassifiers : ['隻', '條', '個'];
   const eligible = SHOP_ITEMS.filter((it) => active.includes(it.classifier));
   if (!state.clfQueue.length || state.clfQueue._key !== active.join(',')) {
@@ -355,15 +417,20 @@ function setupClfRound() {
 }
 
 function setupWhRound() {
-  const types = state.settings.activeWhTypes.length >= 1 ? state.settings.activeWhTypes : ['who', 'what_doing'];
+  resetTrialHelpers();
+  const qFilter = state.whQuickFilter && state.whQuickFilter !== 'all' ? state.whQuickFilter : null;
+  const types = qFilter
+    ? [qFilter]
+    : (state.settings.activeWhTypes.length >= 1 ? state.settings.activeWhTypes : ['who', 'what_doing', 'where']);
   const eligible = WH_ITEMS.filter((it) => types.includes(it.type));
-  if (!state.whQueue.length || state.whQueue._key !== types.join(',')) {
-    state.whQueue = shuffle(eligible);
-    state.whQueue._key = types.join(',');
+  const key = types.join(',');
+  if (!state.whQueue.length || state.whQueue._key !== key) {
+    state.whQueue = shuffle(eligible.length ? eligible : WH_ITEMS);
+    state.whQueue._key = key;
   }
   const item = state.whQueue.shift();
-  const numChoices = state.settings.level === 1 ? 2 : (state.settings.level === 2 ? 3 : 4);
-  const targetId = item.type === 'who' ? item.animal : (item.type === 'what_doing' ? item.verb : item.place);
+  const numChoices = state.settings.level === 1 ? 2 : (state.settings.level === 2 ? 3 : Math.min(4, item.distractors.length + 1));
+  const targetId = getWhTargetId(item);
 
   state.whCurrent = item;
   state.whChoices = shuffle([targetId, ...item.distractors.slice(0, numChoices - 1)]);
@@ -379,6 +446,7 @@ function setupWhRound() {
 }
 
 function setupSeqRound(forcedStoryId = null) {
+  resetTrialHelpers();
   const cat = state.settings.seqCategory === 'story' ? 'story' : 'routine';
   const catStories = SEQUENCING_STORIES.filter((s) => s.category === cat);
   let story = forcedStoryId ? catStories.find((s) => s.id === forcedStoryId) : null;
@@ -389,8 +457,9 @@ function setupSeqRound(forcedStoryId = null) {
     }
     story = state.seqQueue.shift();
   }
-  const len = [2, 3, 4].includes(state.settings.sequencingSteps) ? state.settings.sequencingSteps : 3;
-  const indices = story.slices[len] || [0, 1, 2];
+  const requestedLen = [2, 3, 4, 5].includes(state.settings.sequencingSteps) ? state.settings.sequencingSteps : 3;
+  const effectiveLen = Math.min(requestedLen, story.steps.length);
+  const indices = story.slices[effectiveLen] || story.slices[4] || [0, 1, 2];
   const steps = indices.map((i) => story.steps[i]);
   let pool = shuffle(steps);
   if (pool.length >= 2 && pool.every((s, idx) => s.id === steps[idx].id)) {
@@ -408,9 +477,52 @@ function setupSeqRound(forcedStoryId = null) {
   state.seqWiggleId = null;
   state.seqWrongSlotIdx = -1;
   state.seqScoredThisTrial = false;
+  state.seqActiveGrammarKey = null;
+  state.seqGrammarShowAns = false;
 
   if (state.settings.autoSpeak) {
     setTimeout(() => speakIfAuto(story.prompt), 220);
+  }
+}
+
+function setupListenRound() {
+  resetTrialHelpers();
+  state.listenCompleted = false;
+  state.listenScoredThisTrial = false;
+  state.listenMistakes = 0;
+  state.listenWiggleId = null;
+  state.listenSelectedTrayIdx = -1;
+  state.listenWiggleTrayIdx = -1;
+  state.listenWrongZoneId = '';
+
+  if (state.listenSubMode === 'riddle') {
+    if (!state.riddleQueue.length) {
+      state.riddleQueue = shuffle(RIDDLE_ITEMS);
+    }
+    const r = state.riddleQueue.shift();
+    state.riddleCurrent = r;
+    state.riddleCluesShown = 1;
+    const count = state.settings.level === 1 ? 2 : (state.settings.level === 2 ? 3 : 4);
+    state.riddleChoices = shuffle([r.targetId, ...r.distractors.slice(0, count - 1)]);
+    if (state.settings.autoSpeak) {
+      setTimeout(() => speakIfAuto(r.clues[0].text), 220);
+    }
+  } else {
+    const lv = state.settings.level;
+    const pool = LISTEN_STICK_ITEMS.filter((it) => it.level <= lv);
+    const preferred = LISTEN_STICK_ITEMS.filter((it) => it.level === lv);
+    const key = `lv${lv}`;
+    if (!state.listenStickQueue.length || state.listenStickQueue._key !== key) {
+      state.listenStickQueue = shuffle(preferred.length ? preferred : pool);
+      state.listenStickQueue._key = key;
+    }
+    const item = state.listenStickQueue.shift();
+    state.listenStickCurrent = item;
+    state.listenPlaced = [];
+    state.listenUsedTrayIdxs = [];
+    if (state.settings.autoSpeak) {
+      setTimeout(() => speakIfAuto(item.prompt), 220);
+    }
   }
 }
 
@@ -438,6 +550,8 @@ function generateBubbles() {
 }
 
 function openRewardParty() {
+  RECORDER.reset();
+  state.recStatus = 'idle';
   state.rewardOpen = true;
   state.rewardMode = 'feed';
   state.rewardFeedCount = 0;
@@ -464,6 +578,7 @@ function closeRewardAndReset() {
   if (state.screen === 'classifier') setupClfRound();
   if (state.screen === 'wh') setupWhRound();
   if (state.screen === 'sequencing') setupSeqRound();
+  if (state.screen === 'listen') setupListenRound();
   render();
 }
 
@@ -537,13 +652,93 @@ function navigateTo(screen) {
   SFX.unlockAudio();
   SFX.tap();
   AUDIO.cancel();
+  RECORDER.reset();
+  state.recStatus = 'idle';
   state.screen = screen;
   if (screen === 'svo') setupSvoRound();
   if (screen === 'classifier') setupClfRound();
   if (screen === 'wh') setupWhRound();
   if (screen === 'sequencing') setupSeqRound();
+  if (screen === 'listen') setupListenRound();
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function handleClinicalPrompt() {
+  SFX.unlockAudio();
+  SFX.tap();
+  state.promptLevel = state.promptLevel >= 3 ? 0 : state.promptLevel + 1;
+  if (state.promptLevel >= 1) {
+    // Flag trial as prompted for auto-scoring
+    if (state.screen === 'svo') state.svoHadMistakeInTrial = true;
+    if (state.screen === 'classifier') state.clfMistakes = Math.max(state.clfMistakes, 1);
+    if (state.screen === 'wh') state.whMistakes = Math.max(state.whMistakes, 1);
+    if (state.screen === 'sequencing') state.seqHadMistakeInTrial = true;
+    if (state.screen === 'listen') state.listenMistakes = Math.max(state.listenMistakes, 1);
+  }
+  if (state.promptLevel === 2) {
+    let spoken = '';
+    if (state.screen === 'wh' && state.whCurrent) spoken = state.whCurrent.clueHint || '';
+    if (state.screen === 'listen' && state.listenSubMode === 'stick' && state.listenStickCurrent) spoken = state.listenStickCurrent.clueHint || '';
+    if (state.screen === 'listen' && state.listenSubMode === 'riddle' && state.riddleCurrent) {
+      state.riddleCluesShown = Math.min(3, Math.max(state.riddleCluesShown, 2));
+      spoken = state.riddleCurrent.clues[1]?.text || '';
+    }
+    if (spoken) AUDIO.speak(spoken, state.settings.rate);
+  } else if (state.promptLevel === 3) {
+    let spoken = '';
+    if (state.screen === 'svo' && state.svoCurrent) spoken = getSvoSentenceParts(state.svoCurrent, state.settings.svoStructure).join('');
+    if (state.screen === 'classifier' && state.clfCurrent) spoken = `${QTY_WORDS[state.clfCurrent.qty].word}${state.clfCurrent.item.classifier}${state.clfCurrent.item.name}`;
+    if (state.screen === 'wh' && state.whCurrent) spoken = getWhModelParts(state.whCurrent).map((p) => p.text).join('');
+    if (state.screen === 'sequencing' && state.seqCurrent) {
+      const nextIdx = state.seqPlaced.findIndex((s) => s === null);
+      if (nextIdx >= 0 && state.seqSteps[nextIdx]) spoken = state.seqSteps[nextIdx].caption;
+    }
+    if (state.screen === 'listen' && state.listenSubMode === 'riddle' && state.riddleCurrent) {
+      state.riddleCluesShown = 3;
+      spoken = state.riddleCurrent.definition;
+    }
+    if (spoken) AUDIO.speak(spoken, state.settings.rate);
+  }
+  render();
+}
+
+function handleExpressivePass(originBtn) {
+  SFX.unlockAudio();
+  SFX.success();
+  const rect = originBtn ? originBtn.getBoundingClientRect() : null;
+  const mod = state.screen;
+  if (mod === 'svo' && state.svoCurrent) {
+    state.svoCompleted = true;
+    const slotsDef = getSvoSlotsDef(state.settings.svoStructure);
+    slotsDef.forEach((sl) => {
+      if (sl.key === 'who') state.svoSelected.who = state.svoCurrent.animal;
+      if (sl.key === 'where') state.svoSelected.where = state.svoCurrent.place;
+      if (sl.key === 'goPlace') state.svoSelected.goPlace = state.svoCurrent.goPlace;
+      if (sl.key === 'activity') state.svoSelected.activity = state.svoCurrent.activity;
+      if (sl.key === 'describe') state.svoSelected.describe = state.svoCurrent.describe;
+      if (sl.key === 'when') state.svoSelected.when = state.svoCurrent.when;
+      if (sl.key === 'verb') state.svoSelected.verb = state.svoCurrent.verb;
+      if (sl.key === 'object') state.svoSelected.object = state.svoCurrent.object;
+    });
+    if (!state.settings.scoringBar && !state.svoScoredThisTrial) { recordTrial('svo', state.promptLevel > 0 ? 'prompt' : 'ind'); state.svoScoredThisTrial = true; }
+  } else if (mod === 'classifier' && state.clfCurrent) {
+    state.clfCompleted = true;
+    state.clfPicked = state.clfCurrent.item.classifier;
+    if (!state.settings.scoringBar && !state.clfScoredThisTrial) { recordTrial('classifier', state.promptLevel > 0 ? 'prompt' : 'ind'); state.clfScoredThisTrial = true; }
+  } else if (mod === 'wh' && state.whCurrent) {
+    state.whCompleted = true;
+    state.whPicked = getWhTargetId(state.whCurrent);
+    if (!state.settings.scoringBar && !state.whScoredThisTrial) { recordTrial('wh', state.promptLevel > 0 ? 'prompt' : 'ind'); state.whScoredThisTrial = true; }
+  } else if (mod === 'listen' && state.listenSubMode === 'riddle' && state.riddleCurrent) {
+    state.listenCompleted = true;
+    state.riddleCluesShown = 3;
+    if (!state.settings.scoringBar && !state.listenScoredThisTrial) { recordTrial('listen', state.promptLevel > 0 ? 'prompt' : 'ind'); state.listenScoredThisTrial = true; }
+  } else {
+    return;
+  }
+  render();
+  awardStar(rect);
 }
 
 function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
@@ -560,6 +755,8 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
     where: state.svoCurrent.place,
     goPlace: state.svoCurrent.goPlace,
     activity: state.svoCurrent.activity,
+    describe: state.svoCurrent.describe,
+    when: state.svoCurrent.when,
     verb: state.svoCurrent.verb,
     object: state.svoCurrent.object
   };
@@ -569,7 +766,9 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
   else if (slotKey === 'where') spoken = PLACES[pickedId].slotText;
   else if (slotKey === 'goPlace') spoken = GO_PLACES[pickedId].slotText;
   else if (slotKey === 'activity') spoken = GO_ACTIVITIES[pickedId].label;
-  else if (slotKey === 'verb') spoken = structure === 'sv' ? VERBS[pickedId].sv : VERBS[pickedId].svo;
+  else if (slotKey === 'describe') spoken = DESCRIBES[pickedId].label;
+  else if (slotKey === 'when') spoken = WHENS[pickedId].label;
+  else if (slotKey === 'verb') spoken = (structure === 'sv' || structure === 'when_svo') ? VERBS[pickedId].sv : VERBS[pickedId].svo;
   else if (slotKey === 'object') spoken = OBJECTS[pickedId].name;
 
   if (pickedId === expected) {
@@ -577,6 +776,7 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
     state.svoSelected[slotKey] = pickedId;
     state.svoStep += 1;
     state.svoMistakesOnStep = 0;
+    state.promptLevel = 0;
     state.svoWiggleId = null;
     if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY);
 
@@ -648,7 +848,7 @@ function handleWhChoice(choiceId, ev, originBtn) {
   if (state.whCompleted || !state.whCurrent) return;
   const originRect = originBtn ? originBtn.getBoundingClientRect() : null;
   const item = state.whCurrent;
-  const targetId = item.type === 'who' ? item.animal : (item.type === 'what_doing' ? item.verb : item.place);
+  const targetId = getWhTargetId(item);
 
   if (choiceId === targetId) {
     state.whCompleted = true;
@@ -701,6 +901,7 @@ function handleSeqPlace(stepId, targetSlotIdx, pt, originRect) {
     SFX.tap();
     state.seqPlaced[targetSlotIdx] = picked;
     state.seqMistakesOnSlot = 0;
+    state.promptLevel = 0;
     state.seqWiggleId = null;
     state.seqWrongSlotIdx = -1;
     if (pt && pt.clientX) spawnMiniBurst(pt.clientX, pt.clientY);
@@ -737,10 +938,95 @@ function handleSeqPlace(stepId, targetSlotIdx, pt, originRect) {
   }
 }
 
+function handleListenDrop(trayIdx, zoneId, pt, originRect) {
+  SFX.unlockAudio();
+  if (state.listenCompleted || !state.listenStickCurrent) return;
+  if (state.listenUsedTrayIdxs.includes(trayIdx)) return;
+  const item = state.listenStickCurrent;
+  const tr = item.tray[trayIdx];
+  if (!tr) return;
+
+  const matchedTarget = item.targets.find((t) => {
+    if (t.zoneId !== zoneId || t.itemId !== tr.itemId || t.kind !== tr.kind) return false;
+    if (t.size && tr.size !== t.size) return false;
+    const placedForTarget = state.listenPlaced.filter(
+      (p) => p.zoneId === t.zoneId && p.itemId === t.itemId && (t.size ? p.size === t.size : true)
+    ).length;
+    return placedForTarget < t.qty;
+  });
+
+  state.listenSelectedTrayIdx = -1;
+
+  if (matchedTarget) {
+    SFX.tap();
+    state.listenUsedTrayIdxs.push(trayIdx);
+    state.listenPlaced.push({ kind: tr.kind, itemId: tr.itemId, zoneId, size: tr.size || '' });
+    state.promptLevel = 0;
+    state.listenWrongZoneId = '';
+    if (pt && pt.clientX) spawnMiniBurst(pt.clientX, pt.clientY, ['#14B8A6', '#FACC15', '#FFFFFF']);
+
+    const totalNeeded = item.targets.reduce((sum, t) => sum + t.qty, 0);
+    if (state.listenPlaced.length >= totalNeeded) {
+      state.listenCompleted = true;
+      SFX.success();
+      speakIfAuto('好叻呀！全部貼紙都擺啱晒！');
+      if (!state.settings.scoringBar && !state.listenScoredThisTrial) {
+        recordTrial('listen', state.listenMistakes > 0 ? 'prompt' : 'ind');
+        state.listenScoredThisTrial = true;
+      }
+      render();
+      awardStar(originRect);
+    } else {
+      speakIfAuto('擺啱喇！仲有一張貼紙呀！');
+      render();
+    }
+  } else {
+    state.listenMistakes += 1;
+    state.listenWiggleTrayIdx = trayIdx;
+    state.listenWrongZoneId = zoneId;
+    SFX.gentleRetry();
+    speakIfAuto('唔係呢度喎，再聽多次指令呀！');
+    render();
+    setTimeout(() => {
+      state.listenWiggleTrayIdx = -1;
+      state.listenWrongZoneId = '';
+      render();
+    }, 520);
+  }
+}
+
+function handleRiddleChoice(choiceId, ev, originBtn) {
+  SFX.unlockAudio();
+  if (state.listenCompleted || !state.riddleCurrent) return;
+  const originRect = originBtn ? originBtn.getBoundingClientRect() : null;
+  const r = state.riddleCurrent;
+  if (choiceId === r.targetId) {
+    state.listenCompleted = true;
+    state.riddleCluesShown = 3;
+    state.listenWiggleId = null;
+    SFX.success();
+    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY);
+    speakIfAuto(`估啱喇！${r.definition}`);
+    if (!state.settings.scoringBar && !state.listenScoredThisTrial) {
+      recordTrial('listen', state.listenMistakes > 0 ? 'prompt' : 'ind');
+      state.listenScoredThisTrial = true;
+    }
+    render();
+    awardStar(originRect);
+  } else {
+    state.listenMistakes += 1;
+    state.listenWiggleId = choiceId;
+    SFX.gentleRetry();
+    speakIfAuto('再聽清楚啲線索，試多一次呀！');
+    render();
+    setTimeout(() => { state.listenWiggleId = null; render(); }, 520);
+  }
+}
+
 function handleClinicalScore(outcome) {
   SFX.unlockAudio();
   const mod = state.screen;
-  if (!['svo', 'classifier', 'wh', 'sequencing'].includes(mod)) return;
+  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen'].includes(mod)) return;
   recordTrial(mod, outcome);
   if (outcome === 'ind') showToast('✅ 已記錄：獨立完成');
   else if (outcome === 'prompt') showToast('🟡 已記錄：提示後完成');
@@ -748,15 +1034,24 @@ function handleClinicalScore(outcome) {
   SFX.tap();
 
   if (outcome === 'retry') {
+    resetTrialHelpers();
     if (mod === 'svo') { state.svoStep = 0; state.svoSelected = {}; state.svoCompleted = false; state.svoMistakesOnStep = 0; }
     if (mod === 'classifier') { state.clfCompleted = false; state.clfPicked = null; state.clfMistakes = 0; }
     if (mod === 'wh') { state.whCompleted = false; state.whPicked = null; state.whMistakes = 0; }
     if (mod === 'sequencing') { state.seqPlaced = Array(state.seqSteps.length).fill(null); state.seqCompleted = false; state.seqMistakesOnSlot = 0; state.seqWrongSlotIdx = -1; }
+    if (mod === 'listen') {
+      state.listenCompleted = false;
+      state.listenPlaced = [];
+      state.listenUsedTrayIdxs = [];
+      state.listenSelectedTrayIdx = -1;
+      state.listenMistakes = 0;
+    }
   } else {
     if (mod === 'svo') { state.svoScoredThisTrial = true; setupSvoRound(); }
     if (mod === 'classifier') { state.clfScoredThisTrial = true; setupClfRound(); }
     if (mod === 'wh') { state.whScoredThisTrial = true; setupWhRound(); }
     if (mod === 'sequencing') { state.seqScoredThisTrial = true; setupSeqRound(); }
+    if (mod === 'listen') { state.listenScoredThisTrial = true; setupListenRound(); }
   }
   render();
 }
@@ -856,6 +1151,10 @@ function render() {
   if (state.screen === 'classifier' && !state.clfCurrent) setupClfRound();
   if (state.screen === 'wh' && !state.whCurrent) setupWhRound();
   if (state.screen === 'sequencing' && !state.seqCurrent) setupSeqRound();
+  if (state.screen === 'listen') {
+    if (state.listenSubMode === 'stick' && !state.listenStickCurrent) setupListenRound();
+    if (state.listenSubMode === 'riddle' && !state.riddleCurrent) setupListenRound();
+  }
 
   let main = '';
   if (state.screen === 'home') main = renderHome(state);
@@ -863,6 +1162,7 @@ function render() {
   else if (state.screen === 'classifier') main = renderClassifier(state);
   else if (state.screen === 'wh') main = renderWh(state, renderTextLabel);
   else if (state.screen === 'sequencing') main = renderSequencing(state, renderTextLabel);
+  else if (state.screen === 'listen') main = renderListen(state, renderTextLabel);
 
   root.innerHTML = `
     ${renderTopBar(state)}
@@ -870,6 +1170,7 @@ function render() {
     ${state.toastText ? `<div class="st-toast">${state.toastText}</div>` : ''}
     ${renderRewardModal(state)}
     ${renderConsoleModal(state)}
+    ${renderPrintModal(state)}
   `;
 
   const lockBtn = document.getElementById('lock-btn');
@@ -905,30 +1206,32 @@ function render() {
 }
 
 /* =========================================================================
-   Module 4 Pointer Events Drag-and-Drop Controller (Bound ONCE globally)
-   Works seamlessly on iPad/iOS Safari touch, Android touch, and desktop mouse.
+   Module 4 & Module 5 Pointer Events Drag-and-Drop Controllers
    ========================================================================= */
 const seqDrag = {
-  pointerId: null,
-  cardEl: null,
-  stepId: null,
-  startX: 0,
-  startY: 0,
-  offsetX: 0,
-  offsetY: 0,
-  width: 0,
-  height: 0,
-  moved: false,
-  ghostEl: null,
-  hoverSlotIdx: -1,
-  hoverRect: null
+  pointerId: null, cardEl: null, stepId: null,
+  startX: 0, startY: 0, offsetX: 0, offsetY: 0, width: 0,
+  moved: false, ghostEl: null, hoverSlotIdx: -1, hoverRect: null
 };
 let suppressNextSeqClick = false;
+
+const listenDrag = {
+  pointerId: null, cardEl: null, trayIdx: -1,
+  startX: 0, startY: 0,
+  moved: false, ghostEl: null, hoverZoneId: '', hoverRect: null
+};
+let suppressNextListenClick = false;
 
 function clearDropHover() {
   document.querySelectorAll('.st-seq-slot.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
   seqDrag.hoverSlotIdx = -1;
   seqDrag.hoverRect = null;
+}
+
+function clearListenHover() {
+  document.querySelectorAll('.st-listen-zone.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
+  listenDrag.hoverZoneId = '';
+  listenDrag.hoverRect = null;
 }
 
 function findDropSlot(clientX, clientY) {
@@ -938,19 +1241,24 @@ function findDropSlot(clientX, clientY) {
   let bestDist = Infinity;
   for (const el of slots) {
     const r = el.getBoundingClientRect();
-    if (
-      clientX >= r.left - margin &&
-      clientX <= r.right + margin &&
-      clientY >= r.top - margin &&
-      clientY <= r.bottom + margin
-    ) {
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const dist = Math.hypot(clientX - cx, clientY - cy);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = { el, idx: Number(el.dataset.slotIdx), rect: r };
-      }
+    if (clientX >= r.left - margin && clientX <= r.right + margin && clientY >= r.top - margin && clientY <= r.bottom + margin) {
+      const dist = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (dist < bestDist) { bestDist = dist; best = { el, idx: Number(el.dataset.slotIdx), rect: r }; }
+    }
+  }
+  return best;
+}
+
+function findListenZone(clientX, clientY) {
+  const zones = Array.from(document.querySelectorAll('.st-listen-zone[data-listen-zone-id]'));
+  const margin = 14;
+  let best = null;
+  let bestDist = Infinity;
+  for (const el of zones) {
+    const r = el.getBoundingClientRect();
+    if (clientX >= r.left - margin && clientX <= r.right + margin && clientY >= r.top - margin && clientY <= r.bottom + margin) {
+      const dist = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (dist < bestDist) { bestDist = dist; best = { el, id: el.dataset.listenZoneId, rect: r }; }
     }
   }
   return best;
@@ -958,100 +1266,161 @@ function findDropSlot(clientX, clientY) {
 
 function cleanupSeqDrag() {
   clearDropHover();
-  if (seqDrag.ghostEl) {
-    seqDrag.ghostEl.remove();
-    seqDrag.ghostEl = null;
-  }
-  if (seqDrag.cardEl) {
-    seqDrag.cardEl.classList.remove('is-dragging-source');
-    seqDrag.cardEl = null;
-  }
+  if (seqDrag.ghostEl) { seqDrag.ghostEl.remove(); seqDrag.ghostEl = null; }
+  if (seqDrag.cardEl) { seqDrag.cardEl.classList.remove('is-dragging-source'); seqDrag.cardEl = null; }
   seqDrag.pointerId = null;
   seqDrag.stepId = null;
   seqDrag.moved = false;
 }
 
+function cleanupListenDrag() {
+  clearListenHover();
+  if (listenDrag.ghostEl) { listenDrag.ghostEl.remove(); listenDrag.ghostEl = null; }
+  if (listenDrag.cardEl) { listenDrag.cardEl.classList.remove('is-dragging-source'); listenDrag.cardEl = null; }
+  listenDrag.pointerId = null;
+  listenDrag.trayIdx = -1;
+  listenDrag.moved = false;
+}
+
 const appRoot = document.getElementById('app');
 
 appRoot.addEventListener('pointerdown', (e) => {
-  if (state.screen !== 'sequencing' || state.seqCompleted || state.consoleOpen || state.rewardOpen) return;
+  if (state.consoleOpen || state.rewardOpen || state.printOpen) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  if (e.target.closest('[data-no-drag]')) return;
-  const card = e.target.closest('[data-seq-drag-id]');
-  if (!card) return;
 
-  const rect = card.getBoundingClientRect();
-  seqDrag.pointerId = e.pointerId;
-  seqDrag.cardEl = card;
-  seqDrag.stepId = card.dataset.seqDragId;
-  seqDrag.startX = e.clientX;
-  seqDrag.startY = e.clientY;
-  seqDrag.offsetX = e.clientX - rect.left;
-  seqDrag.offsetY = e.clientY - rect.top;
-  seqDrag.width = rect.width;
-  seqDrag.height = rect.height;
-  seqDrag.moved = false;
-  seqDrag.hoverSlotIdx = -1;
-  seqDrag.hoverRect = null;
+  if (state.screen === 'sequencing' && !state.seqCompleted) {
+    if (e.target.closest('[data-no-drag]')) return;
+    const card = e.target.closest('[data-seq-drag-id]');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    seqDrag.pointerId = e.pointerId;
+    seqDrag.cardEl = card;
+    seqDrag.stepId = card.dataset.seqDragId;
+    seqDrag.startX = e.clientX;
+    seqDrag.startY = e.clientY;
+    seqDrag.offsetX = e.clientX - rect.left;
+    seqDrag.offsetY = e.clientY - rect.top;
+    seqDrag.width = rect.width;
+    seqDrag.moved = false;
+    return;
+  }
+
+  if (state.screen === 'listen' && state.listenSubMode === 'stick' && !state.listenCompleted) {
+    const sticker = e.target.closest('[data-listen-drag-idx]');
+    if (!sticker) return;
+    listenDrag.pointerId = e.pointerId;
+    listenDrag.cardEl = sticker;
+    listenDrag.trayIdx = Number(sticker.dataset.listenDragIdx);
+    listenDrag.startX = e.clientX;
+    listenDrag.startY = e.clientY;
+    listenDrag.moved = false;
+  }
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (!seqDrag.cardEl || e.pointerId !== seqDrag.pointerId) return;
-  const dx = e.clientX - seqDrag.startX;
-  const dy = e.clientY - seqDrag.startY;
-  if (!seqDrag.moved && Math.hypot(dx, dy) > 8) {
-    seqDrag.moved = true;
-    const ghost = seqDrag.cardEl.cloneNode(true);
-    ghost.removeAttribute('data-seq-drag-id');
-    ghost.removeAttribute('data-action');
-    ghost.querySelectorAll('[data-no-drag], .st-drag-cue').forEach((n) => n.remove());
-    ghost.className = 'st-seq-drag-ghost flex flex-col items-center text-center';
-    ghost.style.width = `${seqDrag.width}px`;
-    ghost.style.left = `${e.clientX - seqDrag.offsetX}px`;
-    ghost.style.top = `${e.clientY - seqDrag.offsetY}px`;
-    ghost.style.transform = 'scale(1.05) rotate(-2deg)';
-    document.body.appendChild(ghost);
-    seqDrag.ghostEl = ghost;
-    seqDrag.cardEl.classList.add('is-dragging-source');
-  }
-  if (!seqDrag.moved) return;
-  e.preventDefault();
-  if (seqDrag.ghostEl) {
-    seqDrag.ghostEl.style.left = `${e.clientX - seqDrag.offsetX}px`;
-    seqDrag.ghostEl.style.top = `${e.clientY - seqDrag.offsetY}px`;
-  }
-  const hit = findDropSlot(e.clientX, e.clientY);
-  if (hit) {
-    if (seqDrag.hoverSlotIdx !== hit.idx) {
-      clearDropHover();
-      hit.el.classList.add('drop-hover');
-      seqDrag.hoverSlotIdx = hit.idx;
-      seqDrag.hoverRect = hit.rect;
+  if (seqDrag.cardEl && e.pointerId === seqDrag.pointerId) {
+    if (!seqDrag.moved && Math.hypot(e.clientX - seqDrag.startX, e.clientY - seqDrag.startY) > 8) {
+      seqDrag.moved = true;
+      const ghost = seqDrag.cardEl.cloneNode(true);
+      ghost.removeAttribute('data-seq-drag-id');
+      ghost.removeAttribute('data-action');
+      ghost.querySelectorAll('[data-no-drag], .st-drag-cue').forEach((n) => n.remove());
+      ghost.className = 'st-seq-drag-ghost flex flex-col items-center text-center';
+      ghost.style.width = `${seqDrag.width}px`;
+      ghost.style.left = `${e.clientX - seqDrag.offsetX}px`;
+      ghost.style.top = `${e.clientY - seqDrag.offsetY}px`;
+      ghost.style.transform = 'scale(1.05) rotate(-2deg)';
+      document.body.appendChild(ghost);
+      seqDrag.ghostEl = ghost;
+      seqDrag.cardEl.classList.add('is-dragging-source');
     }
-  } else {
-    clearDropHover();
+    if (!seqDrag.moved) return;
+    e.preventDefault();
+    if (seqDrag.ghostEl) {
+      seqDrag.ghostEl.style.left = `${e.clientX - seqDrag.offsetX}px`;
+      seqDrag.ghostEl.style.top = `${e.clientY - seqDrag.offsetY}px`;
+    }
+    const hit = findDropSlot(e.clientX, e.clientY);
+    if (hit) {
+      if (seqDrag.hoverSlotIdx !== hit.idx) {
+        clearDropHover();
+        hit.el.classList.add('drop-hover');
+        seqDrag.hoverSlotIdx = hit.idx;
+        seqDrag.hoverRect = hit.rect;
+      }
+    } else clearDropHover();
+    return;
+  }
+
+  if (listenDrag.cardEl && e.pointerId === listenDrag.pointerId) {
+    if (!listenDrag.moved && Math.hypot(e.clientX - listenDrag.startX, e.clientY - listenDrag.startY) > 8) {
+      listenDrag.moved = true;
+      const img = listenDrag.cardEl.querySelector('img');
+      const ghost = document.createElement('div');
+      ghost.className = 'st-listen-drag-ghost';
+      if (img) {
+        const clone = img.cloneNode(true);
+        clone.className = 'w-20 h-20 object-contain st-sticker-img';
+        ghost.appendChild(clone);
+      }
+      ghost.style.left = `${e.clientX - 40}px`;
+      ghost.style.top = `${e.clientY - 40}px`;
+      document.body.appendChild(ghost);
+      listenDrag.ghostEl = ghost;
+      listenDrag.cardEl.classList.add('is-dragging-source');
+    }
+    if (!listenDrag.moved) return;
+    e.preventDefault();
+    if (listenDrag.ghostEl) {
+      listenDrag.ghostEl.style.left = `${e.clientX - 40}px`;
+      listenDrag.ghostEl.style.top = `${e.clientY - 40}px`;
+    }
+    const hit = findListenZone(e.clientX, e.clientY);
+    if (hit) {
+      if (listenDrag.hoverZoneId !== hit.id) {
+        clearListenHover();
+        hit.el.classList.add('drop-hover');
+        listenDrag.hoverZoneId = hit.id;
+        listenDrag.hoverRect = hit.rect;
+      }
+    } else clearListenHover();
   }
 }, { passive: false });
 
-function finishSeqDrag(e, cancelled = false) {
-  if (!seqDrag.cardEl || e.pointerId !== seqDrag.pointerId) return;
-  const wasMoved = seqDrag.moved;
-  const stepId = seqDrag.stepId;
-  const dropIdx = seqDrag.hoverSlotIdx;
-  const dropRect = seqDrag.hoverRect;
-  cleanupSeqDrag();
-
-  if (wasMoved) {
-    suppressNextSeqClick = true;
-    setTimeout(() => { suppressNextSeqClick = false; }, 120);
-    if (!cancelled && dropIdx >= 0 && stepId) {
-      handleSeqPlace(stepId, dropIdx, { clientX: e.clientX, clientY: e.clientY }, dropRect);
+function finishAnyDrag(e, cancelled = false) {
+  if (seqDrag.cardEl && e.pointerId === seqDrag.pointerId) {
+    const wasMoved = seqDrag.moved;
+    const stepId = seqDrag.stepId;
+    const dropIdx = seqDrag.hoverSlotIdx;
+    const dropRect = seqDrag.hoverRect;
+    cleanupSeqDrag();
+    if (wasMoved) {
+      suppressNextSeqClick = true;
+      setTimeout(() => { suppressNextSeqClick = false; }, 120);
+      if (!cancelled && dropIdx >= 0 && stepId) {
+        handleSeqPlace(stepId, dropIdx, { clientX: e.clientX, clientY: e.clientY }, dropRect);
+      }
+    }
+    return;
+  }
+  if (listenDrag.cardEl && e.pointerId === listenDrag.pointerId) {
+    const wasMoved = listenDrag.moved;
+    const trayIdx = listenDrag.trayIdx;
+    const zoneId = listenDrag.hoverZoneId;
+    const dropRect = listenDrag.hoverRect;
+    cleanupListenDrag();
+    if (wasMoved) {
+      suppressNextListenClick = true;
+      setTimeout(() => { suppressNextListenClick = false; }, 120);
+      if (!cancelled && zoneId && trayIdx >= 0) {
+        handleListenDrop(trayIdx, zoneId, { clientX: e.clientX, clientY: e.clientY }, dropRect);
+      }
     }
   }
 }
 
-window.addEventListener('pointerup', (e) => finishSeqDrag(e, false));
-window.addEventListener('pointercancel', (e) => finishSeqDrag(e, true));
+window.addEventListener('pointerup', (e) => finishAnyDrag(e, false));
+window.addEventListener('pointercancel', (e) => finishAnyDrag(e, true));
 
 appRoot.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
@@ -1061,6 +1430,44 @@ appRoot.addEventListener('click', (e) => {
   if (act === 'go-home') return navigateTo('home');
   if (act === 'nav') return navigateTo(btn.dataset.screen);
 
+  if (act === 'cycle-text-mode') {
+    SFX.tap();
+    const order = ['none', 'text', 'jyutping'];
+    const next = order[(order.indexOf(state.settings.textMode) + 1) % order.length];
+    state.settings.textMode = next;
+    persistCloudConfig();
+    showToast(next === 'none' ? '🖼️ 已切換：純圖卡模式' : (next === 'text' ? '字 已切換：圖卡＋繁體字' : '拼 已切換：圖卡＋字＋粵拼'), 1200);
+    return;
+  }
+
+  /* Direction 1 Shared Clinical Actions */
+  if (act === 'toggle-expressive') {
+    SFX.tap();
+    state.settings.expressiveMode = !state.settings.expressiveMode;
+    state.choicesRevealed = false;
+    persistCloudConfig();
+    return render();
+  }
+  if (act === 'toggle-fade-colors') {
+    SFX.tap();
+    state.settings.fadeColors = !state.settings.fadeColors;
+    persistCloudConfig();
+    return render();
+  }
+  if (act === 'clinical-prompt') return handleClinicalPrompt();
+  if (act === 'reveal-choices') { SFX.tap(); state.choicesRevealed = true; return render(); }
+  if (act === 'expressive-pass') return handleExpressivePass(btn);
+
+  if (act === 'rec-start') {
+    SFX.unlockAudio();
+    AUDIO.cancel();
+    RECORDER.start((st) => { state.recStatus = st; render(); });
+    return;
+  }
+  if (act === 'rec-stop') { RECORDER.stop(); return; }
+  if (act === 'rec-play') { AUDIO.cancel(); RECORDER.play((st) => { state.recStatus = st; render(); }); return; }
+
+  /* Home Greeting */
   if (act === 'greet-animal') {
     SFX.unlockAudio();
     SFX.tap();
@@ -1074,16 +1481,7 @@ appRoot.addEventListener('click', (e) => {
     return;
   }
 
-  if (act === 'svo-mode') {
-    SFX.tap();
-    if (btn.dataset.mode === 'free') state.settings.svoStructure = 'free';
-    else {
-      state.settings.svoStructure = state.settings.level === 1 ? 'sv' : (state.settings.level === 2 ? 'svo' : 'spvo');
-      setupSvoRound();
-    }
-    persistCloudConfig();
-    return render();
-  }
+  /* Module 1: SVO */
   if (act === 'svo-choice') return handleSvoChoice(btn.dataset.slot, btn.dataset.id, e, btn);
   if (act === 'svo-replay-q') {
     SFX.unlockAudio();
@@ -1123,11 +1521,7 @@ appRoot.addEventListener('click', (e) => {
     speakIfAuto(spoken);
     return render();
   }
-  if (act === 'free-toggle-place') {
-    SFX.tap();
-    state.freeSelection.usePlace = !state.freeSelection.usePlace;
-    return render();
-  }
+  if (act === 'free-toggle-place') { SFX.tap(); state.freeSelection.usePlace = !state.freeSelection.usePlace; return render(); }
   if (act === 'free-play') {
     const fs = state.freeSelection;
     const sentence = fs.usePlace
@@ -1141,16 +1535,27 @@ appRoot.addEventListener('click', (e) => {
     return;
   }
 
+  /* Module 2: Classifier */
   if (act === 'clf-choice') return handleClfChoice(btn.dataset.cls, e, btn);
   if (act === 'clf-replay-q' && state.clfCurrent) return AUDIO.speak(`我想買${QTY_WORDS[state.clfCurrent.qty].word}咩${state.clfCurrent.item.name}呀？`, state.settings.rate);
   if (act === 'clf-replay-ans' && state.clfCurrent) return AUDIO.speak(`${QTY_WORDS[state.clfCurrent.qty].word}${state.clfCurrent.item.classifier}${state.clfCurrent.item.name}！`, state.settings.rate);
   if (act === 'clf-next') { SFX.tap(); setupClfRound(); return render(); }
 
+  /* Module 3: Wh-Questions */
   if (act === 'wh-choice') return handleWhChoice(btn.dataset.id, e, btn);
+  if (act === 'wh-quick-filter') {
+    SFX.tap();
+    AUDIO.cancel();
+    state.whQuickFilter = btn.dataset.type;
+    state.whQueue = [];
+    setupWhRound();
+    return render();
+  }
   if (act === 'wh-replay-q' && state.whCurrent) return AUDIO.speak(state.whCurrent.prompt, state.settings.rate);
   if (act === 'wh-replay-ans' && state.whCurrent) return AUDIO.speak(`${getWhModelParts(state.whCurrent).map((p) => p.text).join('')}！`, state.settings.rate);
   if (act === 'wh-next') { SFX.tap(); setupWhRound(); return render(); }
 
+  /* Module 4: Sequencing & Story Grammar */
   if (act === 'seq-speak-card') {
     e.stopPropagation();
     SFX.unlockAudio();
@@ -1178,12 +1583,7 @@ appRoot.addEventListener('click', (e) => {
     }
     return;
   }
-  if (act === 'seq-pick-story') {
-    SFX.tap();
-    AUDIO.cancel();
-    setupSeqRound(btn.dataset.id);
-    return render();
-  }
+  if (act === 'seq-pick-story') { SFX.tap(); AUDIO.cancel(); setupSeqRound(btn.dataset.id); return render(); }
   if (act === 'set-seq-cat') {
     SFX.tap();
     AUDIO.cancel();
@@ -1193,12 +1593,87 @@ appRoot.addEventListener('click', (e) => {
     setupSeqRound();
     return render();
   }
+  if (act === 'seq-grammar') {
+    SFX.tap();
+    const key = btn.dataset.key;
+    state.seqActiveGrammarKey = key;
+    state.seqGrammarShowAns = false;
+    const g = (state.seqCurrent?.storyGrammar || []).find((x) => x.key === key);
+    if (g) AUDIO.speak(g.q, state.settings.rate);
+    return render();
+  }
+  if (act === 'seq-grammar-speak') {
+    const g = (state.seqCurrent?.storyGrammar || []).find((x) => x.key === state.seqActiveGrammarKey);
+    if (g) AUDIO.speak(g.q, state.settings.rate);
+    return;
+  }
+  if (act === 'seq-grammar-reveal') {
+    SFX.tap();
+    state.seqGrammarShowAns = true;
+    const g = (state.seqCurrent?.storyGrammar || []).find((x) => x.key === state.seqActiveGrammarKey);
+    if (g) AUDIO.speak(g.a, state.settings.rate);
+    return render();
+  }
   if (act === 'seq-replay-q' && state.seqCurrent) return AUDIO.speak(state.seqCurrent.prompt, state.settings.rate);
   if (act === 'seq-replay-story') return replaySeqNarration();
   if (act === 'seq-next') { SFX.tap(); AUDIO.cancel(); setupSeqRound(); return render(); }
 
+  /* Module 5: Listen & Stick + Feature Riddles */
+  if (act === 'listen-submode') {
+    SFX.tap();
+    AUDIO.cancel();
+    state.listenSubMode = btn.dataset.mode === 'riddle' ? 'riddle' : 'stick';
+    setupListenRound();
+    return render();
+  }
+  if (act === 'listen-replay-q') {
+    SFX.unlockAudio();
+    if (state.listenSubMode === 'stick' && state.listenStickCurrent) {
+      return AUDIO.speak(state.listenStickCurrent.prompt, state.settings.rate);
+    }
+    if (state.listenSubMode === 'riddle' && state.riddleCurrent) {
+      const unlocked = state.riddleCurrent.clues.slice(0, state.riddleCluesShown).map((c) => c.text).join(' ');
+      return AUDIO.speak(unlocked, state.settings.rate);
+    }
+    return;
+  }
+  if (act === 'listen-replay-ans' && state.riddleCurrent) {
+    return AUDIO.speak(state.riddleCurrent.definition, state.settings.rate);
+  }
+  if (act === 'listen-tray-tap') {
+    if (suppressNextListenClick) return;
+    SFX.tap();
+    const idx = Number(btn.dataset.idx);
+    state.listenSelectedTrayIdx = state.listenSelectedTrayIdx === idx ? -1 : idx;
+    return render();
+  }
+  if (act === 'listen-zone-tap') {
+    if (state.listenSelectedTrayIdx < 0) return;
+    const rect = btn.getBoundingClientRect();
+    handleListenDrop(state.listenSelectedTrayIdx, btn.dataset.zone, { clientX: e.clientX, clientY: e.clientY }, rect);
+    return;
+  }
+  if (act === 'riddle-next-clue' && state.riddleCurrent) {
+    SFX.tap();
+    if (state.riddleCluesShown < 3) {
+      state.riddleCluesShown += 1;
+      const clue = state.riddleCurrent.clues[state.riddleCluesShown - 1];
+      if (clue) AUDIO.speak(clue.text, state.settings.rate);
+    }
+    return render();
+  }
+  if (act === 'riddle-speak-clue' && state.riddleCurrent) {
+    const clue = state.riddleCurrent.clues[Number(btn.dataset.idx)];
+    if (clue) AUDIO.speak(clue.text, state.settings.rate);
+    return;
+  }
+  if (act === 'riddle-choice') return handleRiddleChoice(btn.dataset.id, e, btn);
+  if (act === 'listen-next') { SFX.tap(); AUDIO.cancel(); setupListenRound(); return render(); }
+
+  /* Therapist Scoring */
   if (act === 'score') return handleClinicalScore(btn.dataset.outcome);
 
+  /* Reward Party */
   if (act === 'reward-mode') {
     SFX.tap();
     state.rewardMode = btn.dataset.mode;
@@ -1258,8 +1733,7 @@ appRoot.addEventListener('click', (e) => {
   }
   if (act === 'save-session') return handleSaveSession();
   if (act === 'delete-record') {
-    const recId = btn.dataset.id;
-    deleteSessionRecord(recId).then(() => {
+    deleteSessionRecord(btn.dataset.id).then(() => {
       showToast('已刪除該筆記錄');
     }).catch((err) => {
       state.cloudError = friendlyCloudError(err);
@@ -1267,6 +1741,14 @@ appRoot.addEventListener('click', (e) => {
     });
     return;
   }
+
+  /* A4 Printable Cards Modal */
+  if (act === 'open-print') { SFX.tap(); state.consoleOpen = false; state.printOpen = true; return render(); }
+  if (act === 'print-close') { SFX.tap(); state.printOpen = false; return render(); }
+  if (act === 'print-deck') { SFX.tap(); state.printDeck = btn.dataset.deck; return render(); }
+  if (act === 'print-toggle-text') { SFX.tap(); state.printShowText = !state.printShowText; return render(); }
+  if (act === 'print-toggle-jyut') { SFX.tap(); state.printShowJyut = !state.printShowJyut; return render(); }
+  if (act === 'print-now') { window.print(); return; }
 
   /* Therapist Console */
   if (act === 'console-close') { state.consoleOpen = false; return render(); }
@@ -1367,8 +1849,10 @@ subscribeAuthAndCloudData({
       seqCategory: data.seqCategory === 'story' || data.seqCategory === 'routine'
         ? data.seqCategory
         : state.settings.seqCategory,
-      sequencingSteps: [2, 3, 4].includes(data.sequencingSteps) ? data.sequencingSteps : state.settings.sequencingSteps,
+      sequencingSteps: [2, 3, 4, 5].includes(data.sequencingSteps) ? data.sequencingSteps : state.settings.sequencingSteps,
       autoSpeak: typeof data.autoSpeak === 'boolean' ? data.autoSpeak : state.settings.autoSpeak,
+      expressiveMode: typeof data.expressiveMode === 'boolean' ? data.expressiveMode : state.settings.expressiveMode,
+      fadeColors: typeof data.fadeColors === 'boolean' ? data.fadeColors : state.settings.fadeColors,
       rate: typeof data.rate === 'number' ? data.rate : state.settings.rate,
       textMode: data.textMode || state.settings.textMode,
       lowMotion: typeof data.lowMotion === 'boolean' ? data.lowMotion : state.settings.lowMotion,

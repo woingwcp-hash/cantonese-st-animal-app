@@ -1,11 +1,13 @@
-/* Module 1: Colourful Semantics Sentence Pattern Banks */
+/* Module 1: Colourful Semantics Sentence Pattern Banks (v3.0 — 7 patterns) */
 
 export const SVO_PATTERNS = [
-  { id: 'sv',           label: '人物＋動作',             shortLabel: '人物＋動作' },
-  { id: 'svo',          label: '人物＋動作＋物件',       shortLabel: '人物＋動作＋物件' },
-  { id: 'go_place_act', label: '去＋地方＋活動',         shortLabel: '去＋地方＋活動' },
+  { id: 'sv',           label: '人物＋動作',               shortLabel: '人物＋動作' },
+  { id: 'svo',          label: '人物＋動作＋物件',         shortLabel: '人物＋動作＋物件' },
+  { id: 'go_place_act', label: '去＋地方＋活動',           shortLabel: '去＋地方＋活動' },
+  { id: 's_desc',       label: '人物＋感受／形容',         shortLabel: '人物＋感受' },
+  { id: 'when_svo',     label: '幾時＋人物＋做咩',         shortLabel: '幾時＋做咩' },
   { id: 'spvo',         label: '人物＋喺地方＋動作＋物件', shortLabel: '人物＋喺地方＋動作＋物件' },
-  { id: 'free',         label: '自由造句小劇場',         shortLabel: '自由造句小劇場' }
+  { id: 'free',         label: '自由造句小劇場',           shortLabel: '自由造句' }
 ];
 
 /* 100% mapped to dedicated cartoon action illustrations */
@@ -21,7 +23,12 @@ export const SVO_LV1_ITEMS = [
   { id: 'sv9',  animal: 'panda',    verb: 'sleep' },
   { id: 'sv10', animal: 'cat',      verb: 'kick',  object: 'ball' },
   { id: 'sv11', animal: 'panda',    verb: 'eat',   object: 'bamboo' },
-  { id: 'sv12', animal: 'monkey',   verb: 'eat',   object: 'banana' }
+  { id: 'sv12', animal: 'monkey',   verb: 'eat',   object: 'banana' },
+  { id: 'sv13', animal: 'dog',      verb: 'blow',  object: 'bubbles' },
+  { id: 'sv14', animal: 'rabbit',   verb: 'jump' },
+  { id: 'sv15', animal: 'cat',      verb: 'wipe' },
+  { id: 'sv16', animal: 'rabbit',   verb: 'open' },
+  { id: 'sv17', animal: 'panda',    verb: 'hug',   object: 'teddy' }
 ];
 
 export const SVO_LV2_ITEMS = [
@@ -36,7 +43,13 @@ export const SVO_LV2_ITEMS = [
   { id: 'svo9',  animal: 'cat',      verb: 'kick',  object: 'ball' },
   { id: 'svo10', animal: 'rabbit',   verb: 'draw',  object: 'sketchbook' },
   { id: 'svo11', animal: 'dog',      verb: 'eat',   object: 'bread' },
-  { id: 'svo12', animal: 'monkey',   verb: 'eat',   object: 'apple' }
+  { id: 'svo12', animal: 'monkey',   verb: 'eat',   object: 'apple' },
+  /* Multi-exemplars & HK high-frequency verbs */
+  { id: 'svo13', animal: 'dog',      verb: 'blow',  object: 'bubbles', actionImg: 'dog_blow_bubbles' },
+  { id: 'svo14', animal: 'rabbit',   verb: 'blow',  object: 'candle',  actionImg: 'rabbit_blow_candle' },
+  { id: 'svo15', animal: 'panda',    verb: 'cut',   object: 'apple',   actionImg: 'panda_cut_apple' },
+  { id: 'svo16', animal: 'elephant', verb: 'push',  object: 'cart',    actionImg: 'elephant_push_cart' },
+  { id: 'svo17', animal: 'panda',    verb: 'hug',   object: 'teddy',   actionImg: 'panda_hug_bear' }
 ];
 
 export const SVO_GO_ITEMS = [
@@ -46,6 +59,26 @@ export const SVO_GO_ITEMS = [
   { id: 'go4', animal: 'panda',    goPlace: 'go_library',     activity: 'read_book',   actionImg: 'go_library_read' },
   { id: 'go5', animal: 'rabbit',   goPlace: 'go_supermarket', activity: 'buy_fruit',   actionImg: 'go_supermarket_buy' },
   { id: 'go6', animal: 'monkey',   goPlace: 'go_restaurant',  activity: 'eat_noodles', actionImg: 'go_restaurant_eat' }
+];
+
+/* White Cloud Describe / Emotion sentence pattern */
+export const SVO_DESC_ITEMS = [
+  { id: 'sd1', animal: 'elephant', describe: 'sad',    seqImg: 'icecream_3' },
+  { id: 'sd2', animal: 'dog',      describe: 'dirty',  seqImg: 'bath_1' },
+  { id: 'sd3', animal: 'dog',      describe: 'clean',  seqImg: 'bath_4' },
+  { id: 'sd4', animal: 'rabbit',   describe: 'happy',  seqImg: 'carrot_4' },
+  { id: 'sd5', animal: 'cat',      describe: 'scared', actionImg: 'desc_cat_scared' },
+  { id: 'sd6', animal: 'panda',    describe: 'angry',  actionImg: 'desc_panda_angry' }
+];
+
+/* Brown When + Who + Action sentence pattern */
+export const SVO_WHEN_ITEMS = [
+  { id: 'whn1', when: 'night',    animal: 'panda',   verb: 'sleep', seqImg: 'bedtime_4' },
+  { id: 'whn2', when: 'morning',  animal: 'dog',     verb: 'eat',   actionImg: 'dog_eat_bread' },
+  { id: 'whn3', when: 'birthday', animal: 'rabbit',  verb: 'blow',  actionImg: 'rabbit_blow_candle' },
+  { id: 'whn4', when: 'night',    animal: 'penguin', verb: 'sleep', actionImg: 'penguin_sleep' },
+  { id: 'whn5', when: 'morning',  animal: 'cat',     verb: 'eat',   actionImg: 'cat_eat_fish' },
+  { id: 'whn6', when: 'rainy',    animal: 'duck',    verb: 'read',  actionImg: 'spvo_duck_house_read' }
 ];
 
 export const SVO_LV3_ITEMS = [

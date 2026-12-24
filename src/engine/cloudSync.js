@@ -1,5 +1,5 @@
 /* =========================================================================
-   Cloud Sync Engine (Firestore Enterprise, Owner-Scoped Collections)
+   Cloud Sync Engine (Firestore Enterprise, Owner-Scoped Collections) — v3.0
    All listeners are gated inside onAuthStateChanged.
    ========================================================================= */
 
@@ -26,9 +26,9 @@ import {
   signInWithGoogle
 } from './firebase.js';
 
-const VALID_SVO = new Set(['sv', 'svo', 'go_place_act', 'spvo', 'free']);
+const VALID_SVO = new Set(['sv', 'svo', 'go_place_act', 's_desc', 'when_svo', 'spvo', 'free']);
 const VALID_CLF = new Set(['隻', '條', '個', '本', '杯', '粒']);
-const VALID_WH = new Set(['who', 'what_doing', 'where']);
+const VALID_WH = new Set(['who', 'what_doing', 'where', 'when', 'why', 'infer']);
 const VALID_SEQ_CAT = new Set(['routine', 'story']);
 const VALID_TEXT = new Set(['none', 'text', 'jyutping']);
 
@@ -40,11 +40,11 @@ function sanitizeConfigPayload(settings, stars) {
     : ['隻', '條', '個', '本', '杯'];
   const ensuredClf = activeClassifiers.length >= 2 ? activeClassifiers : ['隻', '條', '個'];
   const activeWhTypes = Array.isArray(settings.activeWhTypes)
-    ? Array.from(new Set(settings.activeWhTypes.filter((w) => VALID_WH.has(w)))).slice(0, 3)
-    : ['who', 'what_doing', 'where'];
+    ? Array.from(new Set(settings.activeWhTypes.filter((w) => VALID_WH.has(w)))).slice(0, 6)
+    : ['who', 'what_doing', 'where', 'when', 'why', 'infer'];
   const ensuredWh = activeWhTypes.length >= 1 ? activeWhTypes : ['who', 'what_doing'];
   const seqCategory = VALID_SEQ_CAT.has(settings.seqCategory) ? settings.seqCategory : 'routine';
-  const sequencingSteps = [2, 3, 4].includes(Number(settings.sequencingSteps)) ? Number(settings.sequencingSteps) : 3;
+  const sequencingSteps = [2, 3, 4, 5].includes(Number(settings.sequencingSteps)) ? Number(settings.sequencingSteps) : 3;
   const rateNum = Number(settings.rate);
   const rate = Number.isFinite(rateNum) ? Math.min(1.5, Math.max(0.5, rateNum)) : 0.72;
   const textMode = VALID_TEXT.has(settings.textMode) ? settings.textMode : 'text';
@@ -58,6 +58,8 @@ function sanitizeConfigPayload(settings, stars) {
     seqCategory,
     sequencingSteps,
     autoSpeak: Boolean(settings.autoSpeak),
+    expressiveMode: Boolean(settings.expressiveMode),
+    fadeColors: Boolean(settings.fadeColors),
     rate,
     textMode,
     lowMotion: Boolean(settings.lowMotion),
@@ -191,6 +193,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
     user = authRes.user;
   }
 
+  const ls = stats.listen || { ind: 0, prompt: 0, retry: 0 };
   const svoInd = clampCount(stats.svo.ind);
   const svoPrompt = clampCount(stats.svo.prompt);
   const svoRetry = clampCount(stats.svo.retry);
@@ -203,15 +206,19 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
   const seqInd = clampCount(stats.sequencing.ind);
   const seqPrompt = clampCount(stats.sequencing.prompt);
   const seqRetry = clampCount(stats.sequencing.retry);
+  const listenInd = clampCount(ls.ind);
+  const listenPrompt = clampCount(ls.prompt);
+  const listenRetry = clampCount(ls.retry);
 
-  const totalInd = svoInd + clfInd + whInd + seqInd;
+  const totalInd = svoInd + clfInd + whInd + seqInd + listenInd;
   const totalTrials = Math.min(
-    119988,
+    149985,
     totalInd +
       svoPrompt + svoRetry +
       clfPrompt + clfRetry +
       whPrompt + whRetry +
-      seqPrompt + seqRetry
+      seqPrompt + seqRetry +
+      listenPrompt + listenRetry
   );
   const accuracyPct = totalTrials > 0 ? Math.min(100, Math.round((totalInd / totalTrials) * 100)) : 0;
 
@@ -223,6 +230,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
     clfInd, clfPrompt, clfRetry,
     whInd, whPrompt, whRetry,
     seqInd, seqPrompt, seqRetry,
+    listenInd, listenPrompt, listenRetry,
     totalTrials,
     accuracyPct,
     notes: String(notes || '').trim().slice(0, 500),

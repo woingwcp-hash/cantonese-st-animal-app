@@ -30,13 +30,15 @@ function formatRecordDate(ts) {
 export function buildSessionReportText(state) {
   const m = state.stats;
   const fmt = (label, s) => {
-    const tot = s.ind + s.prompt + s.retry;
-    const pct = tot ? Math.round((s.ind / tot) * 100) : 0;
-    return `• ${label}：共 ${tot} 題｜獨立 ${s.ind}｜提示 ${s.prompt}｜重試 ${s.retry}（獨立率 ${pct}%）`;
+    const safe = s || { ind: 0, prompt: 0, retry: 0 };
+    const tot = safe.ind + safe.prompt + safe.retry;
+    const pct = tot ? Math.round((safe.ind / tot) * 100) : 0;
+    return `• ${label}：共 ${tot} 題｜獨立 ${safe.ind}｜提示 ${safe.prompt}｜重試 ${safe.retry}（獨立率 ${pct}%）`;
   };
-  const allInd = m.svo.ind + m.classifier.ind + m.wh.ind + m.sequencing.ind;
-  const allPro = m.svo.prompt + m.classifier.prompt + m.wh.prompt + m.sequencing.prompt;
-  const allRet = m.svo.retry + m.classifier.retry + m.wh.retry + m.sequencing.retry;
+  const l = m.listen || { ind: 0, prompt: 0, retry: 0 };
+  const allInd = m.svo.ind + m.classifier.ind + m.wh.ind + m.sequencing.ind + l.ind;
+  const allPro = m.svo.prompt + m.classifier.prompt + m.wh.prompt + m.sequencing.prompt + l.prompt;
+  const allRet = m.svo.retry + m.classifier.retry + m.wh.retry + m.sequencing.retry + l.retry;
   const allTot = allInd + allPro + allRet;
   const allPct = allTot ? Math.round((allInd / allTot) * 100) : 0;
   const nowStr = new Date().toLocaleString('zh-HK');
@@ -51,6 +53,7 @@ export function buildSessionReportText(state) {
     fmt('動物量詞小商店', m.classifier),
     fmt('動物偵探問答屋 (Wh-)', m.wh),
     fmt('排程序圖卡 (故事排序)', m.sequencing),
+    fmt('童聽同貼・猜謎屋', l),
     `總計：共 ${allTot} 題｜獨立 ${allInd}｜提示 ${allPro}｜重試 ${allRet}（總獨立率 ${allPct}%）`,
     notesLine
   ].filter(Boolean).join('\n');
@@ -61,30 +64,36 @@ export function renderConsoleModal(state) {
   const voices = AUDIO.getVoices();
   const hasHK = AUDIO.hasCantoneseVoice();
   const st = state.stats;
-  const totInd = st.svo.ind + st.classifier.ind + st.wh.ind + st.sequencing.ind;
+  const listenStat = st.listen || { ind: 0, prompt: 0, retry: 0 };
+  const totInd = st.svo.ind + st.classifier.ind + st.wh.ind + st.sequencing.ind + listenStat.ind;
   const totAll = (st.svo.ind + st.svo.prompt + st.svo.retry) +
                  (st.classifier.ind + st.classifier.prompt + st.classifier.retry) +
                  (st.wh.ind + st.wh.prompt + st.wh.retry) +
-                 (st.sequencing.ind + st.sequencing.prompt + st.sequencing.retry);
+                 (st.sequencing.ind + st.sequencing.prompt + st.sequencing.retry) +
+                 (listenStat.ind + listenStat.prompt + listenStat.retry);
   const totPct = totAll ? Math.round((totInd / totAll) * 100) : 0;
 
   const user = state.authUser;
   const externalUrl = state.authExternalUrl || getStandaloneUrl();
 
   const statRow = (title, s) => {
-    const t = s.ind + s.prompt + s.retry;
-    const p = t ? Math.round((s.ind / t) * 100) : 0;
+    const safe = s || { ind: 0, prompt: 0, retry: 0 };
+    const t = safe.ind + safe.prompt + safe.retry;
+    const p = t ? Math.round((safe.ind / t) * 100) : 0;
     return `
       <div class="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b text-xs sm:text-sm font-bold" style="border-color:#F2E8D8;">
         <span style="color:#2B231D;">${title}</span>
-        <span class="tabular-nums" style="color:#6E5C4E;">共 ${t} ｜ ✅${s.ind} 🟡${s.prompt} 🔁${s.retry}（${p}%）</span>
+        <span class="tabular-nums" style="color:#6E5C4E;">共 ${t} ｜ ✅${safe.ind} 🟡${safe.prompt} 🔁${safe.retry}（${p}%）</span>
       </div>
     `;
   };
 
   const historyHtml = user
     ? (state.savedRecords && state.savedRecords.length > 0
-      ? state.savedRecords.map((rec) => `
+      ? state.savedRecords.map((rec) => {
+          const lInd = Number(rec.listenInd) || 0;
+          const lTot = lInd + (Number(rec.listenPrompt) || 0) + (Number(rec.listenRetry) || 0);
+          return `
           <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border text-xs font-bold" style="background:#FFFBF2;border-color:#EFE4D2;">
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex flex-wrap items-center gap-1.5" style="color:#2B231D;">
@@ -94,13 +103,14 @@ export function renderConsoleModal(state) {
               </div>
               <div class="tabular-nums" style="color:#6E5C4E;">
                 ${esc(formatRecordDate(rec.createdAt))}・共 ${esc(rec.totalTrials)} 題
-                （拼句 ${esc(rec.svoInd)}/${esc(rec.svoInd + rec.svoPrompt + rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${esc(rec.clfInd + rec.clfPrompt + rec.clfRetry)}・問答 ${esc(rec.whInd)}/${esc(rec.whInd + rec.whPrompt + rec.whRetry)}・排序 ${esc(rec.seqInd)}/${esc(rec.seqInd + rec.seqPrompt + rec.seqRetry)}）
+                （拼句 ${esc(rec.svoInd)}/${esc(rec.svoInd + rec.svoPrompt + rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${esc(rec.clfInd + rec.clfPrompt + rec.clfRetry)}・問答 ${esc(rec.whInd)}/${esc(rec.whInd + rec.whPrompt + rec.whRetry)}・排序 ${esc(rec.seqInd)}/${esc(rec.seqInd + rec.seqPrompt + rec.seqRetry)}・聽貼 ${lInd}/${lTot}）
               </div>
               ${rec.notes ? `<div class="break-words" style="color:#5E4C3E;">備註：${esc(rec.notes)}</div>` : ''}
             </div>
             <button type="button" class="px-2 py-1 rounded-lg border shrink-0 text-xs font-extrabold cursor-pointer" data-action="delete-record" data-id="${esc(rec.id)}" style="background:#FFF1F2;border-color:#FECDD3;color:#9F1239;" aria-label="刪除記錄">刪除</button>
           </div>
-        `).join('')
+        `;
+        }).join('')
       : `<div class="text-xs font-bold py-2" style="color:#6E5C4E;">暫未有已儲存嘅訓練記錄。完成練習後按「儲存本節訓練記錄」即可同步到雲端。</div>`)
     : `<div class="text-xs font-bold py-2" style="color:#6E5C4E;">登入 Google 帳號後，設定、星星同歷史訓練記錄會自動跨裝置同步。</div>`;
 
@@ -167,12 +177,14 @@ export function renderConsoleModal(state) {
         <div class="st-console-section space-y-3">
           <div class="text-sm font-black" style="color:#2B231D;">2. 自訂訓練焦點</div>
           <div>
-            <div class="text-xs font-extrabold mb-1.5" style="color:#6E5C4E;">拼句工場句型</div>
+            <div class="text-xs font-extrabold mb-1.5" style="color:#6E5C4E;">拼句工場句型（7 種）</div>
             <div class="flex flex-wrap gap-1.5">
               ${[
                 { id: 'sv', label: '人物＋動作' },
                 { id: 'svo', label: '人物＋動作＋物件' },
                 { id: 'go_place_act', label: '去＋地方＋活動' },
+                { id: 's_desc', label: '人物＋感受' },
+                { id: 'when_svo', label: '幾時＋做咩' },
                 { id: 'spvo', label: '人物＋喺地方＋動作＋物件' },
                 { id: 'free', label: '自由造句' }
               ].map((opt) => `
@@ -203,7 +215,10 @@ export function renderConsoleModal(state) {
               ${[
                 { id: 'who', label: '邊個 (Who)' },
                 { id: 'what_doing', label: '做緊咩 (What doing)' },
-                { id: 'where', label: '喺邊度 (Where)' }
+                { id: 'where', label: '喺邊度 (Where)' },
+                { id: 'when', label: '幾時 (When)' },
+                { id: 'why', label: '點解 (Why)' },
+                { id: 'infer', label: '情境推論 (Infer)' }
               ].map((wt) => {
                 const checked = state.settings.activeWhTypes.includes(wt.id);
                 return `
@@ -216,7 +231,7 @@ export function renderConsoleModal(state) {
           </div>
 
           <div class="space-y-2">
-            <div class="text-xs font-extrabold" style="color:#6E5C4E;">排程序圖卡（類別與步數）</div>
+            <div class="text-xs font-extrabold" style="color:#6E5C4E;">排程序圖卡（類別與步數 2–5 步）</div>
             <div class="flex flex-wrap gap-1.5">
               ${[
                 { id: 'routine', label: '🪥 日常程序' },
@@ -228,18 +243,18 @@ export function renderConsoleModal(state) {
               `).join('')}
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${[2, 3, 4].map((n) => `
+              ${[2, 3, 4, 5].map((n) => `
                 <button type="button" class="st-check-chip ${state.settings.sequencingSteps === n ? 'checked' : ''}" data-action="set-seq-steps" data-steps="${n}">
-                  ${n} 步（${n === 2 ? '首先・之後' : n === 3 ? '首先・然後・最後' : '首先・跟住・然後・最後'}）
+                  ${n} 步
                 </button>
               `).join('')}
             </div>
           </div>
         </div>
 
-        <!-- 3. Audio & Display -->
+        <!-- 3. Audio, Teaching Modes & Printable Cards -->
         <div class="st-console-section space-y-3">
-          <div class="text-sm font-black" style="color:#2B231D;">3. 廣東話語音與視覺支援</div>
+          <div class="text-sm font-black" style="color:#2B231D;">3. 廣東話語音、教學模式與實體圖卡</div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2.5 py-1 rounded-full text-xs font-extrabold" style="${hasHK ? 'background:#DCFCE7;color:#14532D;' : 'background:#FEF3C7;color:#92400E;'}">
               ${hasHK ? '✅ 已偵測香港廣東話語音' : '⚠️ 未偵測專屬 zh-HK 語音（將使用系統備用語音）'}
@@ -272,6 +287,12 @@ export function renderConsoleModal(state) {
           </div>
 
           <div class="flex flex-wrap gap-2">
+            <button type="button" class="st-check-chip ${state.settings.expressiveMode ? 'checked' : ''}" data-action="toggle-expressive">
+              ${state.settings.expressiveMode ? '☑' : '☐'} 🎤 先講後睇（口語表達模式）
+            </button>
+            <button type="button" class="st-check-chip ${state.settings.fadeColors ? 'checked' : ''}" data-action="toggle-fade-colors">
+              ${state.settings.fadeColors ? '☑' : '☐'} 🎨 褪色類化（隱藏句式顏色）
+            </button>
             <button type="button" class="st-check-chip ${state.settings.lowMotion ? 'checked' : ''}" data-action="toggle-low-motion">
               ${state.settings.lowMotion ? '☑' : '☐'} 低干擾感官友善模式
             </button>
@@ -281,6 +302,7 @@ export function renderConsoleModal(state) {
           </div>
 
           <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" class="st-btn !min-h-[42px] !text-sm st-btn-blue" data-action="open-print">🖨️ 列印實體圖卡（A4 剪貼版）</button>
             <button type="button" class="st-btn !min-h-[42px] !text-sm st-btn-primary" data-action="open-reward-now">🎉 立即開獎勵派對</button>
             <button type="button" class="st-btn !min-h-[42px] !text-sm" data-action="reset-stars">🔄 重設星星 (0/5)</button>
           </div>
@@ -297,6 +319,7 @@ export function renderConsoleModal(state) {
             ${statRow('動物量詞小商店', st.classifier)}
             ${statRow('動物偵探問答屋 (Wh-)', st.wh)}
             ${statRow('排程序圖卡 (故事排序)', st.sequencing)}
+            ${statRow('童聽同貼・猜謎屋', listenStat)}
           </div>
 
           <div class="grid gap-2 sm:grid-cols-2">

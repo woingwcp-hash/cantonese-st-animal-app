@@ -23,16 +23,17 @@ export function renderHome(state) {
         </p>
       </section>
 
-      <section class="st-home-grid-4 mb-6">
+      <section class="st-home-grid-5 mb-6">
         <button type="button" class="st-module-card" data-action="nav" data-screen="svo" style="border-color:#FDBA74;background:linear-gradient(180deg,#FFFFFF 0%,#FFF9F2 100%);">
           <div class="flex items-center justify-center gap-1 h-24">
             <img src="${ASSET_URLS.action('dog_eat_bread')}" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</div>
-          <div class="text-sm font-bold" style="color:#6E5C4E;">生動動作動畫・多種句式組合</div>
+          <div class="text-sm font-bold" style="color:#6E5C4E;">7 種句式・感受白雲卡・褪色類化</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">人物＋動作＋物件</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">去＋地方＋活動</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">人物＋動作</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">幾時</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-describe" style="border:2px dashed #64748B;">感受</span>
           </div>
         </button>
 
@@ -55,25 +56,40 @@ export function renderHome(state) {
             ${renderSpatialBadge('house_in', 'w-20 h-16')}
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">動物偵探問答屋</div>
-          <div class="text-sm font-bold" style="color:#6E5C4E;">Wh- 疑問句理解・完整句示範</div>
+          <div class="text-sm font-bold" style="color:#6E5C4E;">Wh- 疑問句＋因果「點解」＋情境推論</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">邊個</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">做緊咩</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">喺邊度</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">幾時</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-why" style="border:2px solid #A855F7;">點解</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-infer" style="border:2px solid #0D9488;">推論</span>
           </div>
         </button>
 
         <button type="button" class="st-module-card" data-action="nav" data-screen="sequencing" style="border-color:#F9A8D4;background:linear-gradient(180deg,#FFFFFF 0%,#FFF5FA 100%);">
           <div class="flex items-center justify-center gap-1.5 h-24">
-            <img src="${ASSET_URLS.sequencing('washhands_2')}" alt="洗手" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
-            <img src="${ASSET_URLS.sequencing('carrot_3')}" alt="掹起紅蘿蔔" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
+            <img src="${ASSET_URLS.sequencing('dimsum_3')}" alt="飲茶" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
+            <img src="${ASSET_URLS.sequencing('rainy_3')}" alt="落雨擔遮" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">排程序圖卡</div>
-          <div class="text-sm font-bold" style="color:#6E5C4E;">日常程序・故事排序・拖放圖卡</div>
+          <div class="text-sm font-bold" style="color:#6E5C4E;">日常程序・飲茶返學・故事小記者覆述</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">日常程序</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">故事排序</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">拖放操作</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">2–5 步</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">香港生活</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-why" style="border:2px solid #A855F7;">故事覆述</span>
+          </div>
+        </button>
+
+        <button type="button" class="st-module-card st-module-featured" data-action="nav" data-screen="listen" style="border-color:#5EEAD4;background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 55%,#FFF7ED 100%);">
+          <div class="flex items-center justify-center gap-2 h-24">
+            <img src="${ASSET_URLS.scene('playroom')}" alt="玩具房" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
+            ${renderAnimalImg('cat', 'w-14 h-14')}
+            ${renderObjectImg('apple', 'w-12 h-12')}
+          </div>
+          <div class="text-xl font-black" style="color:#115E59;">🧲 童聽同貼・猜謎屋</div>
+          <div class="text-sm font-bold" style="color:#4B5563;">聽指令拖放貼紙（量詞＋空間＋大細）＆ 特徵猜謎學詞彙定義</div>
+          <div class="flex flex-wrap justify-center gap-1.5 mt-1">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-infer" style="border:2px solid #0D9488;">量詞＋空間</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">雙步驟指令</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">特徵猜謎</span>
           </div>
         </button>
       </section>

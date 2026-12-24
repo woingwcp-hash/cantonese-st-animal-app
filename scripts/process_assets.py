@@ -21,17 +21,48 @@ OUT_ROOT = "/home/antigravity/cantonese-st-animal-app/public/assets/images"
 ANIMALS = ["cat", "dog", "rabbit", "panda", "elephant", "monkey", "duck", "penguin"]
 OBJECTS = [
     "fish", "carrot", "banana", "towel", "apple", "orange", "ball", "bread",
-    "storybook", "sketchbook", "milk", "water", "strawberry", "candy", "bamboo"
+    "storybook", "sketchbook", "milk", "water", "strawberry", "candy", "bamboo",
+    "bubbles", "candle", "cart", "teddy", "umbrella", "cake"
 ]
 VERBS = [
     "eat", "drink", "sleep", "bath", "read", "kick", "draw",
-    "slide", "swim", "sand", "buy_fruit", "eat_noodles"
+    "slide", "swim", "sand", "buy_fruit", "eat_noodles",
+    "blow", "cut", "wipe", "open", "push", "jump", "hug"
 ]
 SCENES = [
     "grass", "park", "house", "tree", "box", "table", "bathtub",
-    "pool", "beach", "library", "supermarket", "restaurant"
+    "pool", "beach", "library", "supermarket", "restaurant",
+    "playroom", "picnic_park"
 ]
-SEQ_STORIES = ["bath", "carrot", "banana", "bedtime", "washhands", "icecream"]
+SEQ_STORIES_4 = ["bath", "carrot", "banana", "bedtime", "washhands", "icecream"]
+SEQ_STORIES_5 = ["shoes", "dimsum", "rainy"]
+SEQ_TRIM = {
+    "shoes_1": 0.06,
+    "shoes_2": 0.06,
+    "shoes_3": 0.06,
+    "shoes_4": 0.06,
+    "rainy_2": 0.055,
+}
+ICONS = [
+    ("when_morning", "st_when_morning", 0.08),
+    ("when_night", "st_when_night", 0.095),
+    ("when_rainy", "st_when_rainy", 0.0),
+    ("when_birthday", "st_when_birthday", 0.0),
+    ("desc_happy", "st_desc_happy", 0.0),
+    ("desc_sad", "st_desc_sad", 0.0),
+    ("desc_angry", "st_desc_angry", 0.0),
+    ("desc_scared", "st_desc_scared", 0.0),
+    ("desc_dirty", "st_desc_dirty", 0.0),
+    ("desc_clean", "st_desc_clean", 0.0),
+    ("clue_toothache", "st_clue_toothache", 0.0),
+    ("clue_fire", "st_clue_fire", 0.0),
+    ("clue_hungry", "st_clue_hungry", 0.0),
+    ("clue_swim_ring", "st_clue_swim_ring", 0.0),
+    ("helper_dentist", "st_helper_dentist", 0.0),
+    ("helper_firefighter", "st_helper_firefighter", 0.0),
+    ("helper_driver", "st_helper_driver", 0.0),
+    ("helper_chef", "st_helper_chef", 0.0),
+]
 ACTIONS = [
     "dog_eat_bread", "cat_eat_fish", "panda_eat_bamboo", "dog_drink_water",
     "elephant_kick_ball", "duck_read_storybook", "penguin_drink_milk",
@@ -42,7 +73,11 @@ ACTIONS = [
     "spvo_elephant_park_kick", "spvo_cat_house_eat", "spvo_rabbit_tree_eat",
     "spvo_monkey_park_eat", "spvo_duck_house_read", "spvo_penguin_tree_drink",
     "spvo_rabbit_house_draw", "duck_bath", "rabbit_read_storybook",
-    "monkey_draw_sketchbook"
+    "monkey_draw_sketchbook",
+    "dog_blow_bubbles", "rabbit_blow_candle", "panda_cut_apple",
+    "cat_wipe_table", "rabbit_open_box", "elephant_push_cart",
+    "rabbit_jump", "panda_hug_bear", "desc_cat_scared",
+    "desc_panda_angry", "when_rainy_duck_umbrella"
 ]
 
 
@@ -182,8 +217,13 @@ def make_diecut_sticker(src_path: str, out_path: str, size: int = 360) -> str:
     return f"{mode}(rm={frac_removed:.2f})"
 
 
-def process_square(src_path: str, out_path: str, size: int = 320):
+def process_square(src_path: str, out_path: str, size: int = 320, trim_pct: float = 0.0):
     img = Image.open(src_path).convert("RGB")
+    if trim_pct > 0:
+        iw, ih = img.size
+        tx = int(iw * trim_pct)
+        ty = int(ih * trim_pct)
+        img = img.crop((tx, ty, iw - tx, ih - ty))
     img = img.resize((size, size), Image.Resampling.LANCZOS)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     img.save(out_path, "WEBP", quality=84, method=6)
@@ -275,15 +315,36 @@ def main():
         count += 1
         print(f"scene/{name}.webp  {sz/1024:.1f}KB (trim={trim})")
 
-    for story in SEQ_STORIES:
+    for story in SEQ_STORIES_4:
         for step in range(1, 5):
-            src = find_source(f"st_seq_{story}_{step}")
-            out = os.path.join(OUT_ROOT, "sequencing", f"{story}_{step}.webp")
-            process_landscape(src, out, 520, 390, trim_pct=0.0)
+            key = f"{story}_{step}"
+            src = find_source(f"st_seq_{key}")
+            out = os.path.join(OUT_ROOT, "sequencing", f"{key}.webp")
+            process_landscape(src, out, 520, 390, trim_pct=SEQ_TRIM.get(key, 0.0))
             sz = os.path.getsize(out)
             total_bytes += sz
             count += 1
-            print(f"seq/{story}_{step}.webp  {sz/1024:.1f}KB")
+            print(f"seq/{key}.webp  {sz/1024:.1f}KB")
+
+    for story in SEQ_STORIES_5:
+        for step in range(1, 6):
+            key = f"{story}_{step}"
+            src = find_source(f"st_seq_{key}")
+            out = os.path.join(OUT_ROOT, "sequencing", f"{key}.webp")
+            process_landscape(src, out, 520, 390, trim_pct=SEQ_TRIM.get(key, 0.0))
+            sz = os.path.getsize(out)
+            total_bytes += sz
+            count += 1
+            print(f"seq/{key}.webp  {sz/1024:.1f}KB")
+
+    for out_name, src_prefix, trim in ICONS:
+        src = find_source(src_prefix)
+        out = os.path.join(OUT_ROOT, "icons", f"{out_name}.webp")
+        process_square(src, out, 320, trim_pct=trim)
+        sz = os.path.getsize(out)
+        total_bytes += sz
+        count += 1
+        print(f"icon/{out_name}.webp  {sz/1024:.1f}KB (trim={trim})")
 
     for act in ACTIONS:
         src = find_source(f"st_act_{act}")

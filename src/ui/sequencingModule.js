@@ -1,15 +1,16 @@
 /* =========================================================================
-   Module 4: 排程序圖卡（日常程序 & 故事排序）
+   Module 4: 排程序圖卡（日常程序 & 故事排序） — v3.0
    Supports:
-   - 2 clear sub-categories: 日常程序 (routine) & 故事排序 (story)
+   - 2 sub-categories: 日常程序 (5 routines) & 故事排序 (4 stories)
    - True pointer-event drag-and-drop into ANY empty slot + tap fallback
-   - Manual-only card speaker button (🔊) & tap placed slot to read aloud
-   - 2 / 3 / 4-step clinical scaling with authentic HK Cantonese connectives
+   - 2 / 3 / 4 / 5-step clinical scaling with authentic HK connectives
+   - EDB-inspired 5-badge Story Grammar retell coach + Voice Self-Recorder
    ========================================================================= */
 
 import { SEQ_CATEGORIES, SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from '../data/sequencingItems.js';
-import { renderSpeakerSvg, assetUrl } from '../engine/art.js';
+import { assetUrl, renderSpeakerSvg } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
+import { renderRecorderWidget, renderPromptBanner } from './clinicalWidgets.js';
 
 export function buildSeqNarrative(story, stepList, connectives) {
   return stepList.map((st, idx) => `${connectives[idx].label}，${st.narrative}`).join('');
@@ -21,28 +22,41 @@ export function renderSequencing(state, renderTextLabel) {
   const len = steps.length;
   const activeCat = state.settings.seqCategory === 'story' ? 'story' : 'routine';
   const catStories = SEQUENCING_STORIES.filter((s) => s.category === activeCat);
+  const maxLenForStory = Math.min(5, story.steps.length);
   const connectives = CONNECTIVES_BY_LEN[len] || CONNECTIVES_BY_LEN[3];
 
   const placedIds = new Set(state.seqPlaced.filter(Boolean).map((s) => s.id));
   const remaining = state.seqPool.filter((s) => !placedIds.has(s.id));
   const nextEmptyIdx = state.seqPlaced.findIndex((s) => s === null);
   const expectedStep = nextEmptyIdx >= 0 ? steps[nextEmptyIdx] : null;
-  const showHint = !state.seqCompleted && state.seqMistakesOnSlot >= 2;
+  const showHint = !state.seqCompleted && (state.seqMistakesOnSlot >= 2 || state.promptLevel >= 1);
+  const clueText = expectedStep && state.promptLevel >= 2
+    ? (state.promptLevel >= 3
+      ? `呢格（${connectives[nextEmptyIdx].label}）要放：「${expectedStep.caption}」`
+      : `諗吓「${connectives[nextEmptyIdx].label}」會發生咩事？提示：「${expectedStep.caption.slice(0, 2)}…」`)
+    : '';
 
-  const gridCls = len === 2 ? 'st-seq-grid-2' : (len === 3 ? 'st-seq-grid-3' : 'st-seq-grid-4');
+  const gridCls = len === 2
+    ? 'st-seq-grid-2'
+    : (len === 3 ? 'st-seq-grid-3' : (len === 4 ? 'st-seq-grid-4' : 'st-seq-grid-5'));
 
   const categoryBar = `
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="排序類別">
+      <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="排序類別">
         ${SEQ_CATEGORIES.map((cat) => `
-          <button type="button" role="tab" aria-selected="${activeCat === cat.id}" class="st-pill-tab !min-h-[40px] !px-3.5 ${activeCat === cat.id ? 'active' : ''}" data-action="set-seq-cat" data-cat="${cat.id}">
+          <button type="button" role="tab" aria-selected="${activeCat === cat.id}" class="st-pill-tab !min-h-[38px] !px-3 !text-xs sm:!text-sm ${activeCat === cat.id ? 'active' : ''}" data-action="set-seq-cat" data-cat="${cat.id}">
             ${cat.label}
           </button>
         `).join('')}
+        ${!state.seqCompleted ? `
+          <button type="button" class="st-pill-tab !min-h-[38px] !px-3 !text-xs sm:!text-sm ${state.promptLevel > 0 ? '!bg-[#FEF3C7] !border-[#F59E0B] !text-[#78350F]' : ''}" data-action="clinical-prompt">
+            💡 提示${state.promptLevel > 0 ? ` ${state.promptLevel}/3` : ''}
+          </button>
+        ` : ''}
       </div>
-      <div class="flex items-center gap-1.5">
-        ${[2, 3, 4].map((n) => `
-          <button type="button" class="st-pill-tab !min-h-[36px] !px-2.5 !py-0.5 !text-xs ${state.settings.sequencingSteps === n ? '!bg-[#FEF3C7] !border-[#F59E0B] !text-[#78350F]' : ''}" data-action="set-seq-steps" data-steps="${n}">
+      <div class="flex items-center gap-1">
+        ${[2, 3, 4, 5].map((n) => `
+          <button type="button" class="st-pill-tab !min-h-[34px] !px-2 sm:!px-2.5 !py-0.5 !text-xs ${state.settings.sequencingSteps === n ? '!bg-[#FEF3C7] !border-[#F59E0B] !text-[#78350F]' : ''} ${n > maxLenForStory ? 'opacity-45' : ''}" data-action="set-seq-steps" data-steps="${n}" title="${n > maxLenForStory ? '此故事共有 4 步，會自動顯示 4 步' : `${n} 步`}">
             ${n} 步
           </button>
         `).join('')}
@@ -50,8 +64,8 @@ export function renderSequencing(state, renderTextLabel) {
     </div>
     <div class="flex flex-wrap items-center gap-1.5 mb-3">
       ${catStories.map((st) => `
-        <button type="button" class="st-check-chip !min-h-[36px] !py-1 !px-3 !text-xs sm:!text-sm !rounded-full ${story && story.id === st.id ? 'checked' : ''}" data-action="seq-pick-story" data-id="${st.id}">
-          ${st.title}
+        <button type="button" class="st-check-chip !min-h-[36px] !py-1 !px-2.5 sm:!px-3 !text-xs sm:!text-sm !rounded-full ${story && story.id === st.id ? 'checked' : ''}" data-action="seq-pick-story" data-id="${st.id}">
+          ${st.title}${st.steps.length === 5 ? '<span class="ml-1 px-1.5 rounded-full text-[10px] font-black" style="background:#EDE9FE;color:#5B21B6;">5步</span>' : ''}
         </button>
       `).join('')}
     </div>
@@ -123,15 +137,48 @@ export function renderSequencing(state, renderTextLabel) {
   } else {
     const fullStory = buildSeqNarrative(story, steps, connectives);
     const nextLabel = activeCat === 'routine' ? '下一個日常程序 →' : '下一個故事 →';
+    const grammarList = story.storyGrammar || [];
+    const activeG = grammarList.find((g) => g.key === state.seqActiveGrammarKey) || null;
+
     bottomHtml = `
-      <div class="st-card p-4 mt-4 text-center" style="background:#F0FDF4;border-color:#22C55E;">
-        <div class="text-xs font-extrabold mb-1" style="color:#166534;">排好晒喇！按製聽完整表達再講一次呀</div>
-        <div class="text-sm sm:text-base font-black mb-3 leading-relaxed" style="color:#14532D;">${fullStory}</div>
-        <div class="flex flex-wrap items-center justify-center gap-3">
+      <div class="st-card p-4 mt-4 text-center space-y-3" style="background:#F0FDF4;border-color:#22C55E;">
+        <div class="text-xs font-extrabold" style="color:#166534;">排好晒喇！按製聽完整表達，再做「故事小記者」覆述一次</div>
+        <div class="text-sm sm:text-base font-black leading-relaxed" style="color:#14532D;">${fullStory}</div>
+
+        ${grammarList.length ? `
+          <div class="p-3 rounded-2xl border-2 text-left space-y-2" style="background:#FFFFFF;border-color:#BBF7D0;">
+            <div class="text-xs sm:text-sm font-black text-center" style="color:#166534;">🎤 故事小記者：逐粒撳問答覆述故事</div>
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              ${grammarList.map((g) => `
+                <button type="button" class="st-pill-tab !min-h-[36px] !px-2.5 !py-1 !text-xs ${g.roleClass} ${activeG && activeG.key === g.key ? 'ring-2 ring-offset-1 ring-[#16A34A] font-black' : ''}" data-action="seq-grammar" data-key="${g.key}" style="border-width:2px;">
+                  ${g.badge}
+                </button>
+              `).join('')}
+            </div>
+            ${activeG ? `
+              <div class="p-2.5 rounded-xl border ${activeG.roleClass} space-y-1.5" style="border-width:2px;">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-black">問題：${activeG.q}</span>
+                  <button type="button" class="st-btn !min-h-[32px] !px-2.5 !py-0 !rounded-full !text-xs st-btn-amber" data-action="seq-grammar-speak">
+                    ${renderSpeakerSvg('w-3.5 h-3.5')}<span>再讀</span>
+                  </button>
+                </div>
+                ${state.seqGrammarShowAns ? `
+                  <div class="text-xs sm:text-sm font-extrabold" style="color:#14532D;">參考句：${activeG.a}</div>
+                ` : `
+                  <button type="button" class="st-btn !min-h-[32px] !px-3 !py-0 !rounded-full !text-xs" data-action="seq-grammar-reveal">👀 睇參考句</button>
+                `}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
           <button type="button" class="st-btn st-btn-amber" data-action="seq-replay-story">
             ${renderSpeakerSvg('w-5 h-5')}
             <span>聽完整${activeCat === 'routine' ? '程序' : '故事'}</span>
           </button>
+          ${renderRecorderWidget(state.recStatus)}
           <button type="button" class="st-btn st-btn-green" data-action="seq-next">
             <span>${nextLabel}</span>
           </button>
@@ -154,6 +201,7 @@ export function renderSequencing(state, renderTextLabel) {
       </div>
 
       ${categoryBar}
+      ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-card p-3 sm:p-4">
         <div class="${gridCls}">
