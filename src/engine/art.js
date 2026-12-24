@@ -30,10 +30,13 @@ const ACTION_SCENE_MAP = {
   cat_kick_ball:          { dir: 'action',     id: 'cat_kick_ball',          fx: 'kick' },
   duck_read_storybook:    { dir: 'action',     id: 'duck_read_storybook',    fx: 'read' },
   rabbit_draw_sketchbook: { dir: 'action',     id: 'rabbit_draw_sketchbook', fx: 'draw' },
+  rabbit_read_storybook:  { dir: 'action',     id: 'rabbit_read_storybook',  fx: 'read' },
+  monkey_draw_sketchbook: { dir: 'action',     id: 'monkey_draw_sketchbook', fx: 'draw' },
   cat_sleep:              { dir: 'action',     id: 'cat_sleep',              fx: 'sleep' },
   penguin_sleep:          { dir: 'action',     id: 'penguin_sleep',          fx: 'sleep' },
   panda_sleep:            { dir: 'sequencing', id: 'bedtime_4',              fx: 'sleep' },
-  dog_bath:               { dir: 'sequencing', id: 'bath_2',                 fx: 'bath' }
+  dog_bath:               { dir: 'sequencing', id: 'bath_2',                 fx: 'bath' },
+  duck_bath:              { dir: 'action',     id: 'duck_bath',              fx: 'bath' }
 };
 
 function renderActionFxOverlay(fxType, activeAnim = false) {
@@ -129,9 +132,9 @@ export function renderPlaceCard(goPlaceId, sizeClass = 'w-24 h-16') {
 
 export function renderShopItemImgs(item, count = 1) {
   const renderOne = (cls) => item.kind === 'animal' ? renderAnimalImg(item.id, cls) : renderObjectImg(item.id, cls);
-  if (count === 1) return `<div class="flex items-center justify-center">${renderOne('w-32 h-32 sm:w-36 sm:h-36')}</div>`;
-  if (count === 2) return `<div class="flex items-center justify-center gap-3">${renderOne('w-24 h-24 sm:w-28 sm:h-28')}${renderOne('w-24 h-24 sm:w-28 sm:h-28')}</div>`;
-  return `<div class="flex items-center justify-center gap-1.5 sm:gap-2">${renderOne('w-20 h-20 sm:w-24 sm:h-24')}${renderOne('w-20 h-20 sm:w-24 sm:h-24')}${renderOne('w-20 h-20 sm:w-24 sm:h-24')}</div>`;
+  if (count === 1) return `<div class="flex items-center justify-center">${renderOne('w-36 h-36 sm:w-44 sm:h-44')}</div>`;
+  if (count === 2) return `<div class="flex items-center justify-center gap-3">${renderOne('w-28 h-28 sm:w-32 sm:h-32')}${renderOne('w-28 h-28 sm:w-32 sm:h-32')}</div>`;
+  return `<div class="flex items-center justify-center gap-2">${renderOne('w-24 h-24 sm:w-28 sm:h-28')}${renderOne('w-24 h-24 sm:w-28 sm:h-28')}${renderOne('w-24 h-24 sm:w-28 sm:h-28')}</div>`;
 }
 
 /* Spatial Diagram Thumbnail for Module 3 "Where" Choice Cards */
@@ -204,11 +207,11 @@ export function renderClassifierIconSvg(cls, sizeClass = 'w-12 h-12') {
 
 /* Dual-Path Storybook Action Stage Composer (4:3 responsive container)
    Path A: Dedicated full-bleed cartoon action illustration + lively verb FX
-   Path B: Verb-animated layered spatial compositor (for spvo / free combos) */
+   Path B: Verb-animated layered spatial compositor (for free combos) */
 export function renderScene({ animalId, verbId, objectId, placeId, actionImg = null, activityId = null, activeAnim = false }) {
-  // Path A1: Explicit go_place_act dedicated scene
+  // Path A1: Explicit go_place_act / spvo dedicated scene
   if (actionImg) {
-    const fxKey = activityId || 'read';
+    const fxKey = activityId || verbId || 'read';
     return `
       <div class="st-scene-composer st-action-stage st-action-${fxKey}">
         <img src="${ASSET_URLS.action(actionImg)}" alt="動作示範圖" class="st-action-img" draggable="false" />

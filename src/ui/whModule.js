@@ -50,7 +50,7 @@ export function renderWh(state, renderTextLabel) {
         </button>
       </div>
 
-      <div class="st-stage max-w-xl mx-auto mb-3">
+      <div class="st-stage max-w-[540px] mx-auto mb-3">
         ${renderScene({
           animalId: item.animal,
           verbId: item.verb || null,
@@ -60,33 +60,35 @@ export function renderWh(state, renderTextLabel) {
         })}
       </div>
 
-      <div class="st-card p-3 mb-3 text-center">
+      <div class="st-card p-3 mb-3 text-center max-w-[860px] mx-auto">
         <div class="text-xl sm:text-2xl font-black" style="color:#2B231D;">${item.prompt}</div>
       </div>
 
       ${!state.whCompleted ? `
-        ${showHint ? `<div class="text-center text-xs font-extrabold mb-2" style="color:#B45309;">✨ 睇吓發光嗰張卡</div>` : ''}
-        <div class="${gridCls}">
-          ${state.whChoices.map((cid) => {
-            const isHint = showHint && cid === targetId;
-            const isWig = state.whWiggleId === cid;
-            let inner = '';
-            if (item.type === 'who') {
-              inner = `${renderAnimalImg(cid, 'w-20 h-20 sm:w-24 sm:h-24')}${renderTextLabel(ANIMALS[cid].name, ANIMALS[cid].jyutping)}`;
-            } else if (item.type === 'what_doing') {
-              inner = `${renderVerbImg(cid, 'w-20 h-20')}${renderTextLabel(VERBS[cid].fullProg, VERBS[cid].fullProgJyut)}`;
-            } else {
-              inner = `${renderSpatialBadge(cid, 'w-24 h-16')}${renderTextLabel(PLACES[cid].name, PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
-            }
-            return `
-              <button type="button" class="st-choice-card ${roleClass} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="wh-choice" data-id="${cid}">
-                ${inner}
-              </button>
-            `;
-          }).join('')}
+        <div class="max-w-[860px] mx-auto">
+          ${showHint ? `<div class="text-center text-xs font-extrabold mb-2" style="color:#B45309;">✨ 睇吓發光嗰張卡</div>` : ''}
+          <div class="${gridCls}">
+            ${state.whChoices.map((cid) => {
+              const isHint = showHint && cid === targetId;
+              const isWig = state.whWiggleId === cid;
+              let inner = '';
+              if (item.type === 'who') {
+                inner = `${renderAnimalImg(cid, 'w-full max-w-[92px] aspect-square sm:w-32 sm:h-32 sm:max-w-none')}${renderTextLabel(ANIMALS[cid].name, ANIMALS[cid].jyutping)}`;
+              } else if (item.type === 'what_doing') {
+                inner = `${renderVerbImg(cid, 'w-full max-w-[92px] aspect-square sm:w-32 sm:h-32 sm:max-w-none')}${renderTextLabel(VERBS[cid].fullProg, VERBS[cid].fullProgJyut)}`;
+              } else {
+                inner = `${renderSpatialBadge(cid, 'w-full max-w-[100px] aspect-[4/3] sm:w-44 sm:h-32 sm:max-w-none')}${renderTextLabel(PLACES[cid].name, PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
+              }
+              return `
+                <button type="button" class="st-choice-card ${roleClass} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="wh-choice" data-id="${cid}">
+                  ${inner}
+                </button>
+              `;
+            }).join('')}
+          </div>
         </div>
       ` : `
-        <div class="st-card p-4 text-center" style="background:#F0FDF4;border-color:#22C55E;">
+        <div class="st-card p-4 text-center max-w-[860px] mx-auto" style="background:#F0FDF4;border-color:#22C55E;">
           ${state.settings.level === 3 ? `<div class="text-xs font-extrabold mb-2" style="color:#166534;">試下用完整句子答多次！</div>` : ''}
           <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
             ${modelParts.map((mp) => `

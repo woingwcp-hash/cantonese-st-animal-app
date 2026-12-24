@@ -181,20 +181,20 @@ export function renderSvo(state, renderTextLabel) {
     if (val) {
       let inner = '';
       if (slot.key === 'who') {
-        inner = `${renderAnimalImg(val, 'w-12 h-12')}${renderTextLabel(ANIMALS[val].name, ANIMALS[val].jyutping, 'text-sm font-black')}`;
+        inner = `${renderAnimalImg(val, 'w-16 h-16 sm:w-20 sm:h-20')}${renderTextLabel(ANIMALS[val].name, ANIMALS[val].jyutping, 'text-sm sm:text-base font-black')}`;
       } else if (slot.key === 'where') {
-        inner = `${renderSpatialBadge(val, 'w-14 h-10')}${renderTextLabel(PLACES[val].slotText, PLACES[val].jyutping, 'text-xs font-black')}`;
+        inner = `${renderSpatialBadge(val, 'w-full max-w-[92px] aspect-[4/3] sm:w-32 sm:h-24 sm:max-w-none')}${renderTextLabel(PLACES[val].slotText, PLACES[val].jyutping, 'text-sm sm:text-base font-black')}`;
       } else if (slot.key === 'goPlace') {
-        inner = `${renderPlaceCard(val, 'w-14 h-10')}${renderTextLabel(GO_PLACES[val].slotText, GO_PLACES[val].jyutping, 'text-xs font-black')}`;
+        inner = `${renderPlaceCard(val, 'w-full max-w-[92px] aspect-[4/3] sm:w-32 sm:h-24 sm:max-w-none')}${renderTextLabel(GO_PLACES[val].slotText, GO_PLACES[val].jyutping, 'text-sm sm:text-base font-black')}`;
       } else if (slot.key === 'activity') {
         const act = GO_ACTIVITIES[val];
-        inner = `${renderVerbImg(act.icon, 'w-11 h-11')}${renderTextLabel(act.label, act.jyutping, 'text-sm font-black')}`;
+        inner = `${renderVerbImg(act.icon, 'w-16 h-16 sm:w-20 sm:h-20')}${renderTextLabel(act.label, act.jyutping, 'text-sm sm:text-base font-black')}`;
       } else if (slot.key === 'verb') {
         const vTxt = structure === 'sv' ? VERBS[val].sv : VERBS[val].svo;
         const vJyt = structure === 'sv' ? VERBS[val].svJyut : VERBS[val].svoJyut;
-        inner = `${renderVerbImg(val, 'w-11 h-11')}${renderTextLabel(vTxt, vJyt, 'text-sm font-black')}`;
+        inner = `${renderVerbImg(val, 'w-16 h-16 sm:w-20 sm:h-20')}${renderTextLabel(vTxt, vJyt, 'text-sm sm:text-base font-black')}`;
       } else if (slot.key === 'object') {
-        inner = `${renderObjectImg(val, 'w-11 h-11')}${renderTextLabel(OBJECTS[val].name, OBJECTS[val].jyutping, 'text-sm font-black')}`;
+        inner = `${renderObjectImg(val, 'w-16 h-16 sm:w-20 sm:h-20')}${renderTextLabel(OBJECTS[val].name, OBJECTS[val].jyutping, 'text-sm sm:text-base font-black')}`;
       }
       return `
         <button type="button" class="cs-slot ${slot.roleClass} filled cursor-pointer relative ${isSpeaking ? 'speaking-slot' : ''}" data-action="svo-speak-slot" data-idx="${idx}" aria-label="讀出詞語">
@@ -205,8 +205,8 @@ export function renderSvo(state, renderTextLabel) {
     }
     return `
       <div class="cs-slot ${slot.roleClass} ${isCurrent ? 'active-slot' : ''} ${isSpeaking ? 'speaking-slot' : ''}">
-        <span class="text-xs font-extrabold opacity-80">${slot.label}</span>
-        <span class="text-2xl font-black opacity-40">?</span>
+        <span class="text-xs sm:text-sm font-extrabold opacity-80">${slot.label}</span>
+        <span class="text-3xl font-black opacity-40">?</span>
       </div>
     `;
   }).join('');
@@ -227,45 +227,47 @@ export function renderSvo(state, renderTextLabel) {
     const gridCls = ids.length === 2 ? 'st-choice-grid-2' : 'st-choice-grid-3';
 
     choiceHtml = `
-      <div class="mb-2 flex items-center justify-between gap-2">
-        <span class="px-3 py-1 rounded-full text-sm font-black ${currentSlot.roleClass}" style="border:2.5px solid;">
-          請揀：${currentSlot.label}
-        </span>
-        ${showHint ? `<span class="text-xs font-extrabold" style="color:#B45309;">✨ 睇吓發光嗰張卡</span>` : ''}
-      </div>
-      <div class="${gridCls}">
-        ${ids.map((cid) => {
-          const isHint = showHint && cid === expected;
-          const isWig = state.svoWiggleId === `${currentSlot.key}:${cid}`;
-          let cardContent = '';
-          if (currentSlot.key === 'who') {
-            cardContent = `${renderAnimalImg(cid, 'w-20 h-20 sm:w-24 sm:h-24')}${renderTextLabel(ANIMALS[cid].name, ANIMALS[cid].jyutping)}`;
-          } else if (currentSlot.key === 'where') {
-            cardContent = `${renderSpatialBadge(cid, 'w-24 h-16')}${renderTextLabel(PLACES[cid].slotText, PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
-          } else if (currentSlot.key === 'goPlace') {
-            cardContent = `${renderPlaceCard(cid, 'w-24 h-16 sm:w-28 sm:h-20')}${renderTextLabel(GO_PLACES[cid].slotText, GO_PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
-          } else if (currentSlot.key === 'activity') {
-            const act = GO_ACTIVITIES[cid];
-            cardContent = `${renderVerbImg(act.icon, 'w-20 h-20')}${renderTextLabel(act.label, act.jyutping)}`;
-          } else if (currentSlot.key === 'verb') {
-            const vTxt = structure === 'sv' ? VERBS[cid].sv : VERBS[cid].svo;
-            const vJyt = structure === 'sv' ? VERBS[cid].svJyut : VERBS[cid].svoJyut;
-            cardContent = `${renderVerbImg(cid, 'w-20 h-20')}${renderTextLabel(vTxt, vJyt)}`;
-          } else if (currentSlot.key === 'object') {
-            cardContent = `${renderObjectImg(cid, 'w-20 h-20')}${renderTextLabel(OBJECTS[cid].name, OBJECTS[cid].jyutping)}`;
-          }
-          return `
-            <button type="button" class="st-choice-card ${currentSlot.roleClass} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="svo-choice" data-slot="${currentSlot.key}" data-id="${cid}">
-              ${cardContent}
-            </button>
-          `;
-        }).join('')}
+      <div class="max-w-[860px] mx-auto">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span class="px-3 py-1 rounded-full text-sm font-black ${currentSlot.roleClass}" style="border:2.5px solid;">
+            請揀：${currentSlot.label}
+          </span>
+          ${showHint ? `<span class="text-xs font-extrabold" style="color:#B45309;">✨ 睇吓發光嗰張卡</span>` : ''}
+        </div>
+        <div class="${gridCls}">
+          ${ids.map((cid) => {
+            const isHint = showHint && cid === expected;
+            const isWig = state.svoWiggleId === `${currentSlot.key}:${cid}`;
+            let cardContent = '';
+            if (currentSlot.key === 'who') {
+              cardContent = `${renderAnimalImg(cid, 'w-full max-w-[92px] aspect-square sm:w-32 sm:h-32 sm:max-w-none md:w-36 md:h-36')}${renderTextLabel(ANIMALS[cid].name, ANIMALS[cid].jyutping)}`;
+            } else if (currentSlot.key === 'where') {
+              cardContent = `${renderSpatialBadge(cid, 'w-full max-w-[100px] aspect-[4/3] sm:w-44 sm:h-32 sm:max-w-none md:w-48 md:h-36')}${renderTextLabel(PLACES[cid].slotText, PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
+            } else if (currentSlot.key === 'goPlace') {
+              cardContent = `${renderPlaceCard(cid, 'w-full max-w-[100px] aspect-[4/3] sm:w-44 sm:h-32 sm:max-w-none md:w-48 md:h-36')}${renderTextLabel(GO_PLACES[cid].slotText, GO_PLACES[cid].jyutping, 'text-sm sm:text-base font-black')}`;
+            } else if (currentSlot.key === 'activity') {
+              const act = GO_ACTIVITIES[cid];
+              cardContent = `${renderVerbImg(act.icon, 'w-full max-w-[92px] aspect-square sm:w-32 sm:h-32 sm:max-w-none md:w-36 md:h-36')}${renderTextLabel(act.label, act.jyutping)}`;
+            } else if (currentSlot.key === 'verb') {
+              const vTxt = structure === 'sv' ? VERBS[cid].sv : VERBS[cid].svo;
+              const vJyt = structure === 'sv' ? VERBS[cid].svJyut : VERBS[cid].svoJyut;
+              cardContent = `${renderVerbImg(cid, 'w-full max-w-[92px] aspect-square sm:w-32 sm:h-32 sm:max-w-none md:w-36 md:h-36')}${renderTextLabel(vTxt, vJyt)}`;
+            } else if (currentSlot.key === 'object') {
+              cardContent = `${renderObjectImg(cid, 'w-full max-w-[92px] aspect-square sm:w-32 sm:h-32 sm:max-w-none md:w-36 md:h-36')}${renderTextLabel(OBJECTS[cid].name, OBJECTS[cid].jyutping)}`;
+            }
+            return `
+              <button type="button" class="st-choice-card ${currentSlot.roleClass} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="svo-choice" data-slot="${currentSlot.key}" data-id="${cid}">
+                ${cardContent}
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   } else if (state.svoCompleted) {
     const sentence = `${getSvoSentenceParts(item, structure).join(' ')}！`;
     choiceHtml = `
-      <div class="st-card p-4 text-center" style="background:#F0FDF4;border-color:#22C55E;">
+      <div class="st-card p-4 text-center max-w-[860px] mx-auto" style="background:#F0FDF4;border-color:#22C55E;">
         <div class="text-xl sm:text-2xl font-black mb-3" style="color:#14532D;">${sentence}</div>
         <div class="flex flex-wrap items-center justify-center gap-3">
           <button type="button" class="st-btn st-btn-amber" data-action="svo-replay">
@@ -283,7 +285,7 @@ export function renderSvo(state, renderTextLabel) {
   return `
     <div class="st-container">
       ${headerAndPatterns}
-      <div class="st-stage max-w-xl mx-auto mb-3">
+      <div class="st-stage max-w-[540px] mx-auto mb-3">
         ${renderScene({
           animalId: item.animal,
           verbId: item.verb || null,
@@ -295,7 +297,7 @@ export function renderSvo(state, renderTextLabel) {
         })}
       </div>
 
-      <div class="cs-slot-grid-${slotsDef.length} mb-4">
+      <div class="cs-slot-grid-${slotsDef.length} max-w-[860px] mx-auto mb-4">
         ${slotBoxes}
       </div>
 

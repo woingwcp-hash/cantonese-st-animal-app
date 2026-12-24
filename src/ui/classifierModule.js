@@ -23,10 +23,10 @@ export function renderClassifier(state) {
         </button>
       </div>
 
-      <div class="st-card p-4 sm:p-5 mb-4" style="background:linear-gradient(180deg,#FFFDF7 0%,#FFF5E1 100%);">
+      <div class="st-card p-4 sm:p-5 mb-4 max-w-[860px] mx-auto" style="background:linear-gradient(180deg,#FFFDF7 0%,#FFF5E1 100%);">
         <div class="flex items-center justify-center gap-3 mb-2">
           <div class="shrink-0 hidden sm:block">
-            ${renderAnimalImg(customerId, 'w-24 h-24', state.clfCompleted ? 'svg-bob' : '')}
+            ${renderAnimalImg(customerId, 'w-28 h-28', state.clfCompleted ? 'svg-bob' : '')}
           </div>
           <div class="flex-1 text-center">
             ${renderShopItemImgs(item, qty)}
@@ -47,27 +47,29 @@ export function renderClassifier(state) {
       </div>
 
       ${!state.clfCompleted ? `
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-sm font-black" style="color:#6E5C4E;">揀啱嘅量詞幫動物買嘢啦！</span>
-          ${showHint ? `<span class="text-xs font-extrabold" style="color:#B45309;">✨ 睇吓發光嗰張卡</span>` : ''}
-        </div>
-        <div class="${gridCls}">
-          ${state.clfChoices.map((cls) => {
-            const info = CLASSIFIER_MAP[cls];
-            const isHint = showHint && cls === item.classifier;
-            const isWig = state.clfWiggleId === cls;
-            return `
-              <button type="button" class="st-choice-card ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="clf-choice" data-cls="${cls}">
-                ${renderClassifierIconSvg(cls, 'w-14 h-14 sm:w-16 sm:h-16')}
-                <div class="text-3xl font-black leading-none" style="color:#2B231D;">${cls}</div>
-                ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${info.jyutping}</div>` : ''}
-                ${state.settings.textMode !== 'none' ? `<div class="text-xs font-bold" style="color:#6E5C4E;">${info.hint}</div>` : ''}
-              </button>
-            `;
-          }).join('')}
+        <div class="max-w-[860px] mx-auto">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-black" style="color:#6E5C4E;">揀啱嘅量詞幫動物買嘢啦！</span>
+            ${showHint ? `<span class="text-xs font-extrabold" style="color:#B45309;">✨ 睇吓發光嗰張卡</span>` : ''}
+          </div>
+          <div class="${gridCls}">
+            ${state.clfChoices.map((cls) => {
+              const info = CLASSIFIER_MAP[cls];
+              const isHint = showHint && cls === item.classifier;
+              const isWig = state.clfWiggleId === cls;
+              return `
+                <button type="button" class="st-choice-card ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="clf-choice" data-cls="${cls}">
+                  ${renderClassifierIconSvg(cls, 'w-16 h-16 sm:w-20 sm:h-20')}
+                  <div class="text-3xl font-black leading-none" style="color:#2B231D;">${cls}</div>
+                  ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${info.jyutping}</div>` : ''}
+                  ${state.settings.textMode !== 'none' ? `<div class="text-xs sm:text-sm font-bold" style="color:#6E5C4E;">${info.hint}</div>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
         </div>
       ` : `
-        <div class="st-card p-4 text-center" style="background:#F0FDF4;border-color:#22C55E;">
+        <div class="st-card p-4 text-center max-w-[860px] mx-auto" style="background:#F0FDF4;border-color:#22C55E;">
           <div class="text-xl sm:text-2xl font-black mb-3" style="color:#14532D;">係喇！${qtyObj.word}${item.classifier}${item.name}！</div>
           <div class="flex flex-wrap items-center justify-center gap-3">
             <button type="button" class="st-btn st-btn-amber" data-action="clf-replay-ans">

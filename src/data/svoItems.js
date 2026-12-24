@@ -49,14 +49,14 @@ export const SVO_GO_ITEMS = [
 ];
 
 export const SVO_LV3_ITEMS = [
-  { id: 'svpo1',  animal: 'elephant', place: 'park',       verb: 'kick',  object: 'ball' },
-  { id: 'svpo2',  animal: 'cat',      place: 'house_in',   verb: 'eat',   object: 'fish' },
-  { id: 'svpo3',  animal: 'dog',      place: 'grass_on',   verb: 'drink', object: 'water' },
-  { id: 'svpo4',  animal: 'rabbit',   place: 'tree_under', verb: 'eat',   object: 'carrot' },
-  { id: 'svpo5',  animal: 'monkey',   place: 'park',       verb: 'eat',   object: 'banana' },
-  { id: 'svpo6',  animal: 'duck',     place: 'house_in',   verb: 'read',  object: 'storybook' },
-  { id: 'svpo7',  animal: 'panda',    place: 'grass_on',   verb: 'eat',   object: 'bamboo' },
-  { id: 'svpo8',  animal: 'penguin',  place: 'tree_under', verb: 'drink', object: 'milk' },
-  { id: 'svpo9',  animal: 'rabbit',   place: 'house_in',   verb: 'draw',  object: 'sketchbook' },
-  { id: 'svpo10', animal: 'cat',      place: 'grass_on',   verb: 'kick',  object: 'ball' }
+  { id: 'svpo1',  animal: 'elephant', place: 'park',       verb: 'kick',  object: 'ball',       actionImg: 'spvo_elephant_park_kick' },
+  { id: 'svpo2',  animal: 'cat',      place: 'house_in',   verb: 'eat',   object: 'fish',       actionImg: 'spvo_cat_house_eat' },
+  { id: 'svpo3',  animal: 'dog',      place: 'grass_on',   verb: 'drink', object: 'water',      actionImg: 'dog_drink_water' },
+  { id: 'svpo4',  animal: 'rabbit',   place: 'tree_under', verb: 'eat',   object: 'carrot',     actionImg: 'spvo_rabbit_tree_eat' },
+  { id: 'svpo5',  animal: 'monkey',   place: 'park',       verb: 'eat',   object: 'banana',     actionImg: 'spvo_monkey_park_eat' },
+  { id: 'svpo6',  animal: 'duck',     place: 'house_in',   verb: 'read',  object: 'storybook',  actionImg: 'spvo_duck_house_read' },
+  { id: 'svpo7',  animal: 'panda',    place: 'grass_on',   verb: 'eat',   object: 'bamboo',     actionImg: 'panda_eat_bamboo' },
+  { id: 'svpo8',  animal: 'penguin',  place: 'tree_under', verb: 'drink', object: 'milk',       actionImg: 'spvo_penguin_tree_drink' },
+  { id: 'svpo9',  animal: 'rabbit',   place: 'house_in',   verb: 'draw',  object: 'sketchbook', actionImg: 'spvo_rabbit_house_draw' },
+  { id: 'svpo10', animal: 'cat',      place: 'grass_on',   verb: 'kick',  object: 'ball',       actionImg: 'cat_kick_ball' }
 ];

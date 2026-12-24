@@ -11,6 +11,7 @@ optimized WebP assets for 《粵語動物說話樂園》:
 """
 import glob
 import os
+import re
 from collections import deque
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -37,12 +38,21 @@ ACTIONS = [
     "cat_kick_ball", "rabbit_draw_sketchbook", "monkey_eat_apple",
     "cat_sleep", "penguin_sleep",
     "go_park_slide", "go_pool_swim", "go_beach_sand",
-    "go_library_read", "go_supermarket_buy", "go_restaurant_eat"
+    "go_library_read", "go_supermarket_buy", "go_restaurant_eat",
+    "spvo_elephant_park_kick", "spvo_cat_house_eat", "spvo_rabbit_tree_eat",
+    "spvo_monkey_park_eat", "spvo_duck_house_read", "spvo_penguin_tree_drink",
+    "spvo_rabbit_house_draw", "duck_bath", "rabbit_read_storybook",
+    "monkey_draw_sketchbook"
 ]
 
 
 def find_source(prefix: str) -> str:
-    matches = sorted(glob.glob(os.path.join(ART_DIR, f"{prefix}_*.jpg")) + glob.glob(os.path.join(ART_DIR, f"{prefix}_*.png")))
+    pattern = re.compile(rf"^{re.escape(prefix)}_\d+\.(jpg|png)$")
+    matches = sorted(
+        os.path.join(ART_DIR, f)
+        for f in os.listdir(ART_DIR)
+        if pattern.match(f)
+    )
     if not matches:
         raise FileNotFoundError(f"Missing generated source for {prefix}")
     return matches[-1]

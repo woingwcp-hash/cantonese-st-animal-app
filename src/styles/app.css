@@ -133,15 +133,18 @@ html, body {
   border-width: 3px;
   border-style: dashed;
   border-radius: 20px;
-  min-height: 78px;
-  padding: 8px 8px;
+  min-height: 104px;
+  padding: 8px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   text-align: center;
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-style 0.15s ease;
+}
+@media (min-width: 640px) {
+  .cs-slot { min-height: 122px; padding: 10px 8px; }
 }
 .cs-slot.filled { border-style: solid; box-shadow: 0 4px 0 rgba(43, 35, 29, 0.08); }
 .cs-slot.active-slot { border-style: dashed; transform: translateY(-2px) scale(1.03); box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.24); }
@@ -226,7 +229,10 @@ html, body {
 }
 
 .st-choice-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.st-choice-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.st-choice-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) {
+  .st-choice-grid-3 { gap: 10px; }
+}
 .st-choice-grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 640px) {
   .st-choice-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -242,9 +248,10 @@ html, body {
 .st-choice-card {
   background: #FFFFFF;
   border: 3px solid #E7D8C3;
-  border-radius: 22px;
-  padding: 12px 8px;
-  min-height: 118px;
+  border-radius: 24px;
+  padding: 10px 6px;
+  min-width: 0;
+  min-height: 140px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -257,6 +264,9 @@ html, body {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+@media (min-width: 640px) {
+  .st-choice-card { min-height: 184px; padding: 14px 12px; gap: 10px; }
 }
 .st-choice-card:hover { transform: translateY(-2px); }
 .st-choice-card:active { transform: translateY(3px) scale(0.96); }
@@ -356,10 +366,10 @@ html, body {
 }
 .st-spatial-dot {
   position: absolute;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
-  margin-top: -8px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
   border-radius: 999px;
   background: #F97316;
   border: 3px solid #FFFFFF;
@@ -410,7 +420,7 @@ html, body {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 900;
-  margin: 0 auto 6px;
+  margin: 0 auto 4px;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
 }
 .st-seq-img-wrap {
@@ -725,8 +735,8 @@ html, body {
 
 /* Shared Pills & Console */
 .st-jyutping { font-size: 12px; font-weight: 700; color: #7C5F44; letter-spacing: 0.02em; line-height: 1.2; }
-.st-label-lg { font-size: 17px; font-weight: 900; line-height: 1.25; }
-@media (min-width: 640px) { .st-label-lg { font-size: 19px; } }
+.st-label-lg { font-size: 18px; font-weight: 900; line-height: 1.25; }
+@media (min-width: 640px) { .st-label-lg { font-size: 21px; } }
 
 .st-pill-tab {
   min-height: 44px;
