@@ -7,13 +7,23 @@
 
 import { ANIMALS, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
 
+export const ASSET_VERSION = '2.4';
+
+export function assetUrl(relPath) {
+  if (!relPath || relPath.startsWith('data:')) return relPath;
+  if (typeof window !== 'undefined' && window.__ST_INLINE_ASSETS && window.__ST_INLINE_ASSETS[relPath]) {
+    return window.__ST_INLINE_ASSETS[relPath];
+  }
+  return `${relPath}?v=${ASSET_VERSION}`;
+}
+
 export const ASSET_URLS = {
-  animal: (id) => `./assets/images/animals/${id}.webp`,
-  object: (id) => `./assets/images/objects/${id}.webp`,
-  verb: (id) => `./assets/images/verbs/${id}.webp`,
-  scene: (id) => `./assets/images/scenes/${id}.webp`,
-  action: (id) => `./assets/images/actions/${id}.webp`,
-  sequencing: (id) => `./assets/images/sequencing/${id}.webp`
+  animal: (id) => assetUrl(`./assets/images/animals/${id}.webp`),
+  object: (id) => assetUrl(`./assets/images/objects/${id}.webp`),
+  verb: (id) => assetUrl(`./assets/images/verbs/${id}.webp`),
+  scene: (id) => assetUrl(`./assets/images/scenes/${id}.webp`),
+  action: (id) => assetUrl(`./assets/images/actions/${id}.webp`),
+  sequencing: (id) => assetUrl(`./assets/images/sequencing/${id}.webp`)
 };
 
 /* Maps animal_verb(_object) to dedicated full-bleed cartoon action illustrations */

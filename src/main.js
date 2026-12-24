@@ -1393,7 +1393,7 @@ subscribeAuthAndCloudData({
 /* Register PWA service worker cleanly over HTTPS production origins */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
   });
 }
 

@@ -8,7 +8,7 @@
    ========================================================================= */
 
 import { SEQ_CATEGORIES, SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from '../data/sequencingItems.js';
-import { renderSpeakerSvg } from '../engine/art.js';
+import { renderSpeakerSvg, assetUrl } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
 
 export function buildSeqNarrative(story, stepList, connectives) {
@@ -70,7 +70,7 @@ export function renderSequencing(state, renderTextLabel) {
             <span>${conn.num}</span><span>${conn.label}</span>
           </div>
           <div class="st-seq-img-wrap">
-            <img src="${placed.img}" alt="${placed.caption}" class="w-full h-full object-cover block" draggable="false" />
+            <img src="${assetUrl(placed.img)}" alt="${placed.caption}" class="w-full h-full object-cover block" draggable="false" />
           </div>
           ${renderTextLabel(placed.caption, placed.jyutping, 'text-xs sm:text-sm font-black mt-1')}
         </button>
@@ -109,7 +109,7 @@ export function renderSequencing(state, renderTextLabel) {
                 ${renderSpeakerSvg('w-4 h-4')}
               </button>
               <div class="st-seq-img-wrap pointer-events-none">
-                <img src="${step.img}" alt="${step.caption}" class="w-full h-full object-cover block" draggable="false" />
+                <img src="${assetUrl(step.img)}" alt="${step.caption}" class="w-full h-full object-cover block" draggable="false" />
               </div>
               <div class="pointer-events-none">
                 ${renderTextLabel(step.caption, step.jyutping, 'text-xs sm:text-sm font-black mt-1.5')}

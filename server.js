@@ -25,12 +25,14 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-function cacheHeaderFor(relPath) {
+function cacheHeaderFor(relPath, hasVersionQuery = false) {
   if (relPath === '/index.html' || relPath === '/sw.js' || relPath === '/manifest.webmanifest') {
     return 'public, max-age=0, must-revalidate';
   }
   if (relPath.startsWith('/assets/images/') || relPath.startsWith('/assets/icons/')) {
-    return 'public, max-age=31536000, immutable';
+    return hasVersionQuery
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=0, must-revalidate';
   }
   if (relPath.startsWith('/assets/')) {
     return 'public, max-age=31536000, immutable';
@@ -38,12 +40,12 @@ function cacheHeaderFor(relPath) {
   return 'public, max-age=3600';
 }
 
-function sendFile(res, filePath, relPath) {
+function sendFile(res, filePath, relPath, hasVersionQuery = false) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   res.writeHead(200, {
     'Content-Type': contentType,
-    'Cache-Control': cacheHeaderFor(relPath),
+    'Cache-Control': cacheHeaderFor(relPath, hasVersionQuery),
     'X-Content-Type-Options': 'nosniff'
   });
   fs.createReadStream(filePath).pipe(res);
@@ -56,14 +58,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  let parsedUrl;
   let pathname = '/';
   try {
-    pathname = decodeURIComponent(new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname);
+    parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    pathname = decodeURIComponent(parsedUrl.pathname);
   } catch {
     res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Bad Request');
     return;
   }
+  const hasVersionQuery = parsedUrl.searchParams.has('v');
 
   if (pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -88,7 +93,7 @@ const server = http.createServer((req, res) => {
 
   fs.stat(candidate, (err, stat) => {
     if (!err && stat.isFile()) {
-      sendFile(res, candidate, relPath);
+      sendFile(res, candidate, relPath, hasVersionQuery);
       return;
     }
     // SPA fallback for extension-less routes only
@@ -96,7 +101,7 @@ const server = http.createServer((req, res) => {
       const indexFile = path.join(DIST_DIR, 'index.html');
       fs.stat(indexFile, (idxErr, idxStat) => {
         if (!idxErr && idxStat.isFile()) {
-          sendFile(res, indexFile, '/index.html');
+          sendFile(res, indexFile, '/index.html', false);
           return;
         }
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

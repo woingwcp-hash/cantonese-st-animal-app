@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hk-st-animal-v2.3';
+const CACHE_NAME = 'hk-st-animal-v2.4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -31,6 +31,20 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       }).catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Network-first (bypassing HTTP disk cache) for unversioned image URLs
+  if (url.pathname.startsWith('/assets/images/') && !url.searchParams.has('v')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' }).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req))
     );
     return;
   }

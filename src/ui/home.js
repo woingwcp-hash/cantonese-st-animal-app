@@ -1,5 +1,5 @@
 import { ANIMAL_LIST, CLASSIFIERS } from '../data/lexicon.js';
-import { renderAnimalImg, renderObjectImg, renderSpatialBadge } from '../engine/art.js';
+import { ASSET_URLS, renderAnimalImg, renderObjectImg, renderSpatialBadge } from '../engine/art.js';
 
 export function renderHome(state) {
   const greetingBtns = ANIMAL_LIST.map((a) => `
@@ -26,7 +26,7 @@ export function renderHome(state) {
       <section class="st-home-grid-4 mb-6">
         <button type="button" class="st-module-card" data-action="nav" data-screen="svo" style="border-color:#FDBA74;background:linear-gradient(180deg,#FFFFFF 0%,#FFF9F2 100%);">
           <div class="flex items-center justify-center gap-1 h-24">
-            <img src="./assets/images/actions/dog_eat_bread.webp" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
+            <img src="${ASSET_URLS.action('dog_eat_bread')}" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</div>
           <div class="text-sm font-bold" style="color:#6E5C4E;">生動動作動畫・多種句式組合</div>
@@ -65,8 +65,8 @@ export function renderHome(state) {
 
         <button type="button" class="st-module-card" data-action="nav" data-screen="sequencing" style="border-color:#F9A8D4;background:linear-gradient(180deg,#FFFFFF 0%,#FFF5FA 100%);">
           <div class="flex items-center justify-center gap-1.5 h-24">
-            <img src="./assets/images/sequencing/washhands_2.webp" alt="洗手" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
-            <img src="./assets/images/sequencing/carrot_3.webp" alt="掹起紅蘿蔔" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
+            <img src="${ASSET_URLS.sequencing('washhands_2')}" alt="洗手" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
+            <img src="${ASSET_URLS.sequencing('carrot_3')}" alt="掹起紅蘿蔔" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#2B231D;">排程序圖卡</div>
           <div class="text-sm font-bold" style="color:#6E5C4E;">日常程序・故事排序・拖放圖卡</div>

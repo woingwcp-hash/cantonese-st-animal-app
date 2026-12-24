@@ -53,16 +53,16 @@ function walk(dir, relPrefix) {
 walk(path.join(DIST_DIR, 'assets/images'), 'assets/images');
 walk(path.join(DIST_DIR, 'assets/icons'), 'assets/icons');
 
-// Replace static ./assets/images/... and ./assets/icons/... literals first
+// Replace static ./assets/icons/... literals only (images resolve at runtime via assetUrl)
 let replacedCount = 0;
 for (const [relPath, uri] of dataMap.entries()) {
-  if (html.includes(relPath)) {
+  if (relPath.startsWith('./assets/icons/') && html.includes(relPath)) {
     html = html.split(relPath).join(uri);
     replacedCount += 1;
   }
 }
 
-// Inject dynamic lookup helper for Vite template literal calls (`./assets/images/animals/${id}.webp`)
+// Inject dynamic lookup map so assetUrl() resolves all images offline without appending ?v=
 const dynamicObj = {};
 for (const [relPath, uri] of dataMap.entries()) {
   if (relPath.startsWith('./assets/images/')) {
@@ -73,15 +73,6 @@ const patchScript = `<script>
 window.__ST_INLINE_ASSETS = ${JSON.stringify(dynamicObj)};
 </script>`;
 html = html.replace('<script type="module">', `${patchScript}\n<script type="module">`);
-
-// Rewrite ASSET_URLS arrow functions inside inlined JS if present
-html = html
-  .replace(/`\.\/*assets\/images\/animals\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/animals/' + ($1) + '.webp'] || '')`)
-  .replace(/`\.\/*assets\/images\/objects\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/objects/' + ($1) + '.webp'] || '')`)
-  .replace(/`\.\/*assets\/images\/verbs\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/verbs/' + ($1) + '.webp'] || '')`)
-  .replace(/`\.\/*assets\/images\/scenes\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/scenes/' + ($1) + '.webp'] || '')`)
-  .replace(/`\.\/*assets\/images\/actions\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/actions/' + ($1) + '.webp'] || '')`)
-  .replace(/`\.\/*assets\/images\/sequencing\/\$\{([^}]+)\}\.webp`/g, `(window.__ST_INLINE_ASSETS['./assets/images/sequencing/' + ($1) + '.webp'] || '')`);
 
 fs.mkdirSync(path.dirname(OUT_ARTIFACT), { recursive: true });
 fs.mkdirSync(path.dirname(OUT_COPY), { recursive: true });
