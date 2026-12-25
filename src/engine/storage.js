@@ -15,6 +15,7 @@ export function defaultSettings() {
     autoSpeak: false, // manual-first: only speak when user taps speaker button
     expressiveMode: false, // hide choices initially ("先講後睇")
     fadeColors: false, // generalization mode: hide Colourful Semantics colors
+    kidFocusMode: true, // collapse adult toolbars and enlarge picture cards for toddlers
     rate: 0.72, // slow: 0.72, normal: 0.92
     textMode: 'text', // 'none' | 'text' | 'jyutping'
     lowMotion: false,

@@ -60,6 +60,7 @@ function sanitizeConfigPayload(settings, stars) {
     autoSpeak: Boolean(settings.autoSpeak),
     expressiveMode: Boolean(settings.expressiveMode),
     fadeColors: Boolean(settings.fadeColors),
+    kidFocusMode: Boolean(settings.kidFocusMode),
     rate,
     textMode,
     lowMotion: Boolean(settings.lowMotion),

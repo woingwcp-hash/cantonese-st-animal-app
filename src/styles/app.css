@@ -1385,6 +1385,120 @@ html, body {
   text-align: center;
 }
 
+/* =========================================================================
+   v3.1 Kid Focus Mode (Collapsible Adult Drawer & Enlarged Picture Cards)
+   ========================================================================= */
+
+.st-app .st-focus-home-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: var(--st-shadow-sm);
+  transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+  touch-action: manipulation;
+}
+.st-app .st-focus-home-pill.is-on {
+  background: #F0FDFA;
+  border-color: #0D9488;
+  color: #115E59;
+}
+.st-app .st-focus-home-pill:active {
+  transform: translateY(2px) scale(0.97);
+}
+
+.st-app .st-focus-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-app .st-focus-adjust-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 2px solid #D6C7B2;
+  background: rgba(255, 255, 255, 0.92);
+  color: #5E4C3E;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(120, 88, 52, 0.08);
+  transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;
+  touch-action: manipulation;
+}
+@media (min-width: 640px) {
+  .st-app .st-focus-adjust-btn {
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 13px;
+  }
+}
+.st-app .st-focus-adjust-btn.is-open {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+  color: #78350F;
+}
+.st-app .st-focus-adjust-btn:active {
+  transform: scale(0.96);
+}
+
+.st-app .st-focus-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #F59E0B;
+  border: 2px solid #FFFBF2;
+}
+
+.st-app .st-focus-drawer {
+  background: #FFFDF8;
+  border: 2.5px solid #E5D5BF;
+  border-radius: 20px;
+  padding: 12px;
+  margin-bottom: 12px;
+  box-shadow: var(--st-shadow-sm);
+}
+
+.st-app.kid-focus .st-container {
+  padding-top: 10px;
+}
+.st-app.kid-focus .st-stage {
+  width: 100%;
+  max-width: 660px;
+  border-width: 3.5px;
+  box-shadow: 0 8px 0 rgba(120, 88, 52, 0.11), 0 14px 28px rgba(120, 88, 52, 0.1);
+}
+.st-app.kid-focus .st-stage-listen {
+  max-width: 740px;
+}
+@media (min-width: 640px) {
+  .st-app.kid-focus .st-choice-card {
+    min-height: 204px;
+    padding: 16px 14px;
+  }
+}
+
 @media print {
   body { background: #FFFFFF !important; }
   .st-topbar,

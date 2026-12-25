@@ -11,7 +11,14 @@ import {
   renderSpeakerSvg
 } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
-import { renderClinicalToolbar, renderPromptBanner, renderExpressiveCover, renderRecorderWidget } from './clinicalWidgets.js';
+import {
+  renderClinicalToolbar,
+  renderFocusAdjustButton,
+  renderFocusDrawer,
+  renderPromptBanner,
+  renderExpressiveCover,
+  renderRecorderWidget
+} from './clinicalWidgets.js';
 
 const WH_FILTER_TABS = [
   { id: 'all',        label: '全部' },
@@ -85,32 +92,52 @@ export function renderWh(state, renderTextLabel) {
     ? `完整答案：「${fullAnswerText}！」`
     : (item.clueHint || '');
   const activeFilter = state.whQuickFilter || 'all';
+  const kidFocus = !!state.settings.kidFocusMode;
+  const hasActiveBadge = !!(state.settings.expressiveMode || state.promptLevel > 0 || activeFilter !== 'all');
+  const filterTabsHtml = `
+    <div class="flex flex-wrap items-center gap-1.5 mb-2" role="tablist" aria-label="問題類型篩選">
+      ${WH_FILTER_TABS.map((t) => `
+        <button type="button" role="tab" aria-selected="${activeFilter === t.id}" class="st-pill-tab !min-h-[34px] !px-2.5 !py-0.5 !text-xs ${activeFilter === t.id ? 'active' : ''}" data-action="wh-quick-filter" data-type="${t.id}">
+          ${t.label}
+        </button>
+      `).join('')}
+    </div>
+  `;
+  const whToolbarHtml = renderClinicalToolbar({
+    expressiveMode: state.settings.expressiveMode,
+    promptLevel: state.promptLevel,
+    showPrompt: !state.whCompleted
+  });
 
   return `
     <div class="st-container">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <span class="px-3 py-1 rounded-full text-sm font-black ${roleMeta.cls}" style="border:2.5px solid;">
-          ${roleMeta.label}
-        </span>
-        <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="wh-replay-q">
-          ${renderSpeakerSvg('w-4 h-4')}
-          <span>讀問題</span>
-        </button>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-1.5 mb-2.5" role="tablist" aria-label="問題類型篩選">
-        ${WH_FILTER_TABS.map((t) => `
-          <button type="button" role="tab" aria-selected="${activeFilter === t.id}" class="st-pill-tab !min-h-[34px] !px-2.5 !py-0.5 !text-xs ${activeFilter === t.id ? 'active' : ''}" data-action="wh-quick-filter" data-type="${t.id}">
-            ${t.label}
+      ${kidFocus ? `
+        <div class="st-focus-header mb-2.5">
+          <span class="px-2.5 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-black ${roleMeta.cls}" style="border:2.5px solid;">
+            ${roleMeta.label}
+          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${renderFocusAdjustButton(state.focusTrayOpen, hasActiveBadge)}
+            <button type="button" class="st-btn !min-h-[38px] sm:!min-h-[40px] !px-3 sm:!px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="wh-replay-q">
+              ${renderSpeakerSvg('w-4 h-4')}
+              <span>讀問題</span>
+            </button>
+          </div>
+        </div>
+        ${renderFocusDrawer(state, `${filterTabsHtml}${whToolbarHtml}`)}
+      ` : `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-3 py-1 rounded-full text-sm font-black ${roleMeta.cls}" style="border:2.5px solid;">
+            ${roleMeta.label}
+          </span>
+          <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="wh-replay-q">
+            ${renderSpeakerSvg('w-4 h-4')}
+            <span>讀問題</span>
           </button>
-        `).join('')}
-      </div>
-
-      ${renderClinicalToolbar({
-        expressiveMode: state.settings.expressiveMode,
-        promptLevel: state.promptLevel,
-        showPrompt: !state.whCompleted
-      })}
+        </div>
+        ${filterTabsHtml}
+        ${whToolbarHtml}
+      `}
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-stage max-w-[540px] mx-auto mb-3">

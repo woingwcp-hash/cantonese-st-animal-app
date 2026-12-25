@@ -15,6 +15,7 @@
         "autoSpeak": { "type": "boolean", "description": "Auto-speak prompts and feedback (default false: manual-first)." },
         "expressiveMode": { "type": "boolean", "description": "Hide choices initially so child speaks before seeing options." },
         "fadeColors": { "type": "boolean", "description": "Generalization mode hiding Colourful Semantics color cues." },
+        "kidFocusMode": { "type": "boolean", "description": "Kid focus mode collapsing adult toolbars and enlarging picture cards." },
         "rate": { "type": "number", "description": "Cantonese speech rate (0.5-1.5).", "minimum": 0.5, "maximum": 1.5 },
         "textMode": { "type": "string", "description": "Text/Jyutping display mode.", "enum": ["none", "text", "jyutping"] },
         "lowMotion": { "type": "boolean", "description": "Sensory-friendly low-motion mode." },
@@ -26,7 +27,7 @@
       "required": [
         "ownerId", "level", "svoStructure", "activeClassifiers", "activeWhTypes",
         "seqCategory", "sequencingSteps", "autoSpeak", "expressiveMode", "fadeColors",
-        "rate", "textMode", "lowMotion", "scoringBar", "stars",
+        "kidFocusMode", "rate", "textMode", "lowMotion", "scoringBar", "stars",
         "createdAt", "updatedAt"
       ]
     },

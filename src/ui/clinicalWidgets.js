@@ -29,18 +29,51 @@ export function renderRecorderWidget(recStatus = 'idle') {
   `;
 }
 
-export function renderClinicalToolbar({ expressiveMode, promptLevel = 0, showPrompt = true, extraHtml = '' }) {
+export function renderClinicalToolbar({ expressiveMode, promptLevel = 0, showPrompt = true, showExpressive = true, extraHtml = '' }) {
   return `
     <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
-      <button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm ${expressiveMode ? '!bg-[#EDE9FE] !border-[#8B5CF6] !text-[#4C1D95]' : ''}" data-action="toggle-expressive" aria-pressed="${expressiveMode}">
-        <span>${expressiveMode ? '🎤 先講後睇：開' : '🎤 先講後睇'}</span>
-      </button>
+      ${showExpressive ? `
+        <button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm ${expressiveMode ? '!bg-[#EDE9FE] !border-[#8B5CF6] !text-[#4C1D95]' : ''}" data-action="toggle-expressive" aria-pressed="${expressiveMode}">
+          <span>${expressiveMode ? '🎤 先講後睇：開' : '🎤 先講後睇'}</span>
+        </button>
+      ` : ''}
       ${showPrompt ? `
         <button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm ${promptLevel > 0 ? '!bg-[#FEF3C7] !border-[#F59E0B] !text-[#78350F]' : ''}" data-action="clinical-prompt">
           <span>💡 提示${promptLevel > 0 ? ` ${promptLevel}/3` : ''}</span>
         </button>
       ` : ''}
       ${extraHtml}
+    </div>
+  `;
+}
+
+export function renderFocusAdjustButton(focusTrayOpen, hasActiveBadge = false) {
+  return `
+    <button type="button" class="st-focus-adjust-btn ${focusTrayOpen ? 'is-open' : ''}" data-action="toggle-focus-tray" aria-expanded="${!!focusTrayOpen}" aria-label="${focusTrayOpen ? '收起本題調整' : '展開本題調整'}">
+      <span>${focusTrayOpen ? '✕ 收起' : '⚙️ 調整'}</span>
+      ${!focusTrayOpen && hasActiveBadge ? '<span class="st-focus-dot" aria-hidden="true"></span>' : ''}
+    </button>
+  `;
+}
+
+export function renderFocusDrawer(state, innerHtml) {
+  if (!state.settings.kidFocusMode || !state.focusTrayOpen) return '';
+  const mode = state.settings.textMode;
+  const modeLabel = mode === 'none' ? '🖼️ 純圖' : (mode === 'text' ? '字 繁體' : '拼 粵拼');
+  return `
+    <div class="st-focus-drawer" role="region" aria-label="大人本題調整">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b" style="border-color:#EFE4D2;">
+        <span class="text-xs sm:text-sm font-black" style="color:#5E4C3E;">⚙️ 大人本題調整</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" class="st-pill-tab !min-h-[32px] !px-2.5 !py-0.5 !text-xs" data-action="cycle-text-mode" aria-label="切換文字顯示模式" style="background:#FFF7ED;border-color:#FDBA74;color:#9A3412;">
+            ${modeLabel}
+          </button>
+          <button type="button" class="st-pill-tab !min-h-[32px] !px-2.5 !py-0.5 !text-xs" data-action="toggle-kid-focus">
+            🔓 展開全部控制列
+          </button>
+        </div>
+      </div>
+      ${innerHtml}
     </div>
   `;
 }

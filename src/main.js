@@ -82,6 +82,7 @@ const state = {
   promptLevel: 0, // 0..3
   choicesRevealed: false,
   recStatus: 'idle', // 'idle' | 'recording' | 'ready' | 'playing' | 'denied'
+  focusTrayOpen: false, // adult adjustment drawer state while Kid Focus Mode is ON
 
   /* Module 1: SVO */
   svoQueue: [],
@@ -654,6 +655,7 @@ function navigateTo(screen) {
   AUDIO.cancel();
   RECORDER.reset();
   state.recStatus = 'idle';
+  state.focusTrayOpen = false;
   state.screen = screen;
   if (screen === 'svo') setupSvoRound();
   if (screen === 'classifier') setupClfRound();
@@ -1146,6 +1148,7 @@ function render() {
   const root = document.getElementById('app');
   if (!root) return;
   root.classList.toggle('low-motion', !!state.settings.lowMotion);
+  root.classList.toggle('kid-focus', !!state.settings.kidFocusMode);
 
   if (state.screen === 'svo' && state.settings.svoStructure !== 'free' && !state.svoCurrent) setupSvoRound();
   if (state.screen === 'classifier' && !state.clfCurrent) setupClfRound();
@@ -1452,6 +1455,19 @@ appRoot.addEventListener('click', (e) => {
     SFX.tap();
     state.settings.fadeColors = !state.settings.fadeColors;
     persistCloudConfig();
+    return render();
+  }
+  if (act === 'toggle-kid-focus') {
+    SFX.tap();
+    state.settings.kidFocusMode = !state.settings.kidFocusMode;
+    state.focusTrayOpen = false;
+    persistCloudConfig();
+    showToast(state.settings.kidFocusMode ? '🎯 已開啟：小朋友專注模式' : '⚙️ 已切換：完整控制列模式', 1300);
+    return;
+  }
+  if (act === 'toggle-focus-tray') {
+    SFX.tap();
+    state.focusTrayOpen = !state.focusTrayOpen;
     return render();
   }
   if (act === 'clinical-prompt') return handleClinicalPrompt();
@@ -1853,6 +1869,7 @@ subscribeAuthAndCloudData({
       autoSpeak: typeof data.autoSpeak === 'boolean' ? data.autoSpeak : state.settings.autoSpeak,
       expressiveMode: typeof data.expressiveMode === 'boolean' ? data.expressiveMode : state.settings.expressiveMode,
       fadeColors: typeof data.fadeColors === 'boolean' ? data.fadeColors : state.settings.fadeColors,
+      kidFocusMode: typeof data.kidFocusMode === 'boolean' ? data.kidFocusMode : state.settings.kidFocusMode,
       rate: typeof data.rate === 'number' ? data.rate : state.settings.rate,
       textMode: data.textMode || state.settings.textMode,
       lowMotion: typeof data.lowMotion === 'boolean' ? data.lowMotion : state.settings.lowMotion,

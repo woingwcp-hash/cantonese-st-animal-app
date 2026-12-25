@@ -21,6 +21,13 @@ export function renderHome(state) {
         <p class="mt-2 mb-0 text-sm sm:text-base font-bold" style="color:#6E5C4E;">
           揀一個樂園練習講句子，儲滿 5 粒星星開動物獎勵小派對！
         </p>
+        <div class="mt-3 flex justify-center">
+          <button type="button" class="st-focus-home-pill ${state.settings.kidFocusMode ? 'is-on' : ''}" data-action="toggle-kid-focus" aria-pressed="${!!state.settings.kidFocusMode}">
+            ${state.settings.kidFocusMode
+              ? `<span>🎯 小朋友專注模式：開</span><span class="hidden sm:inline opacity-80">（大圖減干擾）</span>`
+              : `<span>🎯 小朋友專注模式：關</span><span class="hidden sm:inline opacity-75">（顯示完整控制列）</span>`}
+          </button>
+        </div>
       </section>
 
       <section class="st-home-grid-5 mb-6">

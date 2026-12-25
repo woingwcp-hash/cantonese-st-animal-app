@@ -10,7 +10,12 @@
 import { SEQ_CATEGORIES, SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from '../data/sequencingItems.js';
 import { assetUrl, renderSpeakerSvg } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
-import { renderRecorderWidget, renderPromptBanner } from './clinicalWidgets.js';
+import {
+  renderRecorderWidget,
+  renderPromptBanner,
+  renderFocusAdjustButton,
+  renderFocusDrawer
+} from './clinicalWidgets.js';
 
 export function buildSeqNarrative(story, stepList, connectives) {
   return stepList.map((st, idx) => `${connectives[idx].label}，${st.narrative}`).join('');
@@ -187,20 +192,39 @@ export function renderSequencing(state, renderTextLabel) {
     `;
   }
 
+  const kidFocus = !!state.settings.kidFocusMode;
+  const hasActiveBadge = state.promptLevel > 0;
+
   return `
     <div class="st-container">
-      <div class="flex items-center justify-between gap-2 mb-2.5">
-        <div class="min-w-0 flex flex-wrap items-center gap-1.5">
-          <span class="text-xl font-black shrink-0" style="color:#2B231D;">排程序圖卡</span>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold whitespace-nowrap" style="background:#FCE7F3;color:#9D174D;border:2px solid #F9A8D4;">${story.title}（${len} 步）</span>
+      ${kidFocus ? `
+        <div class="st-focus-header mb-2.5">
+          <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+            <span class="text-lg sm:text-xl font-black shrink-0" style="color:#2B231D;">排程序圖卡</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#FCE7F3;color:#9D174D;border:2px solid #F9A8D4;">${story.title}（${len} 步）</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${renderFocusAdjustButton(state.focusTrayOpen, hasActiveBadge)}
+            <button type="button" class="st-btn !min-h-[38px] sm:!min-h-[40px] !px-3 sm:!px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber shrink-0" data-action="seq-replay-q">
+              ${renderSpeakerSvg('w-4 h-4')}
+              <span>讀提示</span>
+            </button>
+          </div>
         </div>
-        <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber shrink-0" data-action="seq-replay-q">
-          ${renderSpeakerSvg('w-4 h-4')}
-          <span>讀提示</span>
-        </button>
-      </div>
-
-      ${categoryBar}
+        ${renderFocusDrawer(state, categoryBar)}
+      ` : `
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+            <span class="text-xl font-black shrink-0" style="color:#2B231D;">排程序圖卡</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold whitespace-nowrap" style="background:#FCE7F3;color:#9D174D;border:2px solid #F9A8D4;">${story.title}（${len} 步）</span>
+          </div>
+          <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber shrink-0" data-action="seq-replay-q">
+            ${renderSpeakerSvg('w-4 h-4')}
+            <span>讀提示</span>
+          </button>
+        </div>
+        ${categoryBar}
+      `}
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-card p-3 sm:p-4">

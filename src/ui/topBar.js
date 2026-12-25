@@ -36,10 +36,12 @@ export function renderTopBar(state) {
         </div>
 
         <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button type="button" class="st-btn !min-h-[38px] !px-2 sm:!px-3 !py-0 !rounded-full !text-xs font-black whitespace-nowrap" data-action="cycle-text-mode" title="切換純圖卡 / 繁體字 / 粵拼" aria-label="切換文字顯示模式" style="background:#FFF7ED;border-color:#FDBA74;color:#9A3412;">
-            <span class="sm:hidden">${modeShort}</span>
-            <span class="hidden sm:inline">${modeLong}</span>
-          </button>
+          ${!(state.settings.kidFocusMode && state.screen !== 'home') ? `
+            <button type="button" class="st-btn !min-h-[38px] !px-2 sm:!px-3 !py-0 !rounded-full !text-xs font-black whitespace-nowrap" data-action="cycle-text-mode" title="切換純圖卡 / 繁體字 / 粵拼" aria-label="切換文字顯示模式" style="background:#FFF7ED;border-color:#FDBA74;color:#9A3412;">
+              <span class="sm:hidden">${modeShort}</span>
+              <span class="hidden sm:inline">${modeLong}</span>
+            </button>
+          ` : ''}
           <div class="st-lock-wrap">
             <svg class="st-lock-ring" viewBox="0 0 54 54" aria-hidden="true">
               <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(180,83,9,0.16)" stroke-width="4"/>

@@ -6,7 +6,14 @@ import {
   renderSpeakerSvg
 } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
-import { renderClinicalToolbar, renderPromptBanner, renderExpressiveCover, renderRecorderWidget } from './clinicalWidgets.js';
+import {
+  renderClinicalToolbar,
+  renderFocusAdjustButton,
+  renderFocusDrawer,
+  renderPromptBanner,
+  renderExpressiveCover,
+  renderRecorderWidget
+} from './clinicalWidgets.js';
 
 export function renderClassifier(state) {
   const { item, qty, customerId } = state.clfCurrent;
@@ -18,22 +25,38 @@ export function renderClassifier(state) {
   const clueText = state.promptLevel >= 3
     ? `完整答案：「${qtyObj.word}${item.classifier}${item.name}！」`
     : `佢嘅形狀提示：「${clueInfo?.hint || ''}」嘅量詞！`;
+  const kidFocus = !!state.settings.kidFocusMode;
+  const hasActiveBadge = !!(state.settings.expressiveMode || state.promptLevel > 0);
+  const toolbarHtml = renderClinicalToolbar({
+    expressiveMode: state.settings.expressiveMode,
+    promptLevel: state.promptLevel,
+    showPrompt: !state.clfCompleted
+  });
 
   return `
     <div class="st-container">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <span class="text-xl font-black" style="color:#2B231D;">動物量詞小商店</span>
-        <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="clf-replay-q">
-          ${renderSpeakerSvg('w-4 h-4')}
-          <span>讀題目</span>
-        </button>
-      </div>
-
-      ${renderClinicalToolbar({
-        expressiveMode: state.settings.expressiveMode,
-        promptLevel: state.promptLevel,
-        showPrompt: !state.clfCompleted
-      })}
+      ${kidFocus ? `
+        <div class="st-focus-header mb-2.5">
+          <span class="text-lg sm:text-xl font-black" style="color:#2B231D;">動物量詞小商店</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${renderFocusAdjustButton(state.focusTrayOpen, hasActiveBadge)}
+            <button type="button" class="st-btn !min-h-[38px] sm:!min-h-[40px] !px-3 sm:!px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="clf-replay-q">
+              ${renderSpeakerSvg('w-4 h-4')}
+              <span>讀題目</span>
+            </button>
+          </div>
+        </div>
+        ${renderFocusDrawer(state, toolbarHtml)}
+      ` : `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xl font-black" style="color:#2B231D;">動物量詞小商店</span>
+          <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="clf-replay-q">
+            ${renderSpeakerSvg('w-4 h-4')}
+            <span>讀題目</span>
+          </button>
+        </div>
+        ${toolbarHtml}
+      `}
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-card p-4 sm:p-5 mb-4 max-w-[860px] mx-auto" style="background:linear-gradient(180deg,#FFFDF7 0%,#FFF5E1 100%);">

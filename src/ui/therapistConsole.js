@@ -287,6 +287,9 @@ export function renderConsoleModal(state) {
           </div>
 
           <div class="flex flex-wrap gap-2">
+            <button type="button" class="st-check-chip ${state.settings.kidFocusMode ? 'checked' : ''}" data-action="toggle-kid-focus">
+              ${state.settings.kidFocusMode ? '☑' : '☐'} 🎯 小朋友專注模式（摺疊上方按鈕・放大圖卡）
+            </button>
             <button type="button" class="st-check-chip ${state.settings.expressiveMode ? 'checked' : ''}" data-action="toggle-expressive">
               ${state.settings.expressiveMode ? '☑' : '☐'} 🎤 先講後睇（口語表達模式）
             </button>

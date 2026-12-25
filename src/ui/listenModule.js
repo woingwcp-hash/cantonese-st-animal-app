@@ -10,7 +10,14 @@ import { ANIMALS, OBJECTS } from '../data/lexicon.js';
 import { LISTEN_SCENES } from '../data/listenItems.js';
 import { ASSET_URLS, renderAnimalImg, renderObjectImg, renderSpeakerSvg } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
-import { renderClinicalToolbar, renderPromptBanner, renderExpressiveCover, renderRecorderWidget } from './clinicalWidgets.js';
+import {
+  renderClinicalToolbar,
+  renderFocusAdjustButton,
+  renderFocusDrawer,
+  renderPromptBanner,
+  renderExpressiveCover,
+  renderRecorderWidget
+} from './clinicalWidgets.js';
 
 function renderStickerImg(kind, itemId, sizeClass = 'w-14 h-14') {
   return kind === 'animal' ? renderAnimalImg(itemId, sizeClass) : renderObjectImg(itemId, sizeClass);
@@ -22,24 +29,47 @@ function stickerName(kind, itemId) {
 
 export function renderListen(state, renderTextLabel) {
   const subMode = state.listenSubMode === 'riddle' ? 'riddle' : 'stick';
+  const kidFocus = !!state.settings.kidFocusMode;
 
-  const header = `
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-      <span class="text-xl font-black" style="color:#115E59;">童聽同貼・猜謎屋</span>
-      <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="listen-replay-q">
-        ${renderSpeakerSvg('w-4 h-4')}
-        <span>${subMode === 'stick' ? '讀指令' : '讀線索'}</span>
-      </button>
-    </div>
-    <div class="flex flex-wrap items-center gap-2 mb-2.5" role="tablist" aria-label="遊戲模式">
-      <button type="button" role="tab" aria-selected="${subMode === 'stick'}" class="st-pill-tab !min-h-[40px] !px-4 ${subMode === 'stick' ? 'active' : ''}" data-action="listen-submode" data-mode="stick">
+  const subModeTabsHtml = `
+    <div class="flex flex-wrap items-center gap-2 mb-2" role="tablist" aria-label="遊戲模式">
+      <button type="button" role="tab" aria-selected="${subMode === 'stick'}" class="st-pill-tab !min-h-[38px] !px-3.5 !text-xs sm:!text-sm ${subMode === 'stick' ? 'active' : ''}" data-action="listen-submode" data-mode="stick">
         🧲 童聽同貼（聽指令）
       </button>
-      <button type="button" role="tab" aria-selected="${subMode === 'riddle'}" class="st-pill-tab !min-h-[40px] !px-4 ${subMode === 'riddle' ? 'active' : ''}" data-action="listen-submode" data-mode="riddle">
+      <button type="button" role="tab" aria-selected="${subMode === 'riddle'}" class="st-pill-tab !min-h-[38px] !px-3.5 !text-xs sm:!text-sm ${subMode === 'riddle' ? 'active' : ''}" data-action="listen-submode" data-mode="riddle">
         🔍 特徵猜謎（估物件）
       </button>
     </div>
   `;
+
+  const renderListenHeader = ({ extraBadgeHtml = '', hasActiveBadge = false, toolbarHtml = '' }) => kidFocus
+    ? `
+      <div class="st-focus-header mb-2.5">
+        <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+          <span class="text-lg sm:text-xl font-black shrink-0" style="color:#115E59;">${subMode === 'stick' ? '🧲 童聽同貼' : '🔍 特徵猜謎'}</span>
+          ${extraBadgeHtml}
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${renderFocusAdjustButton(state.focusTrayOpen, hasActiveBadge)}
+          <button type="button" class="st-btn !min-h-[38px] sm:!min-h-[40px] !px-3 sm:!px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="listen-replay-q">
+            ${renderSpeakerSvg('w-4 h-4')}
+            <span>${subMode === 'stick' ? '讀指令' : '讀線索'}</span>
+          </button>
+        </div>
+      </div>
+      ${renderFocusDrawer(state, `${subModeTabsHtml}${toolbarHtml}`)}
+    `
+    : `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <span class="text-xl font-black" style="color:#115E59;">童聽同貼・猜謎屋</span>
+        <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="listen-replay-q">
+          ${renderSpeakerSvg('w-4 h-4')}
+          <span>${subMode === 'stick' ? '讀指令' : '讀線索'}</span>
+        </button>
+      </div>
+      ${subModeTabsHtml}
+      ${toolbarHtml}
+    `;
 
   if (subMode === 'stick') {
     const item = state.listenStickCurrent;
@@ -55,6 +85,15 @@ export function renderListen(state, renderTextLabel) {
     }).filter((t) => t.left > 0);
     const hintTarget = remainingTargets[0] || null;
     const showHint = !state.listenCompleted && (state.listenMistakes >= 2 || state.promptLevel >= 1);
+
+    const progressBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#CCFBF1;color:#115E59;border:2px solid #5EEAD4;">${scene.name} ${placedCount}/${totalNeeded}</span>`;
+    const stickToolbarHtml = renderClinicalToolbar({
+      expressiveMode: false,
+      showExpressive: false,
+      promptLevel: state.promptLevel,
+      showPrompt: !state.listenCompleted,
+      extraHtml: kidFocus ? '' : `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold" style="background:#CCFBF1;color:#115E59;border:2px solid #5EEAD4;">${scene.name}・進度 ${placedCount}/${totalNeeded}</span>`
+    });
 
     const zonesHtml = scene.zones.map((z) => {
       const placedHere = state.listenPlaced.filter((p) => p.zoneId === z.id);
@@ -105,12 +144,10 @@ export function renderListen(state, renderTextLabel) {
 
     return `
       <div class="st-container">
-        ${header}
-        ${renderClinicalToolbar({
-          expressiveMode: false,
-          promptLevel: state.promptLevel,
-          showPrompt: !state.listenCompleted,
-          extraHtml: `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold" style="background:#CCFBF1;color:#115E59;border:2px solid #5EEAD4;">${scene.name}・進度 ${placedCount}/${totalNeeded}</span>`
+        ${renderListenHeader({
+          extraBadgeHtml: progressBadge,
+          hasActiveBadge: state.promptLevel > 0,
+          toolbarHtml: stickToolbarHtml
         })}
         ${renderPromptBanner(state.promptLevel, item.clueHint)}
 
@@ -120,7 +157,7 @@ export function renderListen(state, renderTextLabel) {
           </div>
         </div>
 
-        <div class="st-stage max-w-[640px] mx-auto mb-3">
+        <div class="st-stage st-stage-listen max-w-[640px] mx-auto mb-3">
           <div class="st-listen-stage">
             <img src="${ASSET_URLS.scene(scene.sceneKey)}" alt="${scene.name}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
             ${zonesHtml}
@@ -179,13 +216,17 @@ export function renderListen(state, renderTextLabel) {
     `;
   }).join('');
 
+  const riddleToolbarHtml = renderClinicalToolbar({
+    expressiveMode: state.settings.expressiveMode,
+    promptLevel: state.promptLevel,
+    showPrompt: !state.listenCompleted
+  });
+
   return `
     <div class="st-container">
-      ${header}
-      ${renderClinicalToolbar({
-        expressiveMode: state.settings.expressiveMode,
-        promptLevel: state.promptLevel,
-        showPrompt: !state.listenCompleted
+      ${renderListenHeader({
+        hasActiveBadge: !!(state.promptLevel > 0 || state.settings.expressiveMode),
+        toolbarHtml: riddleToolbarHtml
       })}
       ${renderPromptBanner(state.promptLevel, state.promptLevel >= 3 ? `答案係「${targetName}」：${riddle.definition}` : `試吓睇全部線索！係「${targetName.slice(0, 1)}…」`)}
 

@@ -11,7 +11,14 @@ import {
   renderSpeakerSvg
 } from '../engine/art.js';
 import { renderScoringBar } from './topBar.js';
-import { renderClinicalToolbar, renderPromptBanner, renderExpressiveCover, renderRecorderWidget } from './clinicalWidgets.js';
+import {
+  renderClinicalToolbar,
+  renderFocusAdjustButton,
+  renderFocusDrawer,
+  renderPromptBanner,
+  renderExpressiveCover,
+  renderRecorderWidget
+} from './clinicalWidgets.js';
 
 export function getSvoSlotsDef(structure) {
   if (structure === 'sv') {
@@ -91,18 +98,12 @@ function getTargetWordForSlot(item, slotKey, structure) {
 export function renderSvo(state, renderTextLabel) {
   const structure = state.settings.svoStructure;
   const fadeCls = state.settings.fadeColors ? 'st-fade-colors' : '';
+  const kidFocus = !!state.settings.kidFocusMode;
+  const activePat = SVO_PATTERNS.find((pat) => pat.id === structure) || SVO_PATTERNS[0];
+  const hasActiveBadge = !!(state.settings.expressiveMode || state.settings.fadeColors || state.promptLevel > 0);
 
-  const headerAndPatterns = `
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-      <span class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</span>
-      ${structure !== 'free' ? `
-        <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="svo-replay-q">
-          ${renderSpeakerSvg('w-4 h-4')}
-          <span>讀題目</span>
-        </button>
-      ` : ''}
-    </div>
-    <div class="st-pattern-bar mb-2.5" role="tablist" aria-label="句式組合選擇">
+  const patternBarHtml = `
+    <div class="st-pattern-bar mb-2" role="tablist" aria-label="句式組合選擇">
       ${SVO_PATTERNS.map((pat) => `
         <button type="button" role="tab" aria-selected="${structure === pat.id}" class="st-pill-tab !min-h-[36px] !px-2.5 sm:!px-3 !py-1 !text-xs sm:!text-sm ${structure === pat.id ? 'active' : ''}" data-action="set-svo-struct" data-id="${pat.id}">
           ${pat.shortLabel}
@@ -110,6 +111,56 @@ export function renderSvo(state, renderTextLabel) {
       `).join('')}
     </div>
   `;
+
+  const clinicalBarHtml = structure === 'free'
+    ? `
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm" data-action="free-toggle-place">
+          <span>${state.freeSelection.usePlace ? '隱藏地點' : '＋ 加入地點'}</span>
+        </button>
+        <button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm ${state.settings.fadeColors ? '!bg-[#E2E8F0] !border-[#475569] !text-[#0F172A]' : ''}" data-action="toggle-fade-colors">
+          <span>${state.settings.fadeColors ? '🎨 褪色類化：開' : '🎨 褪色類化'}</span>
+        </button>
+      </div>
+    `
+    : renderClinicalToolbar({
+        expressiveMode: state.settings.expressiveMode,
+        promptLevel: state.promptLevel,
+        showPrompt: !state.svoCompleted,
+        extraHtml: `<button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm ${state.settings.fadeColors ? '!bg-[#E2E8F0] !border-[#475569] !text-[#0F172A]' : ''}" data-action="toggle-fade-colors">${state.settings.fadeColors ? '🎨 褪色類化：開' : '🎨 褪色類化'}</button>`
+      });
+
+  const headerAndPatterns = kidFocus
+    ? `
+      <div class="st-focus-header mb-2.5">
+        <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+          <span class="text-lg sm:text-xl font-black shrink-0" style="color:#2B231D;">彩色拼句工場</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#FFF7ED;color:#9A3412;border:2px solid #FDBA74;">${activePat.shortLabel}</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${renderFocusAdjustButton(state.focusTrayOpen, hasActiveBadge)}
+          ${structure !== 'free' ? `
+            <button type="button" class="st-btn !min-h-[38px] sm:!min-h-[40px] !px-3 sm:!px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="svo-replay-q">
+              ${renderSpeakerSvg('w-4 h-4')}
+              <span>讀題目</span>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+      ${renderFocusDrawer(state, `${patternBarHtml}${clinicalBarHtml}`)}
+    `
+    : `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <span class="text-xl font-black" style="color:#2B231D;">彩色拼句工場</span>
+        ${structure !== 'free' ? `
+          <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-amber" data-action="svo-replay-q">
+            ${renderSpeakerSvg('w-4 h-4')}
+            <span>讀題目</span>
+          </button>
+        ` : ''}
+      </div>
+      ${patternBarHtml}
+    `;
 
   if (structure === 'free') {
     const fs = state.freeSelection;
@@ -146,12 +197,14 @@ export function renderSvo(state, renderTextLabel) {
             ${renderSpeakerSvg('w-5 h-5')}
             <span>演俾我睇 &amp; 讀出嚟</span>
           </button>
-          <button type="button" class="st-btn" data-action="free-toggle-place">
-            <span>${fs.usePlace ? '隱藏地點' : '＋ 加入地點'}</span>
-          </button>
-          <button type="button" class="st-btn" data-action="toggle-fade-colors">
-            <span>${state.settings.fadeColors ? '🎨 顯示顏色' : '🎨 褪色類化'}</span>
-          </button>
+          ${!kidFocus ? `
+            <button type="button" class="st-btn" data-action="free-toggle-place">
+              <span>${fs.usePlace ? '隱藏地點' : '＋ 加入地點'}</span>
+            </button>
+            <button type="button" class="st-btn" data-action="toggle-fade-colors">
+              <span>${state.settings.fadeColors ? '🎨 顯示顏色' : '🎨 褪色類化'}</span>
+            </button>
+          ` : ''}
         </div>
 
         <div class="space-y-3">
@@ -350,12 +403,7 @@ export function renderSvo(state, renderTextLabel) {
   return `
     <div class="st-container ${fadeCls}">
       ${headerAndPatterns}
-      ${renderClinicalToolbar({
-        expressiveMode: state.settings.expressiveMode,
-        promptLevel: state.promptLevel,
-        showPrompt: !state.svoCompleted,
-        extraHtml: `<button type="button" class="st-pill-tab !min-h-[36px] !px-3 !py-1 !text-xs sm:!text-sm ${state.settings.fadeColors ? '!bg-[#E2E8F0] !border-[#475569] !text-[#0F172A]' : ''}" data-action="toggle-fade-colors">${state.settings.fadeColors ? '🎨 褪色類化：開' : '🎨 褪色類化'}</button>`
-      })}
+      ${!kidFocus ? clinicalBarHtml : ''}
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-stage max-w-[540px] mx-auto mb-3">
