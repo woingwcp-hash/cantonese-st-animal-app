@@ -1499,6 +1499,119 @@ html, body {
   }
 }
 
+/* =========================================================================
+   v3.2 Module 6: 時地人事故事屋 (6-Module Home Grid & Kaleidoscope Stage)
+   ========================================================================= */
+
+.st-app .st-home-grid-6 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 680px) {
+  .st-app .st-home-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.st-app .st-story4-badge-sm {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14);
+  z-index: 3;
+}
+
+.st-app .st-story4-mix-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #E8F6FF;
+}
+.st-app .st-story4-mix-when {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 251, 235, 0.94);
+  border: 2.5px solid #92400E;
+  border-radius: 16px;
+  padding: 4px 8px 4px 4px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+  z-index: 4;
+}
+.st-app .st-story4-mix-place-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(239, 246, 255, 0.94);
+  border: 2.5px solid #3B82F6;
+  color: #1E3A8A;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  z-index: 4;
+}
+.st-app .st-story4-mix-actor {
+  position: absolute;
+  bottom: 8px;
+  left: 14%;
+  transform: translateX(-14%);
+  z-index: 3;
+  filter: drop-shadow(0 8px 12px rgba(43, 35, 29, 0.25));
+}
+.st-app .st-story4-mix-event {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: rgba(254, 252, 232, 0.94);
+  border: 2.5px solid #EAB308;
+  border-radius: 18px;
+  padding: 6px 8px;
+  max-width: 118px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  z-index: 4;
+}
+
+.st-app .st-story4-mix-card {
+  position: relative;
+  border-width: 3px;
+  border-style: solid;
+  border-radius: 20px;
+  padding: 12px 8px 10px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--st-shadow-sm);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  touch-action: manipulation;
+  text-align: center;
+}
+.st-app .st-story4-mix-card:hover { transform: translateY(-2px); }
+.st-app .st-story4-mix-card:active { transform: translateY(2px) scale(0.97); }
+
 @media print {
   body { background: #FFFFFF !important; }
   .st-topbar,

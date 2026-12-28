@@ -32,7 +32,7 @@ VERBS = [
 SCENES = [
     "grass", "park", "house", "tree", "box", "table", "bathtub",
     "pool", "beach", "library", "supermarket", "restaurant",
-    "playroom", "picnic_park"
+    "playroom", "picnic_park", "kindergarten", "teahouse"
 ]
 SEQ_STORIES_4 = ["bath", "carrot", "banana", "bedtime", "washhands", "icecream"]
 SEQ_STORIES_5 = ["shoes", "dimsum", "rainy"]
@@ -43,9 +43,25 @@ SEQ_TRIM = {
     "shoes_4": 0.06,
     "rainy_2": 0.055,
 }
+STORY4 = [
+    "morning_rabbit_shoes",
+    "morning_cat_dimsum",
+    "afternoon_dog_bubbles",
+    "afternoon_monkey_sand",
+    "afterschool_duck_read",
+    "afterschool_cat_kick",
+    "rainy_panda_draw",
+    "night_dog_bath",
+    "birthday_elephant_cake",
+]
+STORY4_TRIM = {
+    "morning_rabbit_shoes": 0.085,
+}
 ICONS = [
     ("when_morning", "st_when_morning", 0.08),
     ("when_night", "st_when_night", 0.095),
+    ("when_afternoon", "st_when_afternoon", 0.08),
+    ("when_afterschool", "st_when_afterschool", 0.08),
     ("when_rainy", "st_when_rainy", 0.0),
     ("when_birthday", "st_when_birthday", 0.0),
     ("desc_happy", "st_desc_happy", 0.0),
@@ -354,6 +370,15 @@ def main():
         total_bytes += sz
         count += 1
         print(f"action/{act}.webp  {sz/1024:.1f}KB")
+
+    for key in STORY4:
+        src = find_source(f"st_s4_{key}")
+        out = os.path.join(OUT_ROOT, "story4", f"{key}.webp")
+        process_landscape(src, out, 520, 390, trim_pct=STORY4_TRIM.get(key, 0.0))
+        sz = os.path.getsize(out)
+        total_bytes += sz
+        count += 1
+        print(f"story4/{key}.webp  {sz/1024:.1f}KB")
 
     build_pwa_icons()
     print(f"\nDONE: {count} WebP assets, total {total_bytes / (1024*1024):.2f} MB + 3 PWA PNG icons")

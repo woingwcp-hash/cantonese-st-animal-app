@@ -54,7 +54,10 @@
         "listenInd": { "type": "integer", "minimum": 0, "maximum": 9999 },
         "listenPrompt": { "type": "integer", "minimum": 0, "maximum": 9999 },
         "listenRetry": { "type": "integer", "minimum": 0, "maximum": 9999 },
-        "totalTrials": { "type": "integer", "minimum": 0, "maximum": 149985 },
+        "story4Ind": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "story4Prompt": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "story4Retry": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "totalTrials": { "type": "integer", "minimum": 0, "maximum": 179982 },
         "accuracyPct": { "type": "integer", "minimum": 0, "maximum": 100 },
         "notes": { "type": "string", "description": "Optional therapist notes.", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp (immutable)." },
@@ -67,6 +70,7 @@
         "whInd", "whPrompt", "whRetry",
         "seqInd", "seqPrompt", "seqRetry",
         "listenInd", "listenPrompt", "listenRetry",
+        "story4Ind", "story4Prompt", "story4Retry",
         "totalTrials", "accuracyPct", "notes",
         "createdAt", "updatedAt"
       ]

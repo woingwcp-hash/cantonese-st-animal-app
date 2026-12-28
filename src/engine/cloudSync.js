@@ -195,6 +195,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
   }
 
   const ls = stats.listen || { ind: 0, prompt: 0, retry: 0 };
+  const s4 = stats.story4 || { ind: 0, prompt: 0, retry: 0 };
   const svoInd = clampCount(stats.svo.ind);
   const svoPrompt = clampCount(stats.svo.prompt);
   const svoRetry = clampCount(stats.svo.retry);
@@ -210,16 +211,20 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
   const listenInd = clampCount(ls.ind);
   const listenPrompt = clampCount(ls.prompt);
   const listenRetry = clampCount(ls.retry);
+  const story4Ind = clampCount(s4.ind);
+  const story4Prompt = clampCount(s4.prompt);
+  const story4Retry = clampCount(s4.retry);
 
-  const totalInd = svoInd + clfInd + whInd + seqInd + listenInd;
+  const totalInd = svoInd + clfInd + whInd + seqInd + listenInd + story4Ind;
   const totalTrials = Math.min(
-    149985,
+    179982,
     totalInd +
       svoPrompt + svoRetry +
       clfPrompt + clfRetry +
       whPrompt + whRetry +
       seqPrompt + seqRetry +
-      listenPrompt + listenRetry
+      listenPrompt + listenRetry +
+      story4Prompt + story4Retry
   );
   const accuracyPct = totalTrials > 0 ? Math.min(100, Math.round((totalInd / totalTrials) * 100)) : 0;
 
@@ -232,6 +237,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
     whInd, whPrompt, whRetry,
     seqInd, seqPrompt, seqRetry,
     listenInd, listenPrompt, listenRetry,
+    story4Ind, story4Prompt, story4Retry,
     totalTrials,
     accuracyPct,
     notes: String(notes || '').trim().slice(0, 500),

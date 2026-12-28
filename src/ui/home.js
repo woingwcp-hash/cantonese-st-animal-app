@@ -30,7 +30,7 @@ export function renderHome(state) {
         </div>
       </section>
 
-      <section class="st-home-grid-5 mb-6">
+      <section class="st-home-grid-6 mb-6">
         <button type="button" class="st-module-card" data-action="nav" data-screen="svo" style="border-color:#FDBA74;background:linear-gradient(180deg,#FFFFFF 0%,#FFF9F2 100%);">
           <div class="flex items-center justify-center gap-1 h-24">
             <img src="${ASSET_URLS.action('dog_eat_bread')}" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
@@ -85,18 +85,32 @@ export function renderHome(state) {
           </div>
         </button>
 
-        <button type="button" class="st-module-card st-module-featured" data-action="nav" data-screen="listen" style="border-color:#5EEAD4;background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 55%,#FFF7ED 100%);">
+        <button type="button" class="st-module-card" data-action="nav" data-screen="listen" style="border-color:#5EEAD4;background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 55%,#FFF7ED 100%);">
           <div class="flex items-center justify-center gap-2 h-24">
-            <img src="${ASSET_URLS.scene('playroom')}" alt="玩具房" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
+            <img src="${ASSET_URLS.scene('playroom')}" alt="玩具房" class="w-[88px] h-[66px] rounded-2xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
             ${renderAnimalImg('cat', 'w-14 h-14')}
-            ${renderObjectImg('apple', 'w-12 h-12')}
           </div>
           <div class="text-xl font-black" style="color:#115E59;">🧲 童聽同貼・猜謎屋</div>
-          <div class="text-sm font-bold" style="color:#4B5563;">聽指令拖放貼紙（量詞＋空間＋大細）＆ 特徵猜謎學詞彙定義</div>
+          <div class="text-sm font-bold" style="color:#4B5563;">聽指令拖放貼紙＆特徵猜謎學定義</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-infer" style="border:2px solid #0D9488;">量詞＋空間</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">雙步驟指令</span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">特徵猜謎</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-infer" style="border:2px solid #0D9488;">量詞＋空間</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">雙步驟</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">猜謎</span>
+          </div>
+        </button>
+
+        <button type="button" class="st-module-card" data-action="nav" data-screen="story4" style="border-color:#C4B5FD;background:linear-gradient(135deg,#FAF5FF 0%,#FFFFFF 58%,#FFFBEB 100%);">
+          <div class="flex items-center justify-center gap-1.5 h-24">
+            <img src="${ASSET_URLS.story4('morning_cat_dimsum')}" alt="朝早貓貓飲茶" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-3" draggable="false" />
+            <img src="${ASSET_URLS.story4('afternoon_dog_bubbles')}" alt="下晝狗狗吹波" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
+          </div>
+          <div class="text-xl font-black" style="color:#581C87;">📚 時地人事故事屋</div>
+          <div class="text-sm font-bold" style="color:#4B5563;">四素句圖卡配對＆故事萬花筒自由作</div>
+          <div class="flex flex-wrap justify-center gap-1.5 mt-1">
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">🟤 時</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">🔵 地</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">🟠 人</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">🟡 事</span>
           </div>
         </button>
       </section>

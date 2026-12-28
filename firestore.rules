@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Assumed Data Model (v3.1):
+// Assumed Data Model (v3.2):
 // Collection therapistConfigs/{ownerId} (ID: Firebase Auth UID of owner) ->
 //   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
 //   level: int (required, 1..3)
@@ -30,7 +30,8 @@ rules_version = '2';
 //   whInd, whPrompt, whRetry: int (required, 0..9999)
 //   seqInd, seqPrompt, seqRetry: int (required, 0..9999)
 //   listenInd, listenPrompt, listenRetry: int (required, 0..9999)
-//   totalTrials: int (required, 0..149985, exact sum of 15 count fields)
+//   story4Ind, story4Prompt, story4Retry: int (required, 0..9999)
+//   totalTrials: int (required, 0..179982, exact sum of 18 count fields)
 //   accuracyPct: int (required, 0..100)
 //   notes: string (required, size <= 500)
 //   createdAt: timestamp (required, immutable, == request.time on create)
@@ -38,13 +39,15 @@ rules_version = '2';
 //
 // Access Matrix:
 // - /therapistConfigs/{ownerId}:
-//     get, list, delete: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid)
-//     create: owner only (isOwner(ownerId) && request.resource.data.ownerId == request.auth.uid && isValidTherapistConfig)
-//     update: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidTherapistConfig)
+//     get: owner only (isOwner(ownerId))
+//     list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//     delete: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid)
+//     create: owner only (isOwner(ownerId) && request.resource.data.ownerId == request.auth.uid && isValidTherapistConfig && createdAt/updatedAt == request.time)
+//     update: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidTherapistConfig && updatedAt == request.time)
 // - /sessionRecords/{recordId}:
 //     get, list, delete: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
-//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidSessionRecord)
-//     update: owner only (resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidSessionRecord)
+//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidSessionRecord && createdAt/updatedAt == request.time)
+//     update: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidSessionRecord && updatedAt == request.time)
 // - All other paths: denied by default.
 
 service cloud.firestore {
@@ -127,6 +130,7 @@ service cloud.firestore {
         'whInd', 'whPrompt', 'whRetry',
         'seqInd', 'seqPrompt', 'seqRetry',
         'listenInd', 'listenPrompt', 'listenRetry',
+        'story4Ind', 'story4Prompt', 'story4Retry',
         'totalTrials', 'accuracyPct', 'notes',
         'createdAt', 'updatedAt'
       ];
@@ -154,14 +158,18 @@ service cloud.firestore {
         && isValidCount(data.listenInd)
         && isValidCount(data.listenPrompt)
         && isValidCount(data.listenRetry)
+        && isValidCount(data.story4Ind)
+        && isValidCount(data.story4Prompt)
+        && isValidCount(data.story4Retry)
         && data.totalTrials is int
-        && data.totalTrials >= 0 && data.totalTrials <= 149985
+        && data.totalTrials >= 0 && data.totalTrials <= 179982
         && data.totalTrials == (
           data.svoInd + data.svoPrompt + data.svoRetry
           + data.clfInd + data.clfPrompt + data.clfRetry
           + data.whInd + data.whPrompt + data.whRetry
           + data.seqInd + data.seqPrompt + data.seqRetry
           + data.listenInd + data.listenPrompt + data.listenRetry
+          + data.story4Ind + data.story4Prompt + data.story4Retry
         )
         && data.accuracyPct is int
         && data.accuracyPct >= 0 && data.accuracyPct <= 100

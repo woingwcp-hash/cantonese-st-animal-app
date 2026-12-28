@@ -116,10 +116,12 @@ export const DESCRIBES = {
 
 /* Brown When / Time / Weather / Occasion cards (Colourful Semantics) */
 export const WHENS = {
-  morning:  { id: 'morning',  label: '朝早',     jyutping: 'ziu1 zou2',          icon: 'when_morning' },
-  night:    { id: 'night',    label: '夜晚',     jyutping: 'je6 maan5',          icon: 'when_night' },
-  rainy:    { id: 'rainy',    label: '落雨嗰陣', jyutping: 'lok6 jyu5 go2 zan6', icon: 'when_rainy' },
-  birthday: { id: 'birthday', label: '生日嗰陣', jyutping: 'saang1 jat6 go2 zan6', icon: 'when_birthday' }
+  morning:     { id: 'morning',     label: '朝早',     jyutping: 'ziu1 zou2',          icon: 'when_morning' },
+  afternoon:   { id: 'afternoon',   label: '下晝',     jyutping: 'haa6 zau3',          icon: 'when_afternoon' },
+  afterschool: { id: 'afterschool', label: '放學之後', jyutping: 'fong3 hok6 zi1 hau6',icon: 'when_afterschool' },
+  night:       { id: 'night',       label: '夜晚',     jyutping: 'je6 maan5',          icon: 'when_night' },
+  rainy:       { id: 'rainy',       label: '落雨嗰陣', jyutping: 'lok6 jyu5 go2 zan6', icon: 'when_rainy' },
+  birthday:    { id: 'birthday',    label: '生日嗰陣', jyutping: 'saang1 jat6 go2 zan6', icon: 'when_birthday' }
 };
 
 /* Community Helpers for Wh- Inference questions */

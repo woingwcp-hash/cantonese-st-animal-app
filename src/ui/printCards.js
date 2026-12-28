@@ -4,14 +4,16 @@
    via @media print CSS (dashed cut borders, hidden chrome).
    ========================================================================= */
 
-import { ANIMAL_LIST, VERBS, WHENS, DESCRIBES, HELPERS, OBJECTS } from '../data/lexicon.js';
+import { ANIMAL_LIST, VERBS, WHENS, DESCRIBES, HELPERS, OBJECTS, ANIMALS } from '../data/lexicon.js';
 import { SEQUENCING_STORIES } from '../data/sequencingItems.js';
+import { STORY4_ITEMS, STORY4_WHENS, STORY4_PLACES, STORY4_EVENTS } from '../data/story4Items.js';
 import { ASSET_URLS, assetUrl } from '../engine/art.js';
 
 export const PRINT_DECKS = [
   { id: 'animals_verbs', label: '動物＋動詞卡' },
   { id: 'semantics',     label: '時間＋感受＋推論卡' },
   { id: 'sequencing',    label: '排程序故事卡' },
+  { id: 'story4',        label: '時地人事故事卡' },
   { id: 'objects',       label: '量詞物件卡' }
 ];
 
@@ -77,6 +79,16 @@ function buildCardsForDeck(deckId) {
       });
     }
     return out;
+  }
+  if (deckId === 'story4') {
+    return STORY4_ITEMS.map((item) => ({
+      img: assetUrl(item.img),
+      title: item.sentence,
+      sub: item.sentenceJyut,
+      tag: `時:${STORY4_WHENS[item.when].label}｜地:${STORY4_PLACES[item.place].label}｜人:${ANIMALS[item.who].name}｜事:${STORY4_EVENTS[item.event].label}`,
+      bd: '#8B5CF6',
+      square: false
+    }));
   }
   return Object.values(OBJECTS).map((o) => ({
     img: ASSET_URLS.object(o.id),

@@ -12,6 +12,13 @@ import { SHOP_ITEMS } from './data/classifierItems.js';
 import { WH_ITEMS, WHY_CAUSES } from './data/whItems.js';
 import { SEQUENCING_STORIES, CONNECTIVES_BY_LEN } from './data/sequencingItems.js';
 import { LISTEN_SCENES, LISTEN_STICK_ITEMS, RIDDLE_ITEMS } from './data/listenItems.js';
+import {
+  STORY4_SLOTS,
+  STORY4_WHENS,
+  STORY4_PLACES,
+  STORY4_EVENTS,
+  STORY4_ITEMS
+} from './data/story4Items.js';
 
 import { SFX } from './engine/sfx.js';
 import { AUDIO } from './engine/audio.js';
@@ -33,6 +40,7 @@ import { renderClassifier } from './ui/classifierModule.js';
 import { renderWh, getWhModelParts, getWhTargetId } from './ui/whModule.js';
 import { renderSequencing } from './ui/sequencingModule.js';
 import { renderListen } from './ui/listenModule.js';
+import { renderStory4, getStory4MixSentence } from './ui/story4Module.js';
 import { renderPrintModal } from './ui/printCards.js';
 import { renderRewardModal } from './ui/rewardParty.js';
 import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsole.js';
@@ -153,6 +161,21 @@ const state = {
   riddleCluesShown: 1,
   riddleChoices: [],
   listenWiggleId: null,
+
+  /* Module 6: Story4 (時地人事故事屋) */
+  story4SubMode: 'guided', // 'guided' | 'mix'
+  story4Queue: [],
+  story4Current: null,
+  story4Step: 0,
+  story4Selected: {},
+  story4SlotChoices: {},
+  story4MistakesOnStep: 0,
+  story4HadMistakeInTrial: false,
+  story4Completed: false,
+  story4SpeakingSlot: -1,
+  story4WiggleId: null,
+  story4ScoredThisTrial: false,
+  story4Mix: { when: 'morning', place: 'teahouse', who: 'cat', event: 'eat_dimsum', hideText: false },
 
   copyStatus: ''
 };
@@ -321,6 +344,8 @@ function applyLevelPreset(level) {
   if (state.screen === 'wh') setupWhRound();
   if (state.screen === 'sequencing') setupSeqRound();
   if (state.screen === 'listen') setupListenRound();
+  state.story4Queue = [];
+  if (state.screen === 'story4') setupStory4Round();
   render();
 }
 
@@ -528,6 +553,114 @@ function setupListenRound() {
 }
 
 /* =========================================================================
+   Module 6: 時地人事故事屋 (Story4) Helpers
+   ========================================================================= */
+function setupStory4Round(forcedId = null) {
+  resetTrialHelpers();
+  let item = forcedId ? STORY4_ITEMS.find((x) => x.id === forcedId) : null;
+  if (!item) {
+    const lv = state.settings.level;
+    if (!state.story4Queue.length || state.story4Queue._lv !== lv) {
+      const preferred = STORY4_ITEMS.filter((it) => it.level === lv);
+      const rest = STORY4_ITEMS.filter((it) => it.level !== lv);
+      state.story4Queue = [...shuffle(preferred), ...shuffle(rest)];
+      state.story4Queue._lv = lv;
+    }
+    item = state.story4Queue.shift();
+  }
+  state.story4Current = item;
+  state.story4Step = 0;
+  state.story4Selected = {};
+  state.story4MistakesOnStep = 0;
+  state.story4HadMistakeInTrial = false;
+  state.story4Completed = false;
+  state.story4SpeakingSlot = -1;
+  state.story4WiggleId = null;
+  state.story4ScoredThisTrial = false;
+
+  const numChoices = state.settings.level === 1 ? 2 : 3;
+  state.story4SlotChoices = {
+    when:  shuffle([item.when,  ...pickDistractors(Object.keys(STORY4_WHENS),  item.when,  numChoices - 1)]),
+    place: shuffle([item.place, ...pickDistractors(Object.keys(STORY4_PLACES), item.place, numChoices - 1)]),
+    who:   shuffle([item.who,   ...pickDistractors(Object.keys(ANIMALS),       item.who,   numChoices - 1)]),
+    event: shuffle([item.event, ...pickDistractors(Object.keys(STORY4_EVENTS), item.event, numChoices - 1)])
+  };
+
+  if (state.story4SubMode === 'guided' && state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto('睇吓張故事圖卡，搵出時、地、人、事啦！'), 220);
+  }
+}
+
+function getStory4SlotWord(item, slotKey) {
+  if (!item) return '';
+  if (slotKey === 'when') return STORY4_WHENS[item.when]?.label || '';
+  if (slotKey === 'place') return STORY4_PLACES[item.place]?.slotText || '';
+  if (slotKey === 'who') return ANIMALS[item.who]?.name || '';
+  if (slotKey === 'event') return STORY4_EVENTS[item.event]?.label || '';
+  return '';
+}
+
+function replayStory4Sentence() {
+  if (!state.story4Current) return;
+  const item = state.story4Current;
+  const chunks = [
+    STORY4_WHENS[item.when].label,
+    STORY4_PLACES[item.place].slotText,
+    ANIMALS[item.who].name,
+    STORY4_EVENTS[item.event].label
+  ];
+  AUDIO.speakSentenceSequence(
+    chunks,
+    item.sentence,
+    state.settings.rate,
+    (hi) => { state.story4SpeakingSlot = hi; render(); },
+    () => { state.story4SpeakingSlot = -1; render(); }
+  );
+}
+
+function handleStory4Choice(slotKey, pickedId, ev, originBtn) {
+  SFX.unlockAudio();
+  if (state.story4Completed || !state.story4Current) return;
+  const currentSlot = STORY4_SLOTS[state.story4Step];
+  if (!currentSlot || currentSlot.key !== slotKey) return;
+  const originRect = originBtn ? originBtn.getBoundingClientRect() : null;
+  const expected = state.story4Current[slotKey];
+
+  if (pickedId === expected) {
+    SFX.pop();
+    state.story4Selected[slotKey] = pickedId;
+    state.story4MistakesOnStep = 0;
+    state.story4WiggleId = null;
+    state.promptLevel = 0;
+    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY, ['#8B5CF6', '#FACC15', '#FFFFFF']);
+    state.story4Step += 1;
+
+    if (state.story4Step >= STORY4_SLOTS.length) {
+      state.story4Completed = true;
+      SFX.success();
+      if (!state.settings.scoringBar && !state.story4ScoredThisTrial) {
+        recordTrial('story4', state.story4HadMistakeInTrial ? 'prompt' : 'ind');
+        state.story4ScoredThisTrial = true;
+      }
+      render();
+      if (state.settings.autoSpeak) replayStory4Sentence();
+      awardStar(originRect);
+    } else {
+      speakIfAuto(getStory4SlotWord(state.story4Current, slotKey));
+      render();
+    }
+  } else {
+    state.story4MistakesOnStep += 1;
+    state.story4HadMistakeInTrial = true;
+    state.story4WiggleId = `${slotKey}:${pickedId}`;
+    SFX.gentleRetry();
+    speakIfAuto('再睇清楚張圖卡，試多一次呀！');
+    render();
+    setTimeout(() => { state.story4WiggleId = null; render(); }, 520);
+  }
+}
+
+/* =========================================================================
    Reward Party
    ========================================================================= */
 let rewardCtaTimer = null;
@@ -580,6 +713,7 @@ function closeRewardAndReset() {
   if (state.screen === 'wh') setupWhRound();
   if (state.screen === 'sequencing') setupSeqRound();
   if (state.screen === 'listen') setupListenRound();
+  if (state.screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
   render();
 }
 
@@ -662,6 +796,7 @@ function navigateTo(screen) {
   if (screen === 'wh') setupWhRound();
   if (screen === 'sequencing') setupSeqRound();
   if (screen === 'listen') setupListenRound();
+  if (screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -677,6 +812,7 @@ function handleClinicalPrompt() {
     if (state.screen === 'wh') state.whMistakes = Math.max(state.whMistakes, 1);
     if (state.screen === 'sequencing') state.seqHadMistakeInTrial = true;
     if (state.screen === 'listen') state.listenMistakes = Math.max(state.listenMistakes, 1);
+    if (state.screen === 'story4') state.story4HadMistakeInTrial = true;
   }
   if (state.promptLevel === 2) {
     let spoken = '';
@@ -685,6 +821,10 @@ function handleClinicalPrompt() {
     if (state.screen === 'listen' && state.listenSubMode === 'riddle' && state.riddleCurrent) {
       state.riddleCluesShown = Math.min(3, Math.max(state.riddleCluesShown, 2));
       spoken = state.riddleCurrent.clues[1]?.text || '';
+    }
+    if (state.screen === 'story4' && state.story4Current) {
+      const slot = STORY4_SLOTS[state.story4Step];
+      if (slot) spoken = state.story4Current.clues?.[slot.key] || '';
     }
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   } else if (state.promptLevel === 3) {
@@ -699,6 +839,9 @@ function handleClinicalPrompt() {
     if (state.screen === 'listen' && state.listenSubMode === 'riddle' && state.riddleCurrent) {
       state.riddleCluesShown = 3;
       spoken = state.riddleCurrent.definition;
+    }
+    if (state.screen === 'story4' && state.story4Current) {
+      spoken = state.story4Current.sentence;
     }
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   }
@@ -736,6 +879,16 @@ function handleExpressivePass(originBtn) {
     state.listenCompleted = true;
     state.riddleCluesShown = 3;
     if (!state.settings.scoringBar && !state.listenScoredThisTrial) { recordTrial('listen', state.promptLevel > 0 ? 'prompt' : 'ind'); state.listenScoredThisTrial = true; }
+  } else if (mod === 'story4' && state.story4SubMode === 'guided' && state.story4Current) {
+    state.story4Completed = true;
+    state.story4Step = STORY4_SLOTS.length;
+    state.story4Selected = {
+      when: state.story4Current.when,
+      place: state.story4Current.place,
+      who: state.story4Current.who,
+      event: state.story4Current.event
+    };
+    if (!state.settings.scoringBar && !state.story4ScoredThisTrial) { recordTrial('story4', state.promptLevel > 0 ? 'prompt' : 'ind'); state.story4ScoredThisTrial = true; }
   } else {
     return;
   }
@@ -1028,7 +1181,7 @@ function handleRiddleChoice(choiceId, ev, originBtn) {
 function handleClinicalScore(outcome) {
   SFX.unlockAudio();
   const mod = state.screen;
-  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen'].includes(mod)) return;
+  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4'].includes(mod)) return;
   recordTrial(mod, outcome);
   if (outcome === 'ind') showToast('✅ 已記錄：獨立完成');
   else if (outcome === 'prompt') showToast('🟡 已記錄：提示後完成');
@@ -1048,12 +1201,19 @@ function handleClinicalScore(outcome) {
       state.listenSelectedTrayIdx = -1;
       state.listenMistakes = 0;
     }
+    if (mod === 'story4') {
+      state.story4Step = 0;
+      state.story4Selected = {};
+      state.story4Completed = false;
+      state.story4MistakesOnStep = 0;
+    }
   } else {
     if (mod === 'svo') { state.svoScoredThisTrial = true; setupSvoRound(); }
     if (mod === 'classifier') { state.clfScoredThisTrial = true; setupClfRound(); }
     if (mod === 'wh') { state.whScoredThisTrial = true; setupWhRound(); }
     if (mod === 'sequencing') { state.seqScoredThisTrial = true; setupSeqRound(); }
     if (mod === 'listen') { state.listenScoredThisTrial = true; setupListenRound(); }
+    if (mod === 'story4') { state.story4ScoredThisTrial = true; setupStory4Round(); }
   }
   render();
 }
@@ -1158,6 +1318,7 @@ function render() {
     if (state.listenSubMode === 'stick' && !state.listenStickCurrent) setupListenRound();
     if (state.listenSubMode === 'riddle' && !state.riddleCurrent) setupListenRound();
   }
+  if (state.screen === 'story4' && state.story4SubMode === 'guided' && !state.story4Current) setupStory4Round();
 
   let main = '';
   if (state.screen === 'home') main = renderHome(state);
@@ -1166,6 +1327,7 @@ function render() {
   else if (state.screen === 'wh') main = renderWh(state, renderTextLabel);
   else if (state.screen === 'sequencing') main = renderSequencing(state, renderTextLabel);
   else if (state.screen === 'listen') main = renderListen(state, renderTextLabel);
+  else if (state.screen === 'story4') main = renderStory4(state, renderTextLabel);
 
   root.innerHTML = `
     ${renderTopBar(state)}
@@ -1685,6 +1847,85 @@ appRoot.addEventListener('click', (e) => {
   }
   if (act === 'riddle-choice') return handleRiddleChoice(btn.dataset.id, e, btn);
   if (act === 'listen-next') { SFX.tap(); AUDIO.cancel(); setupListenRound(); return render(); }
+
+  /* Module 6: Story4 (時地人事故事屋) */
+  if (act === 'story4-submode') {
+    SFX.tap();
+    AUDIO.cancel();
+    RECORDER.reset();
+    state.recStatus = 'idle';
+    state.story4SubMode = btn.dataset.mode === 'mix' ? 'mix' : 'guided';
+    if (state.story4SubMode === 'guided' && !state.story4Current) setupStory4Round();
+    return render();
+  }
+  if (act === 'story4-pick') {
+    SFX.tap();
+    AUDIO.cancel();
+    state.focusTrayOpen = false;
+    setupStory4Round(btn.dataset.id);
+    return render();
+  }
+  if (act === 'story4-choice') return handleStory4Choice(btn.dataset.slot, btn.dataset.id, e, btn);
+  if (act === 'story4-speak-slot' && state.story4Current) {
+    SFX.unlockAudio();
+    const slot = STORY4_SLOTS[Number(btn.dataset.idx)];
+    if (slot) {
+      AUDIO.speak(getStory4SlotWord(state.story4Current, slot.key), state.settings.rate);
+    }
+    return;
+  }
+  if (act === 'story4-replay-q' && state.story4Current) {
+    SFX.unlockAudio();
+    const slot = STORY4_SLOTS[state.story4Step];
+    const spoken = slot && !state.story4Completed
+      ? (state.story4Current.clues?.[slot.key] || `請搵出${slot.label}`)
+      : state.story4Current.sentence;
+    return AUDIO.speak(spoken, state.settings.rate);
+  }
+  if (act === 'story4-replay') { SFX.unlockAudio(); return replayStory4Sentence(); }
+  if (act === 'story4-next') { SFX.tap(); AUDIO.cancel(); setupStory4Round(); return render(); }
+  if (act === 'story4-mix-cycle') {
+    SFX.unlockAudio();
+    SFX.tap();
+    const part = btn.dataset.part;
+    const maps = {
+      when: Object.keys(STORY4_WHENS),
+      place: Object.keys(STORY4_PLACES),
+      who: Object.keys(ANIMALS),
+      event: Object.keys(STORY4_EVENTS)
+    };
+    const keys = maps[part];
+    if (keys && keys.length) {
+      const curIdx = keys.indexOf(state.story4Mix[part]);
+      const nextKey = keys[(curIdx + 1) % keys.length];
+      state.story4Mix[part] = nextKey;
+      const word = part === 'when'
+        ? STORY4_WHENS[nextKey].label
+        : (part === 'place' ? STORY4_PLACES[nextKey].slotText : (part === 'who' ? ANIMALS[nextKey].name : STORY4_EVENTS[nextKey].label));
+      speakIfAuto(word);
+    }
+    return render();
+  }
+  if (act === 'story4-mix-random') {
+    SFX.unlockAudio();
+    SFX.pop();
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    state.story4Mix.when = pick(Object.keys(STORY4_WHENS));
+    state.story4Mix.place = pick(Object.keys(STORY4_PLACES));
+    state.story4Mix.who = pick(Object.keys(ANIMALS));
+    state.story4Mix.event = pick(Object.keys(STORY4_EVENTS));
+    speakIfAuto(getStory4MixSentence(state.story4Mix));
+    return render();
+  }
+  if (act === 'story4-mix-speak') {
+    SFX.unlockAudio();
+    return AUDIO.speak(getStory4MixSentence(state.story4Mix), state.settings.rate);
+  }
+  if (act === 'story4-mix-toggle-text') {
+    SFX.tap();
+    state.story4Mix.hideText = !state.story4Mix.hideText;
+    return render();
+  }
 
   /* Therapist Scoring */
   if (act === 'score') return handleClinicalScore(btn.dataset.outcome);
