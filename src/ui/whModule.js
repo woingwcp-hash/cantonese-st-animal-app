@@ -17,7 +17,8 @@ import {
   renderFocusDrawer,
   renderPromptBanner,
   renderExpressiveCover,
-  renderRecorderWidget
+  renderRecorderWidget,
+  renderZoomTriggerBtn
 } from './clinicalWidgets.js';
 
 const WH_FILTER_TABS = [
@@ -141,6 +142,7 @@ export function renderWh(state, renderTextLabel) {
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-stage max-w-[540px] mx-auto mb-3">
+        ${renderZoomTriggerBtn({ title: item.prompt || '放大細睇圖卡' })}
         ${renderScene({
           animalId: item.animal || null,
           verbId: item.verb || null,

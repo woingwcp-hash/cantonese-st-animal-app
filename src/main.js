@@ -19,6 +19,7 @@ import {
   STORY4_EVENTS,
   STORY4_ITEMS
 } from './data/story4Items.js';
+import { SPOT_DIFF_ITEMS } from './data/spotDiffItems.js';
 
 import { SFX } from './engine/sfx.js';
 import { AUDIO } from './engine/audio.js';
@@ -41,6 +42,8 @@ import { renderWh, getWhModelParts, getWhTargetId } from './ui/whModule.js';
 import { renderSequencing } from './ui/sequencingModule.js';
 import { renderListen } from './ui/listenModule.js';
 import { renderStory4, getStory4MixSentence } from './ui/story4Module.js';
+import { renderSpotDiff } from './ui/spotDiffModule.js';
+import { ZOOM_VIEWER } from './ui/zoomViewer.js';
 import { renderPrintModal } from './ui/printCards.js';
 import { renderRewardModal } from './ui/rewardParty.js';
 import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsole.js';
@@ -49,7 +52,7 @@ import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsol
    App State (In-Memory defaults; synced to Firestore when signed in)
    ========================================================================= */
 const state = {
-  screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing' | 'listen'
+  screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing' | 'listen' | 'story4' | 'spotdiff'
   settings: defaultSettings(),
   stars: 0,
   stats: emptyStats(),
@@ -176,6 +179,20 @@ const state = {
   story4WiggleId: null,
   story4ScoredThisTrial: false,
   story4Mix: { when: 'morning', place: 'teahouse', who: 'cat', event: 'eat_dimsum', hideText: false },
+
+  /* Module 7: Spot the Difference (動物找不同) */
+  spotDiffQueue: [],
+  spotDiffCurrent: null,
+  spotDiffFoundIds: [],
+  spotDiffLastFoundId: '',
+  spotDiffRevealed: false,
+  spotDiffMistakes: 0,
+  spotDiffCompleted: false,
+  spotDiffScoredThisTrial: false,
+  spotDiffZoom: 1,
+  spotDiffPanX: 0,
+  spotDiffPanY: 0,
+  spotDiffMissPos: null,
 
   copyStatus: ''
 };
@@ -346,6 +363,8 @@ function applyLevelPreset(level) {
   if (state.screen === 'listen') setupListenRound();
   state.story4Queue = [];
   if (state.screen === 'story4') setupStory4Round();
+  state.spotDiffQueue = [];
+  if (state.screen === 'spotdiff') setupSpotDiffRound();
   render();
 }
 
@@ -661,6 +680,159 @@ function handleStory4Choice(slotKey, pickedId, ev, originBtn) {
 }
 
 /* =========================================================================
+   Module 7: 動物找不同 (Spot the Difference) Helpers
+   ========================================================================= */
+let spotDiffMissTimer = null;
+
+function setupSpotDiffRound(forcedId = null) {
+  resetTrialHelpers();
+  if (spotDiffMissTimer) { clearTimeout(spotDiffMissTimer); spotDiffMissTimer = null; }
+  let item = forcedId ? SPOT_DIFF_ITEMS.find((x) => x.id === forcedId) : null;
+  if (!item) {
+    const lv = state.settings.level;
+    if (!state.spotDiffQueue.length || state.spotDiffQueue._lv !== lv) {
+      const preferred = SPOT_DIFF_ITEMS.filter((it) => it.level === lv);
+      const rest = SPOT_DIFF_ITEMS.filter((it) => it.level !== lv);
+      state.spotDiffQueue = [...shuffle(preferred), ...shuffle(rest)];
+      state.spotDiffQueue._lv = lv;
+    }
+    item = state.spotDiffQueue.shift();
+  }
+  state.spotDiffCurrent = item;
+  state.spotDiffFoundIds = [];
+  state.spotDiffLastFoundId = '';
+  state.spotDiffRevealed = false;
+  state.spotDiffMistakes = 0;
+  state.spotDiffCompleted = false;
+  state.spotDiffScoredThisTrial = false;
+  state.spotDiffZoom = 1;
+  state.spotDiffPanX = 0;
+  state.spotDiffPanY = 0;
+  state.spotDiffMissPos = null;
+
+  if (state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto(item.prompt), 220);
+  }
+}
+
+function clampSpotDiffPan(frameEl) {
+  const z = state.spotDiffZoom || 1;
+  if (z <= 1.01) {
+    state.spotDiffPanX = 0;
+    state.spotDiffPanY = 0;
+    return;
+  }
+  const ref = frameEl || document.querySelector('.st-spotdiff-frame');
+  const vw = ref ? (ref.clientWidth || 320) : 320;
+  const vh = ref ? (ref.clientHeight || 240) : 240;
+  const maxX = Math.max(0, (vw * (z - 1)) / 2);
+  const maxY = Math.max(0, (vh * (z - 1)) / 2);
+  state.spotDiffPanX = Math.min(maxX, Math.max(-maxX, state.spotDiffPanX));
+  state.spotDiffPanY = Math.min(maxY, Math.max(-maxY, state.spotDiffPanY));
+}
+
+function applySpotDiffTransform(smooth = false) {
+  const z = state.spotDiffZoom || 1;
+  const px = state.spotDiffPanX || 0;
+  const py = state.spotDiffPanY || 0;
+  const tf = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${z.toFixed(3)})`;
+  const tr = smooth ? 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+  document.querySelectorAll('.st-spotdiff-canvas').forEach((c) => {
+    c.style.transition = tr;
+    c.style.transform = tf;
+  });
+  document.querySelectorAll('.st-spotdiff-frame').forEach((f) => {
+    f.classList.toggle('is-zoomed', z > 1.01);
+  });
+  const pctEl = document.getElementById('st-sd-zoom-pct');
+  if (pctEl) pctEl.textContent = `${Math.round(z * 100)}%`;
+  const outBtn = document.querySelector('[data-action="spotdiff-zoom-out"]');
+  if (outBtn) outBtn.disabled = z <= 1.01;
+  const inBtn = document.querySelector('[data-action="spotdiff-zoom-in"]');
+  if (inBtn) inBtn.disabled = z >= 2.99;
+}
+
+function setSpotDiffZoom(nextZoom, smooth = true, frameEl = null) {
+  state.spotDiffZoom = Math.min(3.0, Math.max(1.0, Number(nextZoom) || 1));
+  clampSpotDiffPan(frameEl);
+  applySpotDiffTransform(smooth);
+}
+
+function handleSpotDiffTap(frameEl, clientX, clientY) {
+  SFX.unlockAudio();
+  const item = state.spotDiffCurrent;
+  if (!item || state.spotDiffCompleted) return;
+  const canvasEl = frameEl.querySelector('.st-spotdiff-canvas');
+  if (!canvasEl) return;
+  const r = canvasEl.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+
+  const pctX = ((clientX - r.left) / r.width) * 100;
+  const pctY = ((clientY - r.top) / r.height) * 100;
+  if (pctX < 0 || pctX > 100 || pctY < 0 || pctY > 100) return;
+
+  const aspect = r.height / r.width;
+  const paneKey = frameEl.dataset.spotdiffPane || 'a';
+
+  const hit = item.diffs.find((d) => {
+    if (state.spotDiffFoundIds.includes(d.id)) return false;
+    const dx = pctX - d.x;
+    const dy = (pctY - d.y) * aspect;
+    return Math.hypot(dx, dy) <= d.r + 3.5;
+  });
+
+  if (hit) {
+    if (spotDiffMissTimer) { clearTimeout(spotDiffMissTimer); spotDiffMissTimer = null; }
+    state.spotDiffMissPos = null;
+    state.spotDiffFoundIds = [...state.spotDiffFoundIds, hit.id];
+    state.spotDiffLastFoundId = hit.id;
+    state.spotDiffRevealed = false;
+    state.promptLevel = 0;
+    spawnMiniBurst(clientX, clientY, ['#22C55E', '#FACC15', '#FFFFFF']);
+
+    if (state.spotDiffFoundIds.length >= item.diffs.length) {
+      state.spotDiffCompleted = true;
+      SFX.success();
+      if (!state.settings.scoringBar && !state.spotDiffScoredThisTrial) {
+        recordTrial('spotdiff', state.spotDiffMistakes > 0 ? 'prompt' : 'ind');
+        state.spotDiffScoredThisTrial = true;
+      }
+      render();
+      speakIfAuto(`好眼力呀！${item.diffs.length} 個唔同全部搵晒！${hit.sentence}`);
+      awardStar(frameEl);
+    } else {
+      SFX.pop();
+      if (state.settings.autoSpeak && !state.settings.expressiveMode) {
+        speakIfAuto(hit.sentence);
+      }
+      render();
+    }
+  } else {
+    // Check if tapping an already-found diff -> replay its sentence warmly
+    const already = item.diffs.find((d) => {
+      if (!state.spotDiffFoundIds.includes(d.id)) return false;
+      const dx = pctX - d.x;
+      const dy = (pctY - d.y) * aspect;
+      return Math.hypot(dx, dy) <= d.r + 2.5;
+    });
+    if (already) {
+      AUDIO.speak(already.sentence, state.settings.rate);
+      return;
+    }
+    state.spotDiffMistakes += 1;
+    SFX.gentleRetry();
+    state.spotDiffMissPos = { pane: paneKey, x: pctX, y: pctY };
+    if (spotDiffMissTimer) clearTimeout(spotDiffMissTimer);
+    render();
+    spotDiffMissTimer = setTimeout(() => {
+      state.spotDiffMissPos = null;
+      spotDiffMissTimer = null;
+      if (state.screen === 'spotdiff') render();
+    }, 620);
+  }
+}
+
+/* =========================================================================
    Reward Party
    ========================================================================= */
 let rewardCtaTimer = null;
@@ -714,6 +886,7 @@ function closeRewardAndReset() {
   if (state.screen === 'sequencing') setupSeqRound();
   if (state.screen === 'listen') setupListenRound();
   if (state.screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
+  if (state.screen === 'spotdiff') setupSpotDiffRound();
   render();
 }
 
@@ -788,6 +961,7 @@ function navigateTo(screen) {
   SFX.tap();
   AUDIO.cancel();
   RECORDER.reset();
+  ZOOM_VIEWER.close();
   state.recStatus = 'idle';
   state.focusTrayOpen = false;
   state.screen = screen;
@@ -797,6 +971,7 @@ function navigateTo(screen) {
   if (screen === 'sequencing') setupSeqRound();
   if (screen === 'listen') setupListenRound();
   if (screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
+  if (screen === 'spotdiff') setupSpotDiffRound();
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -813,8 +988,12 @@ function handleClinicalPrompt() {
     if (state.screen === 'sequencing') state.seqHadMistakeInTrial = true;
     if (state.screen === 'listen') state.listenMistakes = Math.max(state.listenMistakes, 1);
     if (state.screen === 'story4') state.story4HadMistakeInTrial = true;
+    if (state.screen === 'spotdiff') state.spotDiffMistakes = Math.max(state.spotDiffMistakes, 1);
   }
-  if (state.promptLevel === 2) {
+  if (state.promptLevel === 1 && state.screen === 'spotdiff' && state.spotDiffCurrent) {
+    const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
+    if (nextDiff?.regionHint) AUDIO.speak(nextDiff.regionHint, state.settings.rate);
+  } else if (state.promptLevel === 2) {
     let spoken = '';
     if (state.screen === 'wh' && state.whCurrent) spoken = state.whCurrent.clueHint || '';
     if (state.screen === 'listen' && state.listenSubMode === 'stick' && state.listenStickCurrent) spoken = state.listenStickCurrent.clueHint || '';
@@ -825,6 +1004,10 @@ function handleClinicalPrompt() {
     if (state.screen === 'story4' && state.story4Current) {
       const slot = STORY4_SLOTS[state.story4Step];
       if (slot) spoken = state.story4Current.clues?.[slot.key] || '';
+    }
+    if (state.screen === 'spotdiff' && state.spotDiffCurrent) {
+      const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
+      if (nextDiff) spoken = `${nextDiff.regionHint} ${nextDiff.clueHint}`;
     }
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   } else if (state.promptLevel === 3) {
@@ -842,6 +1025,10 @@ function handleClinicalPrompt() {
     }
     if (state.screen === 'story4' && state.story4Current) {
       spoken = state.story4Current.sentence;
+    }
+    if (state.screen === 'spotdiff' && state.spotDiffCurrent) {
+      const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
+      if (nextDiff) spoken = `睇吓閃緊嘅黃圈！${nextDiff.clueHint}`;
     }
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   }
@@ -1181,7 +1368,7 @@ function handleRiddleChoice(choiceId, ev, originBtn) {
 function handleClinicalScore(outcome) {
   SFX.unlockAudio();
   const mod = state.screen;
-  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4'].includes(mod)) return;
+  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4', 'spotdiff'].includes(mod)) return;
   recordTrial(mod, outcome);
   if (outcome === 'ind') showToast('✅ 已記錄：獨立完成');
   else if (outcome === 'prompt') showToast('🟡 已記錄：提示後完成');
@@ -1207,6 +1394,14 @@ function handleClinicalScore(outcome) {
       state.story4Completed = false;
       state.story4MistakesOnStep = 0;
     }
+    if (mod === 'spotdiff') {
+      state.spotDiffFoundIds = [];
+      state.spotDiffLastFoundId = '';
+      state.spotDiffRevealed = false;
+      state.spotDiffCompleted = false;
+      state.spotDiffMistakes = 0;
+      state.spotDiffMissPos = null;
+    }
   } else {
     if (mod === 'svo') { state.svoScoredThisTrial = true; setupSvoRound(); }
     if (mod === 'classifier') { state.clfScoredThisTrial = true; setupClfRound(); }
@@ -1214,6 +1409,7 @@ function handleClinicalScore(outcome) {
     if (mod === 'sequencing') { state.seqScoredThisTrial = true; setupSeqRound(); }
     if (mod === 'listen') { state.listenScoredThisTrial = true; setupListenRound(); }
     if (mod === 'story4') { state.story4ScoredThisTrial = true; setupStory4Round(); }
+    if (mod === 'spotdiff') { state.spotDiffScoredThisTrial = true; setupSpotDiffRound(); }
   }
   render();
 }
@@ -1319,6 +1515,7 @@ function render() {
     if (state.listenSubMode === 'riddle' && !state.riddleCurrent) setupListenRound();
   }
   if (state.screen === 'story4' && state.story4SubMode === 'guided' && !state.story4Current) setupStory4Round();
+  if (state.screen === 'spotdiff' && !state.spotDiffCurrent) setupSpotDiffRound();
 
   let main = '';
   if (state.screen === 'home') main = renderHome(state);
@@ -1328,7 +1525,9 @@ function render() {
   else if (state.screen === 'sequencing') main = renderSequencing(state, renderTextLabel);
   else if (state.screen === 'listen') main = renderListen(state, renderTextLabel);
   else if (state.screen === 'story4') main = renderStory4(state, renderTextLabel);
+  else if (state.screen === 'spotdiff') main = renderSpotDiff(state);
 
+  const activeZoomOverlay = root.querySelector('.st-zoom-overlay');
   root.innerHTML = `
     ${renderTopBar(state)}
     <main class="flex-1 flex flex-col">${main}</main>
@@ -1337,6 +1536,7 @@ function render() {
     ${renderConsoleModal(state)}
     ${renderPrintModal(state)}
   `;
+  if (activeZoomOverlay) root.appendChild(activeZoomOverlay);
 
   const lockBtn = document.getElementById('lock-btn');
   if (lockBtn) {
@@ -1447,11 +1647,66 @@ function cleanupListenDrag() {
   listenDrag.moved = false;
 }
 
+const sdCtrl = {
+  pointers: new Map(), // pointerId -> { x, y }
+  frameEl: null,
+  startX: 0, startY: 0,
+  startPanX: 0, startPanY: 0,
+  moved: false,
+  pinchStartDist: 0,
+  pinchStartZoom: 1,
+  pinching: false
+};
+
+function clearSpotDiffPointers() {
+  sdCtrl.pointers.clear();
+  sdCtrl.frameEl = null;
+  sdCtrl.moved = false;
+  sdCtrl.pinching = false;
+}
+
+function getSdPinchDist() {
+  const pts = Array.from(sdCtrl.pointers.values());
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+}
+
 const appRoot = document.getElementById('app');
 
+appRoot.addEventListener('wheel', (e) => {
+  if (state.screen !== 'spotdiff' || state.consoleOpen || state.rewardOpen || state.printOpen || ZOOM_VIEWER.isOpen()) return;
+  const frame = e.target.closest('.st-spotdiff-frame');
+  if (!frame) return;
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.25 : -0.25;
+  setSpotDiffZoom((state.spotDiffZoom || 1) + delta, false, frame);
+}, { passive: false });
+
 appRoot.addEventListener('pointerdown', (e) => {
-  if (state.consoleOpen || state.rewardOpen || state.printOpen) return;
+  if (state.consoleOpen || state.rewardOpen || state.printOpen || ZOOM_VIEWER.isOpen()) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+  if (state.screen === 'spotdiff') {
+    if (e.target.closest('[data-no-drag]')) return;
+    const frame = e.target.closest('.st-spotdiff-frame');
+    if (!frame) return;
+    sdCtrl.frameEl = frame;
+    sdCtrl.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (sdCtrl.pointers.size === 2) {
+      sdCtrl.pinching = true;
+      sdCtrl.moved = true;
+      sdCtrl.pinchStartDist = Math.max(10, getSdPinchDist());
+      sdCtrl.pinchStartZoom = state.spotDiffZoom || 1;
+    } else if (sdCtrl.pointers.size === 1) {
+      sdCtrl.pinching = false;
+      sdCtrl.moved = false;
+      sdCtrl.startX = e.clientX;
+      sdCtrl.startY = e.clientY;
+      sdCtrl.startPanX = state.spotDiffPanX || 0;
+      sdCtrl.startPanY = state.spotDiffPanY || 0;
+    }
+    return;
+  }
 
   if (state.screen === 'sequencing' && !state.seqCompleted) {
     if (e.target.closest('[data-no-drag]')) return;
@@ -1483,6 +1738,33 @@ appRoot.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (sdCtrl.pointers.has(e.pointerId)) {
+    sdCtrl.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (sdCtrl.pointers.size >= 2 && sdCtrl.pinching) {
+      e.preventDefault();
+      const d = getSdPinchDist();
+      if (d > 5) {
+        setSpotDiffZoom(sdCtrl.pinchStartZoom * (d / sdCtrl.pinchStartDist), false, sdCtrl.frameEl);
+      }
+      return;
+    }
+    if (sdCtrl.pointers.size === 1) {
+      const dx = e.clientX - sdCtrl.startX;
+      const dy = e.clientY - sdCtrl.startY;
+      if (!sdCtrl.moved && Math.hypot(dx, dy) >= 8) {
+        sdCtrl.moved = true;
+      }
+      if (sdCtrl.moved && (state.spotDiffZoom || 1) > 1.01) {
+        e.preventDefault();
+        state.spotDiffPanX = sdCtrl.startPanX + dx;
+        state.spotDiffPanY = sdCtrl.startPanY + dy;
+        clampSpotDiffPan(sdCtrl.frameEl);
+        applySpotDiffTransform(false);
+      }
+    }
+    return;
+  }
+
   if (seqDrag.cardEl && e.pointerId === seqDrag.pointerId) {
     if (!seqDrag.moved && Math.hypot(e.clientX - seqDrag.startX, e.clientY - seqDrag.startY) > 8) {
       seqDrag.moved = true;
@@ -1553,6 +1835,27 @@ window.addEventListener('pointermove', (e) => {
 }, { passive: false });
 
 function finishAnyDrag(e, cancelled = false) {
+  if (sdCtrl.pointers.has(e.pointerId)) {
+    const wasSingle = sdCtrl.pointers.size === 1 && !sdCtrl.pinching;
+    const wasTap = wasSingle && !sdCtrl.moved && !cancelled;
+    const frameEl = sdCtrl.frameEl;
+    sdCtrl.pointers.delete(e.pointerId);
+    if (sdCtrl.pointers.size < 2) sdCtrl.pinching = false;
+    if (sdCtrl.pointers.size === 1) {
+      const rem = Array.from(sdCtrl.pointers.values())[0];
+      sdCtrl.startX = rem.x;
+      sdCtrl.startY = rem.y;
+      sdCtrl.startPanX = state.spotDiffPanX || 0;
+      sdCtrl.startPanY = state.spotDiffPanY || 0;
+    } else if (sdCtrl.pointers.size === 0) {
+      clearSpotDiffPointers();
+      if (wasTap && frameEl) {
+        handleSpotDiffTap(frameEl, e.clientX, e.clientY);
+      }
+    }
+    return;
+  }
+
   if (seqDrag.cardEl && e.pointerId === seqDrag.pointerId) {
     const wasMoved = seqDrag.moved;
     const stepId = seqDrag.stepId;
@@ -1924,6 +2227,84 @@ appRoot.addEventListener('click', (e) => {
   if (act === 'story4-mix-toggle-text') {
     SFX.tap();
     state.story4Mix.hideText = !state.story4Mix.hideText;
+    return render();
+  }
+
+  /* Universal Zoom Lightbox Trigger */
+  if (act === 'zoom-open') {
+    e.stopPropagation();
+    SFX.unlockAudio();
+    SFX.tap();
+    const title = btn.dataset.title || '放大細睇圖卡';
+    if (btn.dataset.src) {
+      ZOOM_VIEWER.open({ title, src: btn.dataset.src });
+    } else {
+      const stage = btn.closest('.st-stage');
+      const inner = stage ? stage.querySelector('.st-scene-composer, .st-listen-stage, .st-story4-mix-stage') : null;
+      if (inner) {
+        const clone = inner.cloneNode(true);
+        clone.querySelectorAll('.st-zoom-fab').forEach((n) => n.remove());
+        ZOOM_VIEWER.open({ title, stageHtml: clone.outerHTML });
+      }
+    }
+    return;
+  }
+
+  /* Module 7: Spot the Difference (動物找不同) */
+  if (act === 'spotdiff-pick') {
+    SFX.tap();
+    AUDIO.cancel();
+    state.focusTrayOpen = false;
+    setupSpotDiffRound(btn.dataset.id);
+    return render();
+  }
+  if (act === 'spotdiff-zoom-in') {
+    SFX.tap();
+    setSpotDiffZoom((state.spotDiffZoom || 1) + 0.5, true);
+    return;
+  }
+  if (act === 'spotdiff-zoom-out') {
+    SFX.tap();
+    setSpotDiffZoom((state.spotDiffZoom || 1) - 0.5, true);
+    return;
+  }
+  if (act === 'spotdiff-zoom-reset') {
+    SFX.tap();
+    state.spotDiffPanX = 0;
+    state.spotDiffPanY = 0;
+    setSpotDiffZoom(1, true);
+    return;
+  }
+  if (act === 'spotdiff-replay-q' && state.spotDiffCurrent) {
+    SFX.unlockAudio();
+    const rem = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
+    const spoken = state.promptLevel >= 2 && rem
+      ? `${rem.regionHint} ${rem.clueHint}`
+      : (state.promptLevel === 1 && rem ? rem.regionHint : state.spotDiffCurrent.prompt);
+    return AUDIO.speak(spoken, state.settings.rate);
+  }
+  if (act === 'spotdiff-speak-diff' && state.spotDiffCurrent) {
+    SFX.unlockAudio();
+    const d = state.spotDiffCurrent.diffs.find((x) => x.id === btn.dataset.id);
+    if (d) AUDIO.speak(d.sentence, state.settings.rate);
+    return;
+  }
+  if (act === 'spotdiff-speak-all' && state.spotDiffCurrent) {
+    SFX.unlockAudio();
+    const all = state.spotDiffCurrent.diffs.map((d, i) => `第${i + 1}個：${d.sentence}`).join(' ');
+    return AUDIO.speak(all, state.settings.rate);
+  }
+  if (act === 'spotdiff-reveal-diff') {
+    SFX.tap();
+    state.spotDiffRevealed = true;
+    const d = state.spotDiffCurrent?.diffs.find((x) => x.id === state.spotDiffLastFoundId);
+    if (d) speakIfAuto(d.sentence);
+    return render();
+  }
+  if (act === 'spotdiff-next') {
+    SFX.tap();
+    AUDIO.cancel();
+    setupSpotDiffRound();
     return render();
   }
 

@@ -37,9 +37,10 @@ export function buildSessionReportText(state) {
   };
   const l = m.listen || { ind: 0, prompt: 0, retry: 0 };
   const s4 = m.story4 || { ind: 0, prompt: 0, retry: 0 };
-  const allInd = m.svo.ind + m.classifier.ind + m.wh.ind + m.sequencing.ind + l.ind + s4.ind;
-  const allPro = m.svo.prompt + m.classifier.prompt + m.wh.prompt + m.sequencing.prompt + l.prompt + s4.prompt;
-  const allRet = m.svo.retry + m.classifier.retry + m.wh.retry + m.sequencing.retry + l.retry + s4.retry;
+  const sd = m.spotdiff || { ind: 0, prompt: 0, retry: 0 };
+  const allInd = m.svo.ind + m.classifier.ind + m.wh.ind + m.sequencing.ind + l.ind + s4.ind + sd.ind;
+  const allPro = m.svo.prompt + m.classifier.prompt + m.wh.prompt + m.sequencing.prompt + l.prompt + s4.prompt + sd.prompt;
+  const allRet = m.svo.retry + m.classifier.retry + m.wh.retry + m.sequencing.retry + l.retry + s4.retry + sd.retry;
   const allTot = allInd + allPro + allRet;
   const allPct = allTot ? Math.round((allInd / allTot) * 100) : 0;
   const nowStr = new Date().toLocaleString('zh-HK');
@@ -56,6 +57,7 @@ export function buildSessionReportText(state) {
     fmt('排程序圖卡 (故事排序)', m.sequencing),
     fmt('童聽同貼・猜謎屋', l),
     fmt('時地人事故事屋 (四素句)', s4),
+    fmt('動物找不同 (視覺搜尋)', sd),
     `總計：共 ${allTot} 題｜獨立 ${allInd}｜提示 ${allPro}｜重試 ${allRet}（總獨立率 ${allPct}%）`,
     notesLine
   ].filter(Boolean).join('\n');
@@ -68,13 +70,15 @@ export function renderConsoleModal(state) {
   const st = state.stats;
   const listenStat = st.listen || { ind: 0, prompt: 0, retry: 0 };
   const story4Stat = st.story4 || { ind: 0, prompt: 0, retry: 0 };
-  const totInd = st.svo.ind + st.classifier.ind + st.wh.ind + st.sequencing.ind + listenStat.ind + story4Stat.ind;
+  const spotdiffStat = st.spotdiff || { ind: 0, prompt: 0, retry: 0 };
+  const totInd = st.svo.ind + st.classifier.ind + st.wh.ind + st.sequencing.ind + listenStat.ind + story4Stat.ind + spotdiffStat.ind;
   const totAll = (st.svo.ind + st.svo.prompt + st.svo.retry) +
                  (st.classifier.ind + st.classifier.prompt + st.classifier.retry) +
                  (st.wh.ind + st.wh.prompt + st.wh.retry) +
                  (st.sequencing.ind + st.sequencing.prompt + st.sequencing.retry) +
                  (listenStat.ind + listenStat.prompt + listenStat.retry) +
-                 (story4Stat.ind + story4Stat.prompt + story4Stat.retry);
+                 (story4Stat.ind + story4Stat.prompt + story4Stat.retry) +
+                 (spotdiffStat.ind + spotdiffStat.prompt + spotdiffStat.retry);
   const totPct = totAll ? Math.round((totInd / totAll) * 100) : 0;
 
   const user = state.authUser;
@@ -99,6 +103,8 @@ export function renderConsoleModal(state) {
           const lTot = lInd + (Number(rec.listenPrompt) || 0) + (Number(rec.listenRetry) || 0);
           const s4Ind = Number(rec.story4Ind) || 0;
           const s4Tot = s4Ind + (Number(rec.story4Prompt) || 0) + (Number(rec.story4Retry) || 0);
+          const sdInd = Number(rec.spotdiffInd) || 0;
+          const sdTot = sdInd + (Number(rec.spotdiffPrompt) || 0) + (Number(rec.spotdiffRetry) || 0);
           return `
           <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border text-xs font-bold" style="background:#FFFBF2;border-color:#EFE4D2;">
             <div class="min-w-0 flex-1 space-y-0.5">
@@ -109,7 +115,7 @@ export function renderConsoleModal(state) {
               </div>
               <div class="tabular-nums" style="color:#6E5C4E;">
                 ${esc(formatRecordDate(rec.createdAt))}・共 ${esc(rec.totalTrials)} 題
-                （拼句 ${esc(rec.svoInd)}/${esc(rec.svoInd + rec.svoPrompt + rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${esc(rec.clfInd + rec.clfPrompt + rec.clfRetry)}・問答 ${esc(rec.whInd)}/${esc(rec.whInd + rec.whPrompt + rec.whRetry)}・排序 ${esc(rec.seqInd)}/${esc(rec.seqInd + rec.seqPrompt + rec.seqRetry)}・聽貼 ${lInd}/${lTot}・四素 ${s4Ind}/${s4Tot}）
+                （拼句 ${esc(rec.svoInd)}/${esc(rec.svoInd + rec.svoPrompt + rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${esc(rec.clfInd + rec.clfPrompt + rec.clfRetry)}・問答 ${esc(rec.whInd)}/${esc(rec.whInd + rec.whPrompt + rec.whRetry)}・排序 ${esc(rec.seqInd)}/${esc(rec.seqInd + rec.seqPrompt + rec.seqRetry)}・聽貼 ${lInd}/${lTot}・四素 ${s4Ind}/${s4Tot}・找不同 ${sdInd}/${sdTot}）
               </div>
               ${rec.notes ? `<div class="break-words" style="color:#5E4C3E;">備註：${esc(rec.notes)}</div>` : ''}
             </div>
@@ -330,6 +336,7 @@ export function renderConsoleModal(state) {
             ${statRow('排程序圖卡 (故事排序)', st.sequencing)}
             ${statRow('童聽同貼・猜謎屋', listenStat)}
             ${statRow('時地人事故事屋 (四素句)', story4Stat)}
+            ${statRow('動物找不同 (視覺搜尋)', spotdiffStat)}
           </div>
 
           <div class="grid gap-2 sm:grid-cols-2">

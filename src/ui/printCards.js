@@ -7,6 +7,7 @@
 import { ANIMAL_LIST, VERBS, WHENS, DESCRIBES, HELPERS, OBJECTS, ANIMALS } from '../data/lexicon.js';
 import { SEQUENCING_STORIES } from '../data/sequencingItems.js';
 import { STORY4_ITEMS, STORY4_WHENS, STORY4_PLACES, STORY4_EVENTS } from '../data/story4Items.js';
+import { SPOT_DIFF_ITEMS } from '../data/spotDiffItems.js';
 import { ASSET_URLS, assetUrl } from '../engine/art.js';
 
 export const PRINT_DECKS = [
@@ -14,6 +15,7 @@ export const PRINT_DECKS = [
   { id: 'semantics',     label: '時間＋感受＋推論卡' },
   { id: 'sequencing',    label: '排程序故事卡' },
   { id: 'story4',        label: '時地人事故事卡' },
+  { id: 'spotdiff',      label: '動物找不同圖卡' },
   { id: 'objects',       label: '量詞物件卡' }
 ];
 
@@ -89,6 +91,28 @@ function buildCardsForDeck(deckId) {
       bd: '#8B5CF6',
       square: false
     }));
+  }
+  if (deckId === 'spotdiff') {
+    const out = [];
+    for (const item of SPOT_DIFF_ITEMS) {
+      out.push({
+        img: assetUrl(item.imgA),
+        title: `${item.title}（圖一）`,
+        sub: `共 ${item.diffs.length} 處不同・配對圖二`,
+        tag: `找不同 Lv ${item.level}・圖一`,
+        bd: '#D97706',
+        square: false
+      });
+      out.push({
+        img: assetUrl(item.imgB),
+        title: `${item.title}（圖二）`,
+        sub: item.diffs.map((d) => d.tag).join('・'),
+        tag: `找不同 Lv ${item.level}・圖二`,
+        bd: '#EA580C',
+        square: false
+      });
+    }
+    return out;
   }
   return Object.values(OBJECTS).map((o) => ({
     img: ASSET_URLS.object(o.id),

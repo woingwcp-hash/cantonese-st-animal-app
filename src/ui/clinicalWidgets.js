@@ -112,3 +112,19 @@ export function renderExpressiveCover({ recStatus, promptText = '先望住幅圖
     </div>
   `;
 }
+
+function escAttr(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export function renderZoomTriggerBtn({ title = '放大細睇圖卡', src = '', posClass = '' } = {}) {
+  return `
+    <button type="button" class="st-zoom-fab ${posClass}" data-no-drag="true" data-action="zoom-open" ${src ? `data-src="${escAttr(src)}"` : 'data-zoom-stage="true"'} data-title="${escAttr(title)}" aria-label="放大細睇圖片" title="放大細睇（支援拖放移動）">
+      <span aria-hidden="true">🔍</span><span class="hidden sm:inline">放大</span>
+    </button>
+  `;
+}

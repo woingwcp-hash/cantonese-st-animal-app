@@ -16,7 +16,8 @@ import {
   renderFocusDrawer,
   renderPromptBanner,
   renderExpressiveCover,
-  renderRecorderWidget
+  renderRecorderWidget,
+  renderZoomTriggerBtn
 } from './clinicalWidgets.js';
 
 function renderStickerImg(kind, itemId, sizeClass = 'w-14 h-14') {
@@ -158,6 +159,7 @@ export function renderListen(state, renderTextLabel) {
         </div>
 
         <div class="st-stage st-stage-listen max-w-[640px] mx-auto mb-3">
+          ${renderZoomTriggerBtn({ title: scene.name || '放大細睇場景' })}
           <div class="st-listen-stage">
             <img src="${ASSET_URLS.scene(scene.sceneKey)}" alt="${scene.name}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
             ${zonesHtml}

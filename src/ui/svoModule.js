@@ -17,7 +17,8 @@ import {
   renderFocusDrawer,
   renderPromptBanner,
   renderExpressiveCover,
-  renderRecorderWidget
+  renderRecorderWidget,
+  renderZoomTriggerBtn
 } from './clinicalWidgets.js';
 
 export function getSvoSlotsDef(structure) {
@@ -176,6 +177,7 @@ export function renderSvo(state, renderTextLabel) {
       <div class="st-container ${fadeCls}">
         ${headerAndPatterns}
         <div class="st-stage max-w-xl mx-auto mb-3">
+          ${renderZoomTriggerBtn({ title: previewSentence })}
           ${renderScene({
             animalId: fs.animal,
             verbId: fs.verb,
@@ -407,6 +409,7 @@ export function renderSvo(state, renderTextLabel) {
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-stage max-w-[540px] mx-auto mb-3">
+        ${renderZoomTriggerBtn({ title: state.svoCompleted ? `${fullSentenceParts.join(' ')}！` : '放大細睇圖卡' })}
         ${renderScene({
           animalId: item.animal,
           verbId: item.verb || null,

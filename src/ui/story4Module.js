@@ -32,7 +32,8 @@ import {
   renderFocusDrawer,
   renderPromptBanner,
   renderExpressiveCover,
-  renderRecorderWidget
+  renderRecorderWidget,
+  renderZoomTriggerBtn
 } from './clinicalWidgets.js';
 
 function renderEventThumb(eventObj, sizeClass = 'w-16 h-16 sm:w-20 sm:h-20') {
@@ -164,6 +165,7 @@ export function renderStory4(state, renderTextLabel) {
         })}
 
         <div class="st-stage max-w-[620px] mx-auto mb-3">
+          ${renderZoomTriggerBtn({ title: sentence, posClass: 'st-zoom-fab-bl' })}
           <div class="st-story4-mix-stage">
             <img src="${ASSET_URLS.scene(p.scene)}" alt="${p.label}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
             <div class="st-story4-mix-when">
@@ -397,6 +399,7 @@ export function renderStory4(state, renderTextLabel) {
       ${renderPromptBanner(state.promptLevel, clueText)}
 
       <div class="st-stage max-w-[560px] mx-auto mb-3">
+        ${renderZoomTriggerBtn({ title: item.title, src: assetUrl(item.img) })}
         <div class="st-scene-composer">
           <img src="${assetUrl(item.img)}" alt="${item.title}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
         </div>

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Assumed Data Model (v3.2):
+// Assumed Data Model (v3.3):
 // Collection therapistConfigs/{ownerId} (ID: Firebase Auth UID of owner) ->
 //   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
 //   level: int (required, 1..3)
@@ -31,7 +31,8 @@ rules_version = '2';
 //   seqInd, seqPrompt, seqRetry: int (required, 0..9999)
 //   listenInd, listenPrompt, listenRetry: int (required, 0..9999)
 //   story4Ind, story4Prompt, story4Retry: int (required, 0..9999)
-//   totalTrials: int (required, 0..179982, exact sum of 18 count fields)
+//   spotdiffInd, spotdiffPrompt, spotdiffRetry: int (required, 0..9999)
+//   totalTrials: int (required, 0..209979, exact sum of 21 count fields)
 //   accuracyPct: int (required, 0..100)
 //   notes: string (required, size <= 500)
 //   createdAt: timestamp (required, immutable, == request.time on create)
@@ -131,6 +132,7 @@ service cloud.firestore {
         'seqInd', 'seqPrompt', 'seqRetry',
         'listenInd', 'listenPrompt', 'listenRetry',
         'story4Ind', 'story4Prompt', 'story4Retry',
+        'spotdiffInd', 'spotdiffPrompt', 'spotdiffRetry',
         'totalTrials', 'accuracyPct', 'notes',
         'createdAt', 'updatedAt'
       ];
@@ -161,8 +163,11 @@ service cloud.firestore {
         && isValidCount(data.story4Ind)
         && isValidCount(data.story4Prompt)
         && isValidCount(data.story4Retry)
+        && isValidCount(data.spotdiffInd)
+        && isValidCount(data.spotdiffPrompt)
+        && isValidCount(data.spotdiffRetry)
         && data.totalTrials is int
-        && data.totalTrials >= 0 && data.totalTrials <= 179982
+        && data.totalTrials >= 0 && data.totalTrials <= 209979
         && data.totalTrials == (
           data.svoInd + data.svoPrompt + data.svoRetry
           + data.clfInd + data.clfPrompt + data.clfRetry
@@ -170,6 +175,7 @@ service cloud.firestore {
           + data.seqInd + data.seqPrompt + data.seqRetry
           + data.listenInd + data.listenPrompt + data.listenRetry
           + data.story4Ind + data.story4Prompt + data.story4Retry
+          + data.spotdiffInd + data.spotdiffPrompt + data.spotdiffRetry
         )
         && data.accuracyPct is int
         && data.accuracyPct >= 0 && data.accuracyPct <= 100

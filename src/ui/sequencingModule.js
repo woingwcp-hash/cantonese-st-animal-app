@@ -124,6 +124,9 @@ export function renderSequencing(state, renderTextLabel) {
           const isWig = state.seqWiggleId === step.id;
           return `
             <div role="button" tabindex="0" class="st-seq-choice ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-seq-drag-id="${step.id}" data-action="seq-card-tap" data-id="${step.id}">
+              <button type="button" class="st-card-zoom-btn" data-no-drag="true" data-action="zoom-open" data-src="${assetUrl(step.img)}" data-title="${step.caption}" aria-label="放大${step.caption}" title="放大細睇">
+                <span aria-hidden="true">🔍</span>
+              </button>
               <button type="button" class="st-card-speak-btn" data-no-drag="true" data-action="seq-speak-card" data-id="${step.id}" aria-label="讀出${step.caption}">
                 ${renderSpeakerSvg('w-4 h-4')}
               </button>

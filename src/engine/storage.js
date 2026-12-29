@@ -31,6 +31,7 @@ export function emptyStats() {
     wh:         { ind: 0, prompt: 0, retry: 0 },
     sequencing: { ind: 0, prompt: 0, retry: 0 },
     listen:     { ind: 0, prompt: 0, retry: 0 },
-    story4:     { ind: 0, prompt: 0, retry: 0 }
+    story4:     { ind: 0, prompt: 0, retry: 0 },
+    spotdiff:   { ind: 0, prompt: 0, retry: 0 }
   };
 }

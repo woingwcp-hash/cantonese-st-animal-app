@@ -30,7 +30,7 @@ export function renderHome(state) {
         </div>
       </section>
 
-      <section class="st-home-grid-6 mb-6">
+      <section class="st-home-grid-7 mb-6">
         <button type="button" class="st-module-card" data-action="nav" data-screen="svo" style="border-color:#FDBA74;background:linear-gradient(180deg,#FFFFFF 0%,#FFF9F2 100%);">
           <div class="flex items-center justify-center gap-1 h-24">
             <img src="${ASSET_URLS.action('dog_eat_bread')}" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
@@ -111,6 +111,21 @@ export function renderHome(state) {
             <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">🔵 地</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">🟠 人</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">🟡 事</span>
+          </div>
+        </button>
+
+        <button type="button" class="st-module-card st-module-featured" data-action="nav" data-screen="spotdiff" style="border-color:#FCD34D;background:linear-gradient(135deg,#FFFBEB 0%,#FFFFFF 55%,#FEF3C7 100%);">
+          <div class="flex items-center justify-center gap-2 h-24">
+            <img src="${ASSET_URLS.spotdiff('sd_picnic_a')}" alt="公園野餐找不同" class="w-[92px] h-[69px] rounded-xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
+            <span class="text-2xl font-black" style="color:#D97706;">VS</span>
+            <img src="${ASSET_URLS.spotdiff('sd_teahouse_a')}" alt="茶樓飲茶找不同" class="w-[92px] h-[69px] rounded-xl object-cover border-2 border-white shadow-md rotate-2" draggable="false" />
+          </div>
+          <div class="text-xl font-black" style="color:#9A3412;">🔎 動物找不同</div>
+          <div class="text-sm font-bold" style="color:#5E4C3E;">iPad 同步放大拖動・6 大繪本場景・粵語對比句式表達</div>
+          <div class="flex flex-wrap justify-center gap-1.5 mt-1">
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold" style="background:#FEF3C7;color:#92400E;border:2px solid #F59E0B;">🔍 同步放大拖放</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">有／冇・顏色・數量</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">3–5 處分別</span>
           </div>
         </button>
       </section>
