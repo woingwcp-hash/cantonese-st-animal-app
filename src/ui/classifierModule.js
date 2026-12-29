@@ -12,7 +12,8 @@ import {
   renderFocusDrawer,
   renderPromptBanner,
   renderExpressiveCover,
-  renderRecorderWidget
+  renderRecorderWidget,
+  renderEmphasisBtn
 } from './clinicalWidgets.js';
 
 export function renderClassifier(state) {
@@ -90,7 +91,8 @@ export function renderClassifier(state) {
               ${renderSpeakerSvg('w-5 h-5')}
               <span>跟我講一次</span>
             </button>
-            ${renderRecorderWidget(state.recStatus)}
+            ${renderEmphasisBtn('clf-replay-emph', '🎯 重讀量詞')}
+            ${renderRecorderWidget(state.recStatus, customerId)}
             <button type="button" class="st-btn st-btn-green" data-action="clf-next">
               <span>下一題 →</span>
             </button>

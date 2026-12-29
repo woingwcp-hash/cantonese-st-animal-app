@@ -28,6 +28,12 @@ export function renderTopBar(state) {
           <span class="inline-flex items-center px-1.5 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#FEF3C7;color:#92400E;border:2px solid #FDE68A;">
             ${lvShort}<span class="hidden md:inline">${lvAge}</span>
           </span>
+          ${(() => {
+            const prof = state.activeProfileId && (state.profiles || []).find((p) => p.id === state.activeProfileId);
+            if (!prof) return '';
+            const safeName = String(prof.name || '').replace(/[<>&"']/g, '').slice(0, 10);
+            return `<button type="button" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap cursor-pointer" style="background:#F0FDFA;color:#115E59;border:2px solid #5EEAD4;" data-action="open-console-profiles" title="切換小朋友檔案"><span>${prof.avatar || '🐾'}</span><span>${safeName}</span></button>`;
+          })()}
         </div>
 
         <div class="st-token-board" title="儲滿 5 粒星開派對！">

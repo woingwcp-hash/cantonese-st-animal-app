@@ -1,60 +1,54 @@
 rules_version = '2';
 
-// Assumed Data Model (v3.3):
+// Assumed Data Model (v4.0):
 // Collection therapistConfigs/{ownerId} (ID: Firebase Auth UID of owner) ->
-//   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
 //   level: int (required, 1..3)
 //   svoStructure: string (required, 'sv' | 'svo' | 'go_place_act' | 's_desc' | 'when_svo' | 'spvo' | 'free')
 //   activeClassifiers: list<string> (required, size 2..6, subset of ['隻','條','個','本','杯','粒'], unique)
 //   activeWhTypes: list<string> (required, size 1..6, subset of ['who','what_doing','where','when','why','infer'], unique)
 //   seqCategory: string (required, 'routine' | 'story')
 //   sequencingSteps: int (required, 2..5)
-//   autoSpeak: bool (required)
-//   expressiveMode: bool (required)
-//   fadeColors: bool (required)
-//   kidFocusMode: bool (required)
+//   autoSpeak, expressiveMode, fadeColors, kidFocusMode, emphasisMode: bool (required)
 //   rate: number (required, 0.5..1.5)
 //   textMode: string (required, 'none' | 'text' | 'jyutping')
-//   lowMotion: bool (required)
-//   scoringBar: bool (required)
+//   lowMotion, scoringBar: bool (required)
 //   stars: int (required, 0..5)
 //   createdAt: timestamp (required, immutable, == request.time on create)
 //   updatedAt: timestamp (required, == request.time on create and update)
 //
-// Collection sessionRecords/{recordId} (ID: auto-generated) ->
-//   ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+// Collection sessionRecords/{recordId} (ID: auto-generated, append-only) ->
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
 //   childLabel: string (required, size <= 60)
 //   level: int (required, 1..3)
-//   svoInd, svoPrompt, svoRetry: int (required, 0..9999)
-//   clfInd, clfPrompt, clfRetry: int (required, 0..9999)
-//   whInd, whPrompt, whRetry: int (required, 0..9999)
-//   seqInd, seqPrompt, seqRetry: int (required, 0..9999)
-//   listenInd, listenPrompt, listenRetry: int (required, 0..9999)
-//   story4Ind, story4Prompt, story4Retry: int (required, 0..9999)
-//   spotdiffInd, spotdiffPrompt, spotdiffRetry: int (required, 0..9999)
-//   totalTrials: int (required, 0..209979, exact sum of 21 count fields)
-//   accuracyPct: int (required, 0..100)
+//   svo/clf/wh/seq/listen/story4/spotdiff/social/concept {Ind,Prompt,Retry}: 27 ints (required, 0..9999)
+//   totalTrials: int (required, 0..269973, exact sum of 27 count fields)
+//   accuracyPct: int (required, 0..100, exact Math.round(totalInd/totalTrials*100))
 //   notes: string (required, size <= 500)
+//   createdAt, updatedAt: timestamp (required, == request.time on create)
+//
+// Collection childProfiles/{profileId} (ID: auto-generated) ->
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   name: string (required, size 1..40)
+//   avatar: string (required, size 1..16)
+//   level: int (required, 1..3)
+//   svoStructure, activeClassifiers, activeWhTypes, seqCategory, sequencingSteps
+//   kidFocusMode, expressiveMode, fadeColors, emphasisMode: bool (required)
+//   notes: string (required, size <= 240)
 //   createdAt: timestamp (required, immutable, == request.time on create)
 //   updatedAt: timestamp (required, == request.time on create and update)
 //
 // Access Matrix:
-// - /therapistConfigs/{ownerId}:
-//     get: owner only (isOwner(ownerId))
-//     list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
-//     delete: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid)
-//     create: owner only (isOwner(ownerId) && request.resource.data.ownerId == request.auth.uid && isValidTherapistConfig && createdAt/updatedAt == request.time)
-//     update: owner only (isOwner(ownerId) && resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidTherapistConfig && updatedAt == request.time)
-// - /sessionRecords/{recordId}:
-//     get, list, delete: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
-//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidSessionRecord && createdAt/updatedAt == request.time)
-//     update: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid && immutable ownerId/createdAt && isValidSessionRecord && updatedAt == request.time)
+// - /therapistConfigs/{ownerId}: owner only get/list/create/update/delete
+// - /sessionRecords/{recordId}: owner only get/list/create/delete (update denied: append-only)
+// - /childProfiles/{profileId}: owner only get/list/create/update/delete
 // - All other paths: denied by default.
 
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     function isOwner(userId) {
@@ -77,19 +71,8 @@ service cloud.firestore {
       return val is int && val >= 0 && val <= 9999;
     }
 
-    function isValidTherapistConfig(data) {
-      let allowed = [
-        'ownerId', 'level', 'svoStructure', 'activeClassifiers', 'activeWhTypes',
-        'seqCategory', 'sequencingSteps', 'autoSpeak', 'expressiveMode', 'fadeColors',
-        'kidFocusMode', 'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
-        'createdAt', 'updatedAt'
-      ];
-      return hasRequiredFields(data, allowed)
-        && hasOnlyAllowedFields(data, allowed)
-        && data.ownerId is string
-        && data.ownerId.size() > 0
-        && data.ownerId.size() <= 128
-        && data.level is int
+    function isValidTargetPrefs(data) {
+      return data.level is int
         && data.level >= 1 && data.level <= 3
         && data.svoStructure is string
         && data.svoStructure in ['sv', 'svo', 'go_place_act', 's_desc', 'when_svo', 'spvo', 'free']
@@ -107,10 +90,26 @@ service cloud.firestore {
         && data.seqCategory in ['routine', 'story']
         && data.sequencingSteps is int
         && data.sequencingSteps >= 2 && data.sequencingSteps <= 5
-        && data.autoSpeak is bool
         && data.expressiveMode is bool
         && data.fadeColors is bool
         && data.kidFocusMode is bool
+        && data.emphasisMode is bool;
+    }
+
+    function isValidTherapistConfig(data) {
+      let allowed = [
+        'ownerId', 'level', 'svoStructure', 'activeClassifiers', 'activeWhTypes',
+        'seqCategory', 'sequencingSteps', 'autoSpeak', 'expressiveMode', 'fadeColors',
+        'kidFocusMode', 'emphasisMode', 'rate', 'textMode', 'lowMotion', 'scoringBar', 'stars',
+        'createdAt', 'updatedAt'
+      ];
+      return hasRequiredFields(data, allowed)
+        && hasOnlyAllowedFields(data, allowed)
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && isValidTargetPrefs(data)
+        && data.autoSpeak is bool
         && data.rate is number
         && data.rate >= 0.5 && data.rate <= 1.5
         && data.textMode is string
@@ -133,6 +132,8 @@ service cloud.firestore {
         'listenInd', 'listenPrompt', 'listenRetry',
         'story4Ind', 'story4Prompt', 'story4Retry',
         'spotdiffInd', 'spotdiffPrompt', 'spotdiffRetry',
+        'socialInd', 'socialPrompt', 'socialRetry',
+        'conceptInd', 'conceptPrompt', 'conceptRetry',
         'totalTrials', 'accuracyPct', 'notes',
         'createdAt', 'updatedAt'
       ];
@@ -145,29 +146,17 @@ service cloud.firestore {
         && data.childLabel.size() <= 60
         && data.level is int
         && data.level >= 1 && data.level <= 3
-        && isValidCount(data.svoInd)
-        && isValidCount(data.svoPrompt)
-        && isValidCount(data.svoRetry)
-        && isValidCount(data.clfInd)
-        && isValidCount(data.clfPrompt)
-        && isValidCount(data.clfRetry)
-        && isValidCount(data.whInd)
-        && isValidCount(data.whPrompt)
-        && isValidCount(data.whRetry)
-        && isValidCount(data.seqInd)
-        && isValidCount(data.seqPrompt)
-        && isValidCount(data.seqRetry)
-        && isValidCount(data.listenInd)
-        && isValidCount(data.listenPrompt)
-        && isValidCount(data.listenRetry)
-        && isValidCount(data.story4Ind)
-        && isValidCount(data.story4Prompt)
-        && isValidCount(data.story4Retry)
-        && isValidCount(data.spotdiffInd)
-        && isValidCount(data.spotdiffPrompt)
-        && isValidCount(data.spotdiffRetry)
+        && isValidCount(data.svoInd) && isValidCount(data.svoPrompt) && isValidCount(data.svoRetry)
+        && isValidCount(data.clfInd) && isValidCount(data.clfPrompt) && isValidCount(data.clfRetry)
+        && isValidCount(data.whInd) && isValidCount(data.whPrompt) && isValidCount(data.whRetry)
+        && isValidCount(data.seqInd) && isValidCount(data.seqPrompt) && isValidCount(data.seqRetry)
+        && isValidCount(data.listenInd) && isValidCount(data.listenPrompt) && isValidCount(data.listenRetry)
+        && isValidCount(data.story4Ind) && isValidCount(data.story4Prompt) && isValidCount(data.story4Retry)
+        && isValidCount(data.spotdiffInd) && isValidCount(data.spotdiffPrompt) && isValidCount(data.spotdiffRetry)
+        && isValidCount(data.socialInd) && isValidCount(data.socialPrompt) && isValidCount(data.socialRetry)
+        && isValidCount(data.conceptInd) && isValidCount(data.conceptPrompt) && isValidCount(data.conceptRetry)
         && data.totalTrials is int
-        && data.totalTrials >= 0 && data.totalTrials <= 209979
+        && data.totalTrials >= 0 && data.totalTrials <= 269973
         && data.totalTrials == (
           data.svoInd + data.svoPrompt + data.svoRetry
           + data.clfInd + data.clfPrompt + data.clfRetry
@@ -176,18 +165,61 @@ service cloud.firestore {
           + data.listenInd + data.listenPrompt + data.listenRetry
           + data.story4Ind + data.story4Prompt + data.story4Retry
           + data.spotdiffInd + data.spotdiffPrompt + data.spotdiffRetry
+          + data.socialInd + data.socialPrompt + data.socialRetry
+          + data.conceptInd + data.conceptPrompt + data.conceptRetry
         )
         && data.accuracyPct is int
         && data.accuracyPct >= 0 && data.accuracyPct <= 100
+        && (
+          data.totalTrials == 0
+            ? data.accuracyPct == 0
+            : (
+              200 * (
+                data.svoInd + data.clfInd + data.whInd + data.seqInd
+                + data.listenInd + data.story4Ind + data.spotdiffInd
+                + data.socialInd + data.conceptInd
+              ) >= (2 * data.accuracyPct - 1) * data.totalTrials
+              && 200 * (
+                data.svoInd + data.clfInd + data.whInd + data.seqInd
+                + data.listenInd + data.story4Ind + data.spotdiffInd
+                + data.socialInd + data.conceptInd
+              ) < (2 * data.accuracyPct + 1) * data.totalTrials
+            )
+        )
         && data.notes is string
         && data.notes.size() <= 500
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+    function isValidChildProfile(data) {
+      let allowed = [
+        'ownerId', 'name', 'avatar', 'level', 'svoStructure',
+        'activeClassifiers', 'activeWhTypes', 'seqCategory', 'sequencingSteps',
+        'kidFocusMode', 'expressiveMode', 'fadeColors', 'emphasisMode',
+        'notes', 'createdAt', 'updatedAt'
+      ];
+      return hasRequiredFields(data, allowed)
+        && hasOnlyAllowedFields(data, allowed)
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 40
+        && data.avatar is string
+        && data.avatar.size() > 0
+        && data.avatar.size() <= 16
+        && isValidTargetPrefs(data)
+        && data.notes is string
+        && data.notes.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /therapistConfigs/{ownerId} {
       allow get: if isOwner(ownerId);
-      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow list: if false;
       allow create: if isOwner(ownerId)
         && request.resource.data.ownerId == request.auth.uid
         && isValidTherapistConfig(request.resource.data)
@@ -208,10 +240,21 @@ service cloud.firestore {
         && isValidSessionRecord(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /childProfiles/{profileId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidChildProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
-        && isValidSessionRecord(request.resource.data)
+        && isValidChildProfile(request.resource.data)
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
     }

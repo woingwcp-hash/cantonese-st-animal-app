@@ -7,6 +7,8 @@ export const AUDIO = (() => {
   let selectedVoiceURI = '';
   let sequenceTimers = [];
   let sequenceToken = 0;
+  let customVoiceResolver = null;
+  let customAudioEl = null;
 
   function isCantoneseVoice(v) {
     return /zh[-_]hk|yue/i.test(v.lang || '') ||
@@ -29,6 +31,13 @@ export const AUDIO = (() => {
     } catch (e) {}
   }
 
+  function stopCustomAudio() {
+    if (customAudioEl) {
+      try { customAudioEl.pause(); customAudioEl.currentTime = 0; } catch {}
+      customAudioEl = null;
+    }
+  }
+
   function clearSeq() {
     sequenceToken += 1;
     sequenceTimers.forEach((id) => clearTimeout(id));
@@ -37,6 +46,7 @@ export const AUDIO = (() => {
 
   function cancel() {
     clearSeq();
+    stopCustomAudio();
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) {}
@@ -46,7 +56,7 @@ export const AUDIO = (() => {
     return voices.find((v) => v.voiceURI === selectedVoiceURI) || null;
   }
 
-  function speak(text, rate = 0.85, onEnd) {
+  function speakRaw(text, rate = 0.85, pitch = 1.04, onEnd) {
     try {
       if (!('speechSynthesis' in window)) {
         if (onEnd) setTimeout(onEnd, 350);
@@ -58,7 +68,7 @@ export const AUDIO = (() => {
       u.lang = v && v.lang ? v.lang : 'zh-HK';
       if (v) u.voice = v;
       u.rate = rate;
-      u.pitch = 1.04;
+      u.pitch = pitch;
       let finished = false;
       const done = () => {
         if (!finished) {
@@ -73,6 +83,84 @@ export const AUDIO = (() => {
     } catch (e) {
       if (onEnd) setTimeout(onEnd, 300);
     }
+  }
+
+  function speak(text, rate = 0.85, onEnd) {
+    stopCustomAudio();
+    try {
+      if (typeof customVoiceResolver === 'function') {
+        const customUrl = customVoiceResolver(text);
+        if (customUrl) {
+          try {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          } catch {}
+          let finished = false;
+          const done = () => {
+            if (!finished) {
+              finished = true;
+              customAudioEl = null;
+              if (onEnd) onEnd();
+            }
+          };
+          customAudioEl = new Audio(customUrl);
+          customAudioEl.onended = done;
+          customAudioEl.onerror = done;
+          customAudioEl.play().catch(() => {
+            speakRaw(text, rate, 1.04, onEnd);
+          });
+          return;
+        }
+      }
+    } catch {}
+    speakRaw(text, rate, 1.04, onEnd);
+  }
+
+  /* Speak segments slowing and brightening emphasized target keywords (量詞／連詞／否定詞) */
+  function speakWithEmphasis(segments, rate = 0.72, onEnd) {
+    cancel();
+    const list = (segments || []).filter((s) => s && s.text);
+    if (!list.length) {
+      if (onEnd) onEnd();
+      return;
+    }
+    const myToken = sequenceToken;
+    let idx = 0;
+
+    function next() {
+      if (myToken !== sequenceToken) return;
+      if (idx >= list.length) {
+        if (onEnd) onEnd();
+        return;
+      }
+      const seg = list[idx];
+      idx += 1;
+      const isEmph = Boolean(seg.emphasis);
+      const segRate = isEmph ? Math.max(0.55, rate - 0.14) : rate;
+      const segPitch = isEmph ? 1.12 : 1.02;
+      const leadMs = isEmph ? 180 : 0;
+      const tailMs = seg.pauseMs != null ? seg.pauseMs : (isEmph ? 220 : 60);
+
+      let advanced = false;
+      const advance = () => {
+        if (advanced || myToken !== sequenceToken) return;
+        advanced = true;
+        const t = setTimeout(next, tailMs);
+        sequenceTimers.push(t);
+      };
+      const go = () => {
+        if (myToken !== sequenceToken) return;
+        speakRaw(seg.text, segRate, segPitch, advance);
+        const safety = setTimeout(advance, Math.max(680, seg.text.length * 460 + 320));
+        sequenceTimers.push(safety);
+      };
+      if (leadMs > 0) {
+        const lt = setTimeout(go, leadMs);
+        sequenceTimers.push(lt);
+      } else {
+        go();
+      }
+    }
+    next();
   }
 
   /* Sequential highlighter + narration with safety fallback timers */
@@ -131,12 +219,14 @@ export const AUDIO = (() => {
     getVoices: () => voices.slice(),
     getSelectedURI: () => selectedVoiceURI,
     setSelectedURI: (uri) => { selectedVoiceURI = uri; },
+    setCustomVoiceResolver: (fn) => { customVoiceResolver = fn; },
     hasCantoneseVoice: () => voices.some(isCantoneseVoice),
     getSelectedVoiceName: () => {
       const v = getChosenVoice();
       return v ? `${v.name} (${v.lang})` : '系統預設 (zh-HK)';
     },
     speak,
+    speakWithEmphasis,
     speakSentenceSequence,
     cancel
   };

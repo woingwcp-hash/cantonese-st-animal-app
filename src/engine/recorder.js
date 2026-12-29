@@ -8,9 +8,15 @@ export const RECORDER = (() => {
   let mediaRecorder = null;
   let stream = null;
   let chunks = [];
+  let lastBlob = null;
   let blobUrl = '';
   let audioEl = null;
   let autoStopTimer = null;
+  let audioCtx = null;
+  let analyser = null;
+  let meterRaf = null;
+  let lastMeterTick = 0;
+  let onLevelCb = null;
   let status = 'idle'; // 'idle' | 'recording' | 'ready' | 'playing' | 'denied'
   let onStatusCb = null;
 
@@ -19,7 +25,59 @@ export const RECORDER = (() => {
     if (typeof onStatusCb === 'function') onStatusCb(status);
   }
 
+  function stopMeter() {
+    if (meterRaf) {
+      try { cancelAnimationFrame(meterRaf); } catch {}
+      meterRaf = null;
+    }
+    if (audioCtx) {
+      try { audioCtx.close(); } catch {}
+      audioCtx = null;
+    }
+    analyser = null;
+    if (typeof onLevelCb === 'function') {
+      try { onLevelCb(0); } catch {}
+    }
+    onLevelCb = null;
+  }
+
+  function startMeter(activeStream, levelCb) {
+    stopMeter();
+    onLevelCb = typeof levelCb === 'function' ? levelCb : null;
+    if (!onLevelCb) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const src = audioCtx.createMediaStreamSource(activeStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const buf = new Uint8Array(analyser.fftSize);
+      const tick = (now) => {
+        if (!analyser || !audioCtx) return;
+        if (now - lastMeterTick >= 55) {
+          lastMeterTick = now;
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / buf.length);
+          const norm = Math.min(1, Math.max(0, rms * 4.5));
+          if (typeof onLevelCb === 'function') onLevelCb(norm);
+        }
+        meterRaf = requestAnimationFrame(tick);
+      };
+      meterRaf = requestAnimationFrame(tick);
+    } catch {
+      stopMeter();
+    }
+  }
+
   function releaseStream() {
+    stopMeter();
     if (stream) {
       stream.getTracks().forEach((t) => {
         try { t.stop(); } catch {}
@@ -41,7 +99,7 @@ export const RECORDER = (() => {
       typeof MediaRecorder !== 'undefined';
   }
 
-  async function start(cb) {
+  async function start(cb, onLevel, maxMs = 12000) {
     onStatusCb = cb || onStatusCb;
     if (!isSupported()) {
       setStatus('denied');
@@ -58,7 +116,9 @@ export const RECORDER = (() => {
         blobUrl = '';
       }
       chunks = [];
+      lastBlob = null;
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      startMeter(stream, onLevel);
       mediaRecorder = new MediaRecorder(stream);
       mediaRecorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) chunks.push(ev.data);
@@ -68,8 +128,8 @@ export const RECORDER = (() => {
         releaseStream();
         if (chunks.length) {
           const mime = mediaRecorder && mediaRecorder.mimeType ? mediaRecorder.mimeType : 'audio/webm';
-          const blob = new Blob(chunks, { type: mime });
-          blobUrl = URL.createObjectURL(blob);
+          lastBlob = new Blob(chunks, { type: mime });
+          blobUrl = URL.createObjectURL(lastBlob);
           setStatus('ready');
         } else {
           setStatus('idle');
@@ -86,7 +146,7 @@ export const RECORDER = (() => {
       setStatus('recording');
       autoStopTimer = setTimeout(() => {
         stop();
-      }, 12000);
+      }, maxMs);
     } catch {
       releaseStream();
       mediaRecorder = null;
@@ -139,6 +199,7 @@ export const RECORDER = (() => {
     mediaRecorder = null;
     releaseStream();
     chunks = [];
+    lastBlob = null;
     if (blobUrl) {
       try { URL.revokeObjectURL(blobUrl); } catch {}
       blobUrl = '';
@@ -150,6 +211,7 @@ export const RECORDER = (() => {
     isSupported,
     getStatus: () => status,
     hasRecording: () => Boolean(blobUrl),
+    getLastBlob: () => lastBlob,
     start,
     stop,
     play,

@@ -2041,9 +2041,286 @@ html, body {
   100% { transform: translate(-50%, -50%) scale(1.55); opacity: 0; }
 }
 
+/* =========================================================================
+   v4.0 Flagship Upgrades: 3x3 Home Grid, Voice-Reactive Pet, Visual Schedule,
+   SpotDiff Twin Loupe, Social Pragmatics, Concepts, Profiles & Sparkline
+   (Strictly scoped to .st-app; ZERO :root declarations)
+   ========================================================================= */
+
+/* Home 9-Module Symmetric Grid (1-col mobile, 2-col tablet, 3x3 iPad/Desktop) */
+.st-app .st-home-grid-9 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .st-app .st-home-grid-9 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (min-width: 960px) {
+  .st-app .st-home-grid-9 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Voice-Reactive Animal Pet & Volume Meter */
+.st-app .st-voice-pet-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  border: 2px solid #FDBA74;
+  box-shadow: 0 3px 10px rgba(249, 115, 22, 0.16);
+}
+.st-app .st-voice-pet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease;
+}
+.st-app .st-voice-pet.is-talking {
+  animation: happyBounce 0.45s ease-in-out infinite;
+}
+.st-app .st-voice-meter {
+  width: 96px;
+  height: 10px;
+  border-radius: 999px;
+  background: #FFEDD5;
+  overflow: hidden;
+  border: 1.5px solid #FB923C;
+}
+.st-app .st-voice-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4ADE80 0%, #FACC15 65%, #F97316 100%);
+  transition: width 0.06s linear;
+}
+
+/* First-Then Visual Schedule Bar */
+.st-app .st-schedule-bar {
+  max-width: 1160px;
+  width: 100%;
+  margin: 6px auto 0;
+  padding: 6px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(90deg, #FFFBEB 0%, #F0FDFA 100%);
+  border: 2px solid #FCD34D;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(120, 88, 52, 0.08);
+}
+.st-app .st-schedule-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.st-app .st-schedule-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 2px solid #E5D5BF;
+  background: #FFFFFF;
+  color: #5E4C3E;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.st-app .st-schedule-step.is-active {
+  border-color: #F59E0B;
+  background: #FEF3C7;
+  color: #78350F;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+}
+.st-app .st-schedule-step.is-done {
+  border-color: #22C55E;
+  background: #DCFCE7;
+  color: #14532D;
+}
+.st-app .st-schedule-step.is-party {
+  cursor: default;
+  border-style: dashed;
+  border-color: #F472B6;
+  background: #FDF2F8;
+  color: #9D174D;
+}
+
+/* SpotDiff Twin Magnifying Loupe */
+.st-app .st-sd-zoom-btn.is-loupe-on {
+  background: #0D9488;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+.st-app .st-spotdiff-frame.is-loupe-mode {
+  cursor: none;
+}
+.st-app .st-sd-loupe {
+  display: none;
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 999px;
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 0 0 3px #0D9488, 0 12px 26px rgba(0, 0, 0, 0.35);
+  background-repeat: no-repeat;
+  background-size: 240% 240%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 15;
+}
+.st-app .st-sd-loupe::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: rgba(13, 148, 136, 0.55);
+  transform: translate(-50%, -50%);
+}
+.st-app .st-sd-loupe.is-visible {
+  display: block;
+}
+
+/* Module 8: Social Pragmatics */
+.st-app .st-social-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .st-app .st-social-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.st-app .st-social-action-card {
+  background: #FFFFFF;
+  border: 3px solid #FDBA74;
+  border-radius: 20px;
+  padding: 14px 14px;
+  cursor: pointer;
+  box-shadow: var(--st-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.st-app .st-social-action-card:hover {
+  transform: translateY(-2px);
+  border-color: #EA580C;
+}
+.st-app .st-social-action-card:active {
+  transform: translateY(2px) scale(0.97);
+}
+
+/* Module 9: Concept & Conjunctions */
+.st-app .st-concept-conj-board {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .st-app .st-concept-conj-board {
+    grid-template-columns: 1fr;
+  }
+  .st-app .st-concept-arrow {
+    transform: rotate(90deg);
+    margin: -4px auto;
+  }
+}
+.st-app .st-concept-panel {
+  position: relative;
+  background: #FFFFFF;
+  border: 3px solid #5EEAD4;
+  border-radius: 22px;
+  padding: 18px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 170px;
+  box-shadow: var(--st-shadow-sm);
+  text-align: center;
+}
+.st-app .st-concept-panel.is-empty {
+  border-style: dashed;
+  border-color: #93C5FD;
+  background: #EFF6FF;
+}
+.st-app .st-concept-panel.is-done {
+  border-color: #22C55E;
+  background: #F0FDF4;
+}
+.st-app .st-concept-conn-pill {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: #0D9488;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(13, 148, 136, 0.25);
+}
+.st-app .st-concept-conn-pill.is-right {
+  background: #2563EB;
+}
+.st-app .st-concept-arrow {
+  font-size: 26px;
+  font-weight: 900;
+  color: #0D9488;
+}
+.st-app .st-concept-cmp-card {
+  min-height: 210px;
+}
+
+/* Console Multi-Child Profiles & Sparkline */
+.st-app .st-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px solid #E5D5BF;
+  background: #FFFBF2;
+}
+.st-app .st-profile-card.is-active {
+  border-color: #0D9488;
+  background: #F0FDFA;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
+}
+.st-app .st-sparkline-box {
+  background: #F0FDF4;
+  border: 2px solid #BBF7D0;
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
 @media print {
   body { background: #FFFFFF !important; }
   .st-topbar,
+  .st-schedule-bar,
   main,
   .st-toast,
   .st-modal-backdrop,

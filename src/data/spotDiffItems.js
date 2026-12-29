@@ -235,5 +235,157 @@ export const SPOT_DIFF_ITEMS = [
         jyutping: 'tou4 jat1 jyun5 cyu3 cou2 bo1 hai6 gau2 gau2, tou4 ji6 bin3 zo2 maa5 lau1!'
       }
     ]
+  },
+  {
+    id: 'sd_kitchen',
+    level: 1,
+    title: '屋企溫馨廚房',
+    imgA: './assets/images/spotdiff/sd_kitchen_a.webp',
+    imgB: './assets/images/spotdiff/sd_kitchen_b.webp',
+    prompt: '入到屋企廚房，搵出 3 個唔同嘅地方！',
+    diffs: [
+      {
+        id: 'd1', x: 47, y: 68, r: 9, tag: '有／冇',
+        regionHint: '望吓中間張木餐枱！',
+        clueHint: '圖一餐枱上面有件生日甜品，圖二冇咗。',
+        sentence: '圖一餐枱上有個蛋糕，圖二冇蛋糕！',
+        jyutping: 'tou4 jat1 caan1 toi2 soeng6 jau5 go3 daan6 gou1, tou4 ji6 mou5 daan6 gou1!'
+      },
+      {
+        id: 'd2', x: 20, y: 82, r: 11, tag: '動物唔同',
+        regionHint: '望吓左下角嘅地磚！',
+        clueHint: '喺廚房地下等食嘢隻動物唔同喎！',
+        sentence: '圖一廚房左下係貓貓，圖二變咗狗狗！',
+        jyutping: 'tou4 jat1 cyu4 fong2 zo2 haa6 hai6 maau1 maau1, tou4 ji6 bin3 zo2 gau2 gau2!'
+      },
+      {
+        id: 'd3', x: 22, y: 42, r: 9, tag: '物件唔同',
+        regionHint: '望吓左邊洗手盤隔離！',
+        clueHint: '洗手盤旁邊擺住唔同嘅生果！',
+        sentence: '圖一洗手盤旁有個蘋果，圖二變咗條香蕉！',
+        jyutping: 'tou4 jat1 sai2 sau2 pun4 pong4 jau5 go3 ping4 gwo2, tou4 ji6 bin3 zo2 tiu4 hoeng1 ziu1!'
+      }
+    ]
+  },
+  {
+    id: 'sd_market',
+    level: 2,
+    title: '香港街市生果檔',
+    imgA: './assets/images/spotdiff/sd_market_a.webp',
+    imgB: './assets/images/spotdiff/sd_market_b.webp',
+    prompt: '去街市買生果！搵出 4 個唔同嘅地方啦！',
+    diffs: [
+      {
+        id: 'd1', x: 44, y: 79, r: 11, tag: '動物唔同',
+        regionHint: '望吓街市中間條路！',
+        clueHint: '行街買生果嗰隻小動物唔一樣！',
+        sentence: '圖一街市中間係兔仔，圖二變咗馬騮！',
+        jyutping: 'tou4 jat1 gaai1 si5 zung1 gaan1 hai6 tou3 zai2, tou4 ji6 bin3 zo2 maa5 lau1!'
+      },
+      {
+        id: 'd2', x: 58.2, y: 84, r: 10, tag: '數量唔同',
+        regionHint: '望吓地下偏右邊嘅磚路！',
+        clueHint: '數吓有幾多個橙碌咗喺地下？',
+        sentence: '圖一得一個橙，圖二有兩個橙！',
+        jyutping: 'tou4 jat1 dak1 jat1 go3 caang2, tou4 ji6 jau5 loeng5 go3 caang2!'
+      },
+      {
+        id: 'd3', x: 80, y: 74, r: 10, tag: '顏色唔同',
+        regionHint: '望吓右邊果欄前面！',
+        clueHint: '嗰把雨遮嘅顏色變咗喎！',
+        sentence: '圖一右邊把雨遮顏色唔同，圖二變咗第二隻色！',
+        jyutping: 'tou4 jat1 baa2 jyu5 ze1 ngaan4 sik1 m4 tung4!'
+      },
+      {
+        id: 'd4', x: 20, y: 84, r: 10, tag: '有／冇',
+        regionHint: '望吓左下角生果籃隔離！',
+        clueHint: '圖一有架手推買餸車，圖二冇咗。',
+        sentence: '圖一左邊有架車仔，圖二冇車仔！',
+        jyutping: 'tou4 jat1 zo2 bin1 jau5 gaa3 ce1 zai2, tou4 ji6 mou5 ce1 zai2!'
+      }
+    ]
+  },
+  {
+    id: 'sd_mtr',
+    level: 2,
+    title: '香港港鐵車廂',
+    imgA: './assets/images/spotdiff/sd_mtr_a.webp',
+    imgB: './assets/images/spotdiff/sd_mtr_b.webp',
+    prompt: '搭港鐵搵出 4 個唔同！可以用放大鏡細睇呀！',
+    diffs: [
+      {
+        id: 'd1', x: 29, y: 77, r: 11, tag: '動物唔同',
+        regionHint: '望吓左邊座位前面！',
+        clueHint: '左邊企喺車廂入面嗰隻動物唔同喎。',
+        sentence: '圖一港鐵左邊係鴨仔，圖二變咗企鵝！',
+        jyutping: 'tou4 jat1 gong2 tit3 zo2 bin1 hai6 aap3 zai2, tou4 ji6 bin3 zo2 kei5 ngo4!'
+      },
+      {
+        id: 'd2', x: 76, y: 66, r: 9, tag: '物件唔同',
+        regionHint: '望吓右邊銀色長凳！',
+        clueHint: '凳上面放住唔同嘅書簿喎！',
+        sentence: '圖一凳上有本故事書，圖二變咗本畫簿！',
+        jyutping: 'tou4 jat1 dang3 soeng6 jau5 bun2 gu3 si6 syu1, tou4 ji6 bin3 zo2 bun2 waak6 bou2!'
+      },
+      {
+        id: 'd3', x: 60, y: 75, r: 11, tag: '方向相反',
+        regionHint: '望吓中間扶手柱隔離隻熊貓！',
+        clueHint: '熊貓舉起手嘅方向唔一樣呀！',
+        sentence: '圖一隻熊貓望向右邊舉手，圖二轉咗向另一邊！',
+        jyutping: 'tou4 jat1 zek3 hung4 maau1 mong6 hoeng3 jau6 bin1 geoi2 sau2!'
+      },
+      {
+        id: 'd4', x: 44, y: 86, r: 9, tag: '有／冇',
+        regionHint: '望吓車廂中間最下面地板！',
+        clueHint: '圖一有杯牛奶擺喺地下，圖二冇咗。',
+        sentence: '圖一地下有杯牛奶，圖二冇牛奶！',
+        jyutping: 'tou4 jat1 dei6 haa2 jau5 bui1 ngau4 naai5, tou4 ji6 mou5 ngau4 naai5!'
+      }
+    ]
+  },
+  {
+    id: 'sd_clinic',
+    level: 3,
+    title: '兒科小診所',
+    imgA: './assets/images/spotdiff/sd_clinic_a.webp',
+    imgB: './assets/images/spotdiff/sd_clinic_b.webp',
+    prompt: '終極挑戰 5 個唔同！睇清楚診所每個角落！',
+    diffs: [
+      {
+        id: 'd1', x: 22, y: 81, r: 11, tag: '動物唔同',
+        regionHint: '望吓左邊長頸鹿高度尺隔離！',
+        clueHint: '左下角排隊睇醫生隻動物換咗人！',
+        sentence: '圖一左邊係狗狗，圖二變咗貓貓！',
+        jyutping: 'tou4 jat1 zo2 bin1 hai6 gau2 gau2, tou4 ji6 bin3 zo2 maau1 maau1!'
+      },
+      {
+        id: 'd2', x: 39, y: 44, r: 9, tag: '有／冇',
+        regionHint: '望吓左後方檢查床上面！',
+        clueHint: '圖一檢查床上有隻陪診毛公仔，圖二冇咗。',
+        sentence: '圖一床上有隻熊公仔，圖二唔見咗！',
+        jyutping: 'tou4 jat1 cong4 soeng6 jau5 zek3 hung4 gung1 zai2, tou4 ji6 m4 gin3 zo2!'
+      },
+      {
+        id: 'd3', x: 53.1, y: 84, r: 9, tag: '數量唔同',
+        regionHint: '望吓中間下面嘅地板！',
+        clueHint: '數吓有幾多粒獎勵糖果？',
+        sentence: '圖一得一粒糖果，圖二有兩粒糖果！',
+        jyutping: 'tou4 jat1 dak1 jat1 nap1 tong4 gwo2, tou4 ji6 jau5 loeng5 nap1 tong4 gwo2!'
+      },
+      {
+        id: 'd4', x: 81, y: 83, r: 9, tag: '顏色唔同',
+        regionHint: '望吓右下角玩具籃前面！',
+        clueHint: '右下角個玩具波變咗顏色！',
+        sentence: '圖一右下個波波顏色唔同，圖二變咗藍綠色！',
+        jyutping: 'tou4 jat1 go3 bo1 bo1 ngaan4 sik1 m4 tung4!'
+      },
+      {
+        id: 'd5', x: 64, y: 71, r: 12, tag: '方向相反',
+        regionHint: '望吓右邊隻大笨象！',
+        clueHint: '大笨象個身望向邊一邊呀？',
+        sentence: '圖一大笨象望向右邊，圖二轉咗望向左邊！',
+        jyutping: 'tou4 jat1 daai6 ban6 zoeng6 mong6 hoeng3 jau6 bin1, tou4 ji6 zyun2 zo2!'
+      }
+    ]
   }
 ];

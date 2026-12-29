@@ -7,7 +7,7 @@
 
 import { ANIMALS, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
 
-export const ASSET_VERSION = '3.3';
+export const ASSET_VERSION = '4.0';
 
 export function assetUrl(relPath) {
   if (!relPath || relPath.startsWith('data:')) return relPath;
@@ -26,6 +26,7 @@ export const ASSET_URLS = {
   sequencing: (id) => assetUrl(`./assets/images/sequencing/${id}.webp`),
   story4: (id) => assetUrl(`./assets/images/story4/${id}.webp`),
   spotdiff: (id) => assetUrl(`./assets/images/spotdiff/${id}.webp`),
+  social: (id) => assetUrl(`./assets/images/social/${id}.webp`),
   icon: (id) => assetUrl(`./assets/images/icons/${id}.webp`)
 };
 

@@ -16,6 +16,7 @@ export function defaultSettings() {
     expressiveMode: false, // hide choices initially ("先講後睇")
     fadeColors: false, // generalization mode: hide Colourful Semantics colors
     kidFocusMode: true, // collapse adult toolbars and enlarge picture cards for toddlers
+    emphasisMode: false, // slow and brighten key Cantonese words (量詞/連詞/否定詞)
     rate: 0.72, // slow: 0.72, normal: 0.92
     textMode: 'text', // 'none' | 'text' | 'jyutping'
     lowMotion: false,
@@ -32,6 +33,8 @@ export function emptyStats() {
     sequencing: { ind: 0, prompt: 0, retry: 0 },
     listen:     { ind: 0, prompt: 0, retry: 0 },
     story4:     { ind: 0, prompt: 0, retry: 0 },
-    spotdiff:   { ind: 0, prompt: 0, retry: 0 }
+    spotdiff:   { ind: 0, prompt: 0, retry: 0 },
+    social:     { ind: 0, prompt: 0, retry: 0 },
+    concept:    { ind: 0, prompt: 0, retry: 0 }
   };
 }

@@ -148,15 +148,31 @@ export function renderSpotDiff(state) {
     `;
   } else if (lastDiff) {
     const hideSentence = state.settings.expressiveMode && !state.spotDiffRevealed;
+    const tagChoices = state.spotDiffTagChoices || [];
+    const tagStatus = state.spotDiffTagStatus || ''; // '' | 'ok' | 'retry'
     feedbackHtml = `
       <div class="st-card p-3.5 sm:p-4 max-w-[960px] mx-auto mt-3 space-y-2.5" style="background:#F0FDF4;border-color:#22C55E;">
         <div class="flex flex-wrap items-center justify-center gap-2 text-center">
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-black text-white" style="background:#16A34A;">✅ 第 ${lastDiffIdx} 個唔同・${lastDiff.tag}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black text-white" style="background:#16A34A;">✅ 第 ${lastDiffIdx} 個唔同・${hideSentence ? '猜吓邊類' : lastDiff.tag}</span>
           ${hideSentence
             ? `<span class="text-sm sm:text-base font-black" style="color:#4C1D95;">🎤 試吓講出兩幅圖呢度有乜唔同！</span>`
             : `<span class="text-sm sm:text-lg font-black" style="color:#14532D;">${lastDiff.sentence}</span>`}
         </div>
         ${!hideSentence && state.settings.textMode === 'jyutping' ? `<div class="text-center st-jyutping">${lastDiff.jyutping}</div>` : ''}
+        ${tagChoices.length ? `
+          <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+            <span class="text-[11px] sm:text-xs font-black" style="color:#166534;">🏷️ 對比詞彙小挑戰：</span>
+            ${tagChoices.map((tg) => {
+              const isPickedOk = tagStatus === 'ok' && tg === lastDiff.tag;
+              const isWig = state.spotDiffTagWiggle === tg;
+              return `
+                <button type="button" class="st-pill-tab !min-h-[32px] !px-2.5 !py-0.5 !text-xs ${isPickedOk ? '!bg-[#DCFCE7] !border-[#16A34A] !text-[#14532D]' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="spotdiff-tag-pick" data-tag="${tg}">
+                  ${isPickedOk ? '✅ ' : ''}${tg}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
         <div class="flex flex-wrap items-center justify-center gap-2">
           ${hideSentence
             ? `<button type="button" class="st-btn st-btn-blue !min-h-[38px] !px-4 !text-xs sm:!text-sm" data-action="spotdiff-reveal-diff">👀 睇參考句</button>`
@@ -177,6 +193,7 @@ export function renderSpotDiff(state) {
   const srcA = assetUrl(item.imgA);
   const srcB = assetUrl(item.imgB);
   const transformStyle = `transform:translate3d(${panX.toFixed(1)}px,${panY.toFixed(1)}px,0) scale(${zoom.toFixed(3)});`;
+  const loupeOn = Boolean(state.spotDiffLoupeMode);
 
   return `
     <div class="st-container st-container-wide">
@@ -190,14 +207,15 @@ export function renderSpotDiff(state) {
 
       <div class="st-spotdiff-toolbar">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs sm:text-sm font-black" style="color:#5E4C3E;">🔍 同步放大拖動：</span>
+          <span class="text-xs sm:text-sm font-black" style="color:#5E4C3E;">🔍 同步放大：</span>
           <button type="button" class="st-sd-zoom-btn" data-action="spotdiff-zoom-out" aria-label="縮小" ${zoom <= 1.01 ? 'disabled' : ''}>➖</button>
           <span class="st-sd-zoom-pct" id="st-sd-zoom-pct">${zoomPct}%</span>
           <button type="button" class="st-sd-zoom-btn" data-action="spotdiff-zoom-in" aria-label="放大" ${zoom >= 2.99 ? 'disabled' : ''}>➕</button>
           <button type="button" class="st-sd-zoom-btn !px-2.5" data-action="spotdiff-zoom-reset" aria-label="重設大小">↺ 重設</button>
+          <button type="button" class="st-sd-zoom-btn !px-3 ${loupeOn ? 'is-loupe-on' : ''}" data-action="spotdiff-toggle-loupe" aria-pressed="${loupeOn}">🔬 放大鏡${loupeOn ? '：開' : ''}</button>
         </div>
         <span class="text-[11px] sm:text-xs font-bold" style="color:#6E5C4E;">
-          ${zoom > 1.01 ? '✋ 用手指／滑鼠拖動兩幅圖同步細睇！輕撳圈出唔同' : '可直接輕撳圖一或圖二圈出唔同（支援雙指捏合放大）'}
+          ${loupeOn ? '🔬 喺圖面移動手指／滑鼠睇雙圖放大鏡，輕撳一樣可以圈選！' : (zoom > 1.01 ? '✋ 拖動兩幅圖同步細睇！輕撳圈出唔同' : '可直接輕撳圈出唔同（支援雙指捏合放大）')}
         </span>
       </div>
 
@@ -205,22 +223,24 @@ export function renderSpotDiff(state) {
         <div class="st-spotdiff-card">
           <span class="st-spotdiff-label">圖一</span>
           ${renderZoomTriggerBtn({ title: `${item.title}（圖一）`, src: srcA, posClass: 'st-zoom-fab-sm' })}
-          <div class="st-spotdiff-frame ${zoom > 1.01 ? 'is-zoomed' : ''}" data-spotdiff-pane="a">
+          <div class="st-spotdiff-frame ${zoom > 1.01 ? 'is-zoomed' : ''} ${loupeOn ? 'is-loupe-mode' : ''}" data-spotdiff-pane="a">
             <div class="st-spotdiff-canvas" style="${transformStyle}">
               <img src="${srcA}" alt="${item.title} 圖一" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
               ${renderMarkers(item, foundIds, hintDiffId, state.spotDiffMissPos, 'a')}
             </div>
+            <div id="st-sd-loupe-a" class="st-sd-loupe" aria-hidden="true" style="background-image:url('${srcA}');"></div>
           </div>
         </div>
 
         <div class="st-spotdiff-card">
           <span class="st-spotdiff-label st-spotdiff-label-b">圖二</span>
           ${renderZoomTriggerBtn({ title: `${item.title}（圖二）`, src: srcB, posClass: 'st-zoom-fab-sm' })}
-          <div class="st-spotdiff-frame ${zoom > 1.01 ? 'is-zoomed' : ''}" data-spotdiff-pane="b">
+          <div class="st-spotdiff-frame ${zoom > 1.01 ? 'is-zoomed' : ''} ${loupeOn ? 'is-loupe-mode' : ''}" data-spotdiff-pane="b">
             <div class="st-spotdiff-canvas" style="${transformStyle}">
               <img src="${srcB}" alt="${item.title} 圖二" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
               ${renderMarkers(item, foundIds, hintDiffId, state.spotDiffMissPos, 'b')}
             </div>
+            <div id="st-sd-loupe-b" class="st-sd-loupe" aria-hidden="true" style="background-image:url('${srcB}');"></div>
           </div>
         </div>
       </div>

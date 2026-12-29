@@ -85,7 +85,9 @@ function getWordForSlot(item, slotKey) {
 }
 
 export function renderStory4(state, renderTextLabel) {
-  const subMode = state.story4SubMode === 'mix' ? 'mix' : 'guided';
+  const subMode = state.story4SubMode === 'mix'
+    ? 'mix'
+    : (state.story4SubMode === 'custom' ? 'custom' : 'guided');
   const kidFocus = !!state.settings.kidFocusMode;
   const fadeCls = state.settings.fadeColors ? 'st-fade-colors' : '';
 
@@ -96,6 +98,9 @@ export function renderStory4(state, renderTextLabel) {
       </button>
       <button type="button" role="tab" aria-selected="${subMode === 'mix'}" class="st-pill-tab !min-h-[38px] !px-3.5 !text-xs sm:!text-sm ${subMode === 'mix' ? 'active' : ''}" data-action="story4-submode" data-mode="mix">
         🎲 故事萬花筒
+      </button>
+      <button type="button" role="tab" aria-selected="${subMode === 'custom'}" class="st-pill-tab !min-h-[38px] !px-3.5 !text-xs sm:!text-sm ${subMode === 'custom' ? 'active' : ''}" data-action="story4-submode" data-mode="custom">
+        📸 自製相片卡
       </button>
     </div>
   `;
@@ -131,6 +136,104 @@ export function renderStory4(state, renderTextLabel) {
       ${subModeTabsHtml}
       ${inlineControls}
     `;
+
+  /* ======================= Sub-mode C: 📸 自製相片卡 ======================= */
+  if (subMode === 'custom') {
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const draft = state.customCardDraft || { imgDataUrl: '', when: '朝早', placeLabel: '', whoName: '', eventLabel: '', sentence: '' };
+    const cards = state.customCards || [];
+    const autoSent = draft.sentence || (
+      (draft.when || draft.placeLabel || draft.whoName || draft.eventLabel)
+        ? `${draft.when ? draft.when + '，' : ''}${draft.whoName || ''}${draft.placeLabel ? '喺' + draft.placeLabel : ''}${draft.eventLabel || ''}！`
+        : ''
+    );
+
+    return `
+      <div class="st-container ${fadeCls}">
+        ${renderHeader({
+          extraBadgeHtml: `<span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#ECFDF5;color:#065F46;border:2px solid #6EE7B7;">本機私隱保存</span>`,
+          hasActiveBadge: false,
+          drawerInner: '',
+          speakAction: 'story4-custom-speak-draft',
+          speakLabel: '試讀故事'
+        })}
+
+        <div class="st-card p-4 sm:p-5 max-w-[820px] mx-auto mb-4 space-y-3" style="background:#FAF5FF;border-color:#C4B5FD;">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-black m-0" style="color:#4C1D95;">📸 用真實生活相片自製專屬故事卡</h3>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:#DCFCE7;color:#14532D;">🔒 相片只存於本機 iPad</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="st-btn st-btn-blue !min-h-[42px] !px-4 !text-sm cursor-pointer">
+              <span>📷 影相／揀相簿</span>
+              <input id="st-photo-input" type="file" accept="image/*" capture="environment" class="sr-only" />
+            </label>
+            ${draft.imgDataUrl ? `<img src="${draft.imgDataUrl}" alt="預覽" class="w-28 h-[84px] rounded-xl object-cover border-2 border-[#A78BFA]" />` : `<span class="text-xs font-bold" style="color:#6E5C4E;">揀一張小朋友或屋企人嘅生活照</span>`}
+          </div>
+
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="block text-xs font-extrabold" style="color:#78350F;">
+              🟤 幾時（時）
+              <input id="cc-when" type="text" maxlength="20" value="${esc(draft.when)}" placeholder="例：朝早 / 放學後" class="mt-1 w-full p-2 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFF;" />
+            </label>
+            <label class="block text-xs font-extrabold" style="color:#1E3A8A;">
+              🔵 喺邊度（地）
+              <input id="cc-place" type="text" maxlength="24" value="${esc(draft.placeLabel)}" placeholder="例：客廳 / 公園" class="mt-1 w-full p-2 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFF;" />
+            </label>
+            <label class="block text-xs font-extrabold" style="color:#9A3412;">
+              🟠 邊個（人）
+              <input id="cc-who" type="text" maxlength="24" value="${esc(draft.whoName)}" placeholder="例：哥哥 / 仔仔" class="mt-1 w-full p-2 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFF;" />
+            </label>
+            <label class="block text-xs font-extrabold" style="color:#854D0E;">
+              🟡 做緊咩（事）
+              <input id="cc-event" type="text" maxlength="40" value="${esc(draft.eventLabel)}" placeholder="例：砌緊積木" class="mt-1 w-full p-2 rounded-xl border-2 text-sm font-bold" style="border-color:#E5D5BF;background:#FFF;" />
+            </label>
+          </div>
+
+          <label class="block text-xs font-extrabold" style="color:#4C1D95;">
+            完整故事句（留空會自動拼好）
+            <input id="cc-sentence" type="text" maxlength="120" value="${esc(draft.sentence)}" placeholder="${esc(autoSent || '例：朝早，哥哥喺客廳砌緊積木！')}" class="mt-1 w-full p-2 rounded-xl border-2 text-sm font-bold" style="border-color:#C4B5FD;background:#FFF;" />
+          </label>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="st-btn st-btn-green !min-h-[42px] !px-5 !text-sm" data-action="story4-custom-save">💾 儲存專屬圖卡</button>
+            <button type="button" class="st-btn !min-h-[42px] !px-4 !text-sm" data-action="story4-custom-clear">清空</button>
+          </div>
+        </div>
+
+        <div class="max-w-[960px] mx-auto">
+          <div class="text-sm font-black mb-2" style="color:#2B231D;">已儲存嘅專屬相片卡（${cards.length} 張）</div>
+          ${cards.length ? `
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              ${cards.map((c) => `
+                <div class="st-card p-3 flex flex-col gap-2" style="border-color:#C4B5FD;">
+                  <div class="relative overflow-hidden rounded-xl aspect-[4/3] bg-[#F3E8FF]">
+                    ${renderZoomTriggerBtn({ title: c.title, src: c.imgDataUrl, posClass: 'st-zoom-fab-sm' })}
+                    <img src="${c.imgDataUrl}" alt="${esc(c.title)}" class="w-full h-full object-cover block" />
+                  </div>
+                  <div class="flex flex-wrap gap-1 text-[10px] font-black">
+                    ${c.when ? `<span class="px-1.5 py-0.5 rounded-full cs-when">${esc(c.when)}</span>` : ''}
+                    ${c.placeLabel ? `<span class="px-1.5 py-0.5 rounded-full cs-where">${esc(c.placeLabel)}</span>` : ''}
+                    ${c.whoName ? `<span class="px-1.5 py-0.5 rounded-full cs-who">${esc(c.whoName)}</span>` : ''}
+                    ${c.eventLabel ? `<span class="px-1.5 py-0.5 rounded-full cs-verb">${esc(c.eventLabel)}</span>` : ''}
+                  </div>
+                  <div class="text-sm font-black leading-snug" style="color:#2B231D;">${esc(c.sentence)}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-auto">
+                    <button type="button" class="st-btn !min-h-[34px] !px-2.5 !py-0 !rounded-full !text-xs st-btn-amber" data-action="story4-custom-speak" data-id="${esc(c.id)}">
+                      ${renderSpeakerSvg('w-3.5 h-3.5')}<span>讀故事</span>
+                    </button>
+                    <button type="button" class="st-btn !min-h-[34px] !px-2.5 !py-0 !rounded-full !text-xs" data-action="story4-custom-voice" data-id="${esc(c.id)}">🎙️ 錄家長聲</button>
+                    <button type="button" class="px-2 py-1 rounded-full text-[11px] font-black ml-auto cursor-pointer" style="background:#FFF1F2;color:#9F1239;border:1.5px solid #FECDD3;" data-action="story4-custom-del" data-id="${esc(c.id)}">刪</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="st-card p-5 text-center text-xs sm:text-sm font-bold" style="color:#6E5C4E;">未有自製相片卡！影張日常生活照，套入「時地人事」幫小朋友類化到屋企對話。</div>`}
+        </div>
+      </div>
+    `;
+  }
 
   /* ======================= Sub-mode B: 故事萬花筒 ======================= */
   if (subMode === 'mix') {

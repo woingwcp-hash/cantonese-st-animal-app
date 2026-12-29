@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hk-st-animal-v3.3';
+const CACHE_NAME = 'hk-st-animal-v4.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

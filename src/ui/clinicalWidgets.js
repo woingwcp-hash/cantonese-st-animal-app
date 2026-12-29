@@ -5,9 +5,17 @@
    - Voice Self-Recorder ("錄自己把聲" / "聽返自己講")
    ========================================================================= */
 
-import { renderSpeakerSvg } from '../engine/art.js';
+import { renderSpeakerSvg, renderAnimalImg } from '../engine/art.js';
 
-export function renderRecorderWidget(recStatus = 'idle') {
+export function renderEmphasisBtn(action, label = '🎯 重讀關鍵詞') {
+  return `
+    <button type="button" class="st-btn !min-h-[38px] !px-3.5 !rounded-full !text-xs sm:!text-sm" style="background:#FFF7ED;border-color:#FB923C;color:#9A3412;" data-action="${action}">
+      <span>${label}</span>
+    </button>
+  `;
+}
+
+export function renderRecorderWidget(recStatus = 'idle', petAnimalId = 'dog') {
   if (recStatus === 'denied') {
     return `<span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:#FFF7ED;color:#9A3412;border:1.5px solid #FDBA74;">裝置未開啟咪高峰權限</span>`;
   }
@@ -20,6 +28,15 @@ export function renderRecorderWidget(recStatus = 'idle') {
         <span>${isRec ? '⏹️' : '🎙️'}</span>
         <span>${isRec ? '停止錄音' : '錄自己把聲'}</span>
       </button>
+      ${isRec ? `
+        <div class="st-voice-pet-wrap" role="status" aria-live="polite">
+          <div id="st-voice-pet" class="st-voice-pet">${renderAnimalImg(petAnimalId, 'w-10 h-10')}</div>
+          <div class="flex flex-col gap-1 min-w-[96px]">
+            <div class="st-voice-meter"><div id="st-voice-meter-fill" class="st-voice-meter-fill" style="width:6%;"></div></div>
+            <span id="st-voice-status" class="text-[11px] font-black leading-none" style="color:#9A3412;">開聲講嘢呀！</span>
+          </div>
+        </div>
+      ` : ''}
       ${(isReady || isPlaying) ? `
         <button type="button" class="st-btn !min-h-[40px] !px-3.5 !rounded-full !text-xs sm:!text-sm st-btn-blue" data-action="rec-play" ${isPlaying ? 'disabled' : ''}>
           <span>${isPlaying ? '🔊 播放緊…' : '▶️ 聽返自己講'}</span>

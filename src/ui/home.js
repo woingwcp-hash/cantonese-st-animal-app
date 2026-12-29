@@ -1,5 +1,5 @@
 import { ANIMAL_LIST, CLASSIFIERS } from '../data/lexicon.js';
-import { ASSET_URLS, renderAnimalImg, renderObjectImg, renderSpatialBadge } from '../engine/art.js';
+import { ASSET_URLS, renderAnimalImg, renderObjectImg, renderIconImg, renderSpatialBadge } from '../engine/art.js';
 
 export function renderHome(state) {
   const greetingBtns = ANIMAL_LIST.map((a) => `
@@ -21,16 +21,27 @@ export function renderHome(state) {
         <p class="mt-2 mb-0 text-sm sm:text-base font-bold" style="color:#6E5C4E;">
           揀一個樂園練習講句子，儲滿 5 粒星星開動物獎勵小派對！
         </p>
-        <div class="mt-3 flex justify-center">
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
           <button type="button" class="st-focus-home-pill ${state.settings.kidFocusMode ? 'is-on' : ''}" data-action="toggle-kid-focus" aria-pressed="${!!state.settings.kidFocusMode}">
             ${state.settings.kidFocusMode
-              ? `<span>🎯 小朋友專注模式：開</span><span class="hidden sm:inline opacity-80">（大圖減干擾）</span>`
-              : `<span>🎯 小朋友專注模式：關</span><span class="hidden sm:inline opacity-75">（顯示完整控制列）</span>`}
+              ? `<span>🎯 專注模式：開</span>`
+              : `<span>🎯 專注模式：關</span>`}
+          </button>
+          <button type="button" class="st-focus-home-pill ${state.schedule?.active ? 'is-on' : ''}" data-action="open-schedule-modal" style="${state.schedule?.active ? 'background:#FFFBEB;border-color:#F59E0B;color:#92400E;' : ''}">
+            <span>📅 ${state.schedule?.active ? '課堂流程：進行中' : '今日課堂流程'}</span>
+          </button>
+          <button type="button" class="st-focus-home-pill ${state.activeProfileId ? 'is-on' : ''}" data-action="open-console-profiles">
+            ${(() => {
+              const p = state.activeProfileId && (state.profiles || []).find((x) => x.id === state.activeProfileId);
+              if (!p) return '<span>👤 小朋友檔案</span>';
+              const safe = String(p.name || '').replace(/[<>&"']/g, '').slice(0, 10);
+              return `<span>${p.avatar || '🐾'} 檔案：${safe}</span>`;
+            })()}
           </button>
         </div>
       </section>
 
-      <section class="st-home-grid-7 mb-6">
+      <section class="st-home-grid-9 mb-6">
         <button type="button" class="st-module-card" data-action="nav" data-screen="svo" style="border-color:#FDBA74;background:linear-gradient(180deg,#FFFFFF 0%,#FFF9F2 100%);">
           <div class="flex items-center justify-center gap-1 h-24">
             <img src="${ASSET_URLS.action('dog_eat_bread')}" alt="狗狗食麵包" class="w-[96px] h-[72px] rounded-2xl object-cover border-2 border-white shadow-md" draggable="false" />
@@ -105,27 +116,50 @@ export function renderHome(state) {
             <img src="${ASSET_URLS.story4('afternoon_dog_bubbles')}" alt="下晝狗狗吹波" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-3" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#581C87;">📚 時地人事故事屋</div>
-          <div class="text-sm font-bold" style="color:#4B5563;">四素句圖卡配對＆故事萬花筒自由作</div>
+          <div class="text-sm font-bold" style="color:#4B5563;">四素配對・故事萬花筒・影相自製卡</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">🟤 時</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">🔵 地</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">🟠 人</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">🟡 事</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-when" style="border:2px solid #92400E;">時地人事</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-why" style="border:2px solid #A855F7;">📸 相片卡</span>
           </div>
         </button>
 
-        <button type="button" class="st-module-card st-module-featured" data-action="nav" data-screen="spotdiff" style="border-color:#FCD34D;background:linear-gradient(135deg,#FFFBEB 0%,#FFFFFF 55%,#FEF3C7 100%);">
-          <div class="flex items-center justify-center gap-2 h-24">
-            <img src="${ASSET_URLS.spotdiff('sd_picnic_a')}" alt="公園野餐找不同" class="w-[92px] h-[69px] rounded-xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
-            <span class="text-2xl font-black" style="color:#D97706;">VS</span>
-            <img src="${ASSET_URLS.spotdiff('sd_teahouse_a')}" alt="茶樓飲茶找不同" class="w-[92px] h-[69px] rounded-xl object-cover border-2 border-white shadow-md rotate-2" draggable="false" />
+        <button type="button" class="st-module-card" data-action="nav" data-screen="spotdiff" style="border-color:#FCD34D;background:linear-gradient(135deg,#FFFBEB 0%,#FFFFFF 55%,#FEF3C7 100%);">
+          <div class="flex items-center justify-center gap-1.5 h-24">
+            <img src="${ASSET_URLS.spotdiff('sd_picnic_a')}" alt="公園野餐找不同" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
+            <img src="${ASSET_URLS.spotdiff('sd_teahouse_a')}" alt="茶樓飲茶找不同" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-2" draggable="false" />
           </div>
           <div class="text-xl font-black" style="color:#9A3412;">🔎 動物找不同</div>
-          <div class="text-sm font-bold" style="color:#5E4C3E;">iPad 同步放大拖動・6 大繪本場景・粵語對比句式表達</div>
+          <div class="text-sm font-bold" style="color:#5E4C3E;">10 大香港場景・放大鏡・對比詞彙</div>
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold" style="background:#FEF3C7;color:#92400E;border:2px solid #F59E0B;">🔍 同步放大拖放</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">有／冇・顏色・數量</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">3–5 處分別</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold" style="background:#FEF3C7;color:#92400E;border:2px solid #F59E0B;">🔬 放大鏡</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-object" style="border:2px solid #22C55E;">10 關</span>
+          </div>
+        </button>
+
+        <button type="button" class="st-module-card" data-action="nav" data-screen="social" style="border-color:#FDBA74;background:linear-gradient(135deg,#FFF7ED 0%,#FFFFFF 55%,#FEF2F2 100%);">
+          <div class="flex items-center justify-center gap-1.5 h-24">
+            <img src="${ASSET_URLS.social('fall_park')}" alt="公園跌親關心朋友" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md -rotate-2" draggable="false" />
+            <img src="${ASSET_URLS.social('share_slide')}" alt="排隊玩滑梯" class="w-[74px] h-[56px] rounded-xl object-cover border-2 border-white shadow-md rotate-2" draggable="false" />
+          </div>
+          <div class="text-xl font-black" style="color:#9A3412;">💛 社交情緒解難屋</div>
+          <div class="text-sm font-bold" style="color:#5E4C3E;">辨認情緒・禮貌應對・升小社交情境</div>
+          <div class="flex flex-wrap justify-center gap-1.5 mt-1">
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">心智理論</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-describe" style="border:2px dashed #64748B;">情緒詞</span>
+          </div>
+        </button>
+
+        <button type="button" class="st-module-card" data-action="nav" data-screen="concept" style="border-color:#5EEAD4;background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 55%,#EFF6FF 100%);">
+          <div class="flex items-center justify-center gap-1.5 h-24">
+            ${renderIconImg('when_rainy', 'w-14 h-14')}
+            <span class="text-lg font-black" style="color:#0D9488;">➜</span>
+            ${renderObjectImg('umbrella', 'w-14 h-14')}
+          </div>
+          <div class="text-xl font-black" style="color:#0F766E;">⚖️ 概念對比・複句</div>
+          <div class="text-sm font-bold" style="color:#4B5563;">否定句・比較級・雖然但係／如果就會</div>
+          <div class="flex flex-wrap justify-center gap-1.5 mt-1">
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-infer" style="border:2px solid #0D9488;">唔係／大啲</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">複句連詞</span>
           </div>
         </button>
       </section>

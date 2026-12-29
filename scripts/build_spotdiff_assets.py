@@ -357,6 +357,98 @@ PUZZLES = [
             {"id": "d5", "x": 42, "y": 50, "r": 10},
         ],
     },
+    {
+        "id": "sd_kitchen",
+        "base": ("st_scene_kitchen", 0.0),
+        "shared": [
+            ("st_obj_milk", 63, 62, 68, False, 0.0),
+        ],
+        "a_only": [
+            ("st_obj_cake", 47, 68, 86, False, 0.0),
+            ("st_animal_cat", 20, 82, 128, False, 0.0),
+            ("st_obj_apple", 22, 42, 64, False, 0.0),
+        ],
+        "b_only": [
+            ("st_animal_dog", 20, 82, 130, False, 0.0),
+            ("st_obj_banana", 22, 42, 70, False, 0.0),
+        ],
+        "hotspots": [
+            {"id": "d1", "x": 47, "y": 68, "r": 9},
+            {"id": "d2", "x": 20, "y": 82, "r": 11},
+            {"id": "d3", "x": 22, "y": 42, "r": 9},
+        ],
+    },
+    {
+        "id": "sd_market",
+        "base": ("st_scene_market", 0.0),
+        "shared": [],
+        "a_only": [
+            ("st_animal_rabbit", 44, 79, 130, False, 0.0),
+            ("st_obj_orange", 58, 84, 58, False, 0.0),
+            ("st_obj_umbrella", 80, 74, 112, False, 0.0),
+            ("st_obj_cart", 20, 84, 96, False, 0.0),
+        ],
+        "b_only": [
+            ("st_animal_monkey", 44, 79, 130, False, 0.0),
+            ("st_obj_orange", 55, 84, 56, False, 0.0),
+            ("st_obj_orange", 61.5, 84, 56, False, 0.0),
+            ("st_obj_umbrella", 80, 74, 112, False, 165.0),
+        ],
+        "hotspots": [
+            {"id": "d1", "x": 44, "y": 79, "r": 11},
+            {"id": "d2", "x": 58.2, "y": 84, "r": 10},
+            {"id": "d3", "x": 80, "y": 74, "r": 10},
+            {"id": "d4", "x": 20, "y": 84, "r": 10},
+        ],
+    },
+    {
+        "id": "sd_mtr",
+        "base": ("st_scene_mtr", 0.0),
+        "shared": [],
+        "a_only": [
+            ("st_animal_duck", 29, 77, 126, False, 0.0),
+            ("st_obj_storybook", 76, 66, 74, False, 0.0),
+            ("st_animal_panda", 60, 75, 118, False, 0.0),
+            ("st_obj_milk", 44, 86, 68, False, 0.0),
+        ],
+        "b_only": [
+            ("st_animal_penguin", 29, 77, 124, False, 0.0),
+            ("st_obj_sketchbook", 76, 66, 74, False, 0.0),
+            ("st_animal_panda", 60, 75, 118, True, 0.0),
+        ],
+        "hotspots": [
+            {"id": "d1", "x": 29, "y": 77, "r": 11},
+            {"id": "d2", "x": 76, "y": 66, "r": 9},
+            {"id": "d3", "x": 60, "y": 75, "r": 11},
+            {"id": "d4", "x": 44, "y": 86, "r": 9},
+        ],
+    },
+    {
+        "id": "sd_clinic",
+        "base": ("st_scene_clinic", 0.0),
+        "shared": [],
+        "a_only": [
+            ("st_animal_dog", 22, 81, 130, False, 0.0),
+            ("st_obj_teddy", 39, 44, 84, False, 0.0),
+            ("st_obj_candy", 53, 84, 52, False, 0.0),
+            ("st_obj_ball", 81, 83, 72, False, 0.0),
+            ("st_animal_elephant", 64, 71, 132, False, 0.0),
+        ],
+        "b_only": [
+            ("st_animal_cat", 22, 81, 128, False, 0.0),
+            ("st_obj_candy", 50, 84, 50, False, 0.0),
+            ("st_obj_candy", 56.2, 84, 50, False, 0.0),
+            ("st_obj_ball", 81, 83, 72, False, 155.0),
+            ("st_animal_elephant", 64, 71, 132, True, 0.0),
+        ],
+        "hotspots": [
+            {"id": "d1", "x": 22, "y": 81, "r": 11},
+            {"id": "d2", "x": 39, "y": 44, "r": 9},
+            {"id": "d3", "x": 53.1, "y": 84, "r": 9},
+            {"id": "d4", "x": 81, "y": 83, "r": 9},
+            {"id": "d5", "x": 64, "y": 71, "r": 12},
+        ],
+    },
 ]
 
 

@@ -20,15 +20,26 @@ import {
   STORY4_ITEMS
 } from './data/story4Items.js';
 import { SPOT_DIFF_ITEMS } from './data/spotDiffItems.js';
+import { SOCIAL_ITEMS } from './data/socialItems.js';
+import {
+  CONCEPT_NEGATION_ITEMS,
+  CONCEPT_COMPARE_ITEMS,
+  CONCEPT_CONJUNCTION_ITEMS
+} from './data/conceptItems.js';
 
 import { SFX } from './engine/sfx.js';
 import { AUDIO } from './engine/audio.js';
 import { RECORDER } from './engine/recorder.js';
+import { CUSTOM_VOICE, PRESET_VOICE_PHRASES } from './engine/customVoice.js';
+import { CUSTOM_CARDS } from './engine/customCards.js';
+import { getOfflineStatus, precacheAllAssets } from './engine/offlineCache.js';
 import { defaultSettings, emptyStats } from './engine/storage.js';
 import { signInWithGoogle, signOutAccount } from './engine/firebase.js';
 import {
   subscribeAuthAndCloudData,
   saveTherapistConfig,
+  saveChildProfile,
+  deleteChildProfile,
   saveSessionRecord,
   deleteSessionRecord
 } from './engine/cloudSync.js';
@@ -43,21 +54,28 @@ import { renderSequencing } from './ui/sequencingModule.js';
 import { renderListen } from './ui/listenModule.js';
 import { renderStory4, getStory4MixSentence } from './ui/story4Module.js';
 import { renderSpotDiff } from './ui/spotDiffModule.js';
+import { renderSocial } from './ui/socialModule.js';
+import { renderConcept } from './ui/conceptModule.js';
+import { SCHEDULE_PRESETS, renderScheduleBar, renderScheduleModal } from './ui/visualSchedule.js';
 import { ZOOM_VIEWER } from './ui/zoomViewer.js';
 import { renderPrintModal } from './ui/printCards.js';
 import { renderRewardModal } from './ui/rewardParty.js';
-import { renderConsoleModal, buildSessionReportText } from './ui/therapistConsole.js';
+import {
+  renderConsoleModal,
+  buildSessionReportText,
+  buildWhatsAppHomeworkText
+} from './ui/therapistConsole.js';
 
 /* =========================================================================
    App State (In-Memory defaults; synced to Firestore when signed in)
    ========================================================================= */
 const state = {
-  screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing' | 'listen' | 'story4' | 'spotdiff'
+  screen: 'home', // 'home' | 'svo' | 'classifier' | 'wh' | 'sequencing' | 'listen' | 'story4' | 'spotdiff' | 'social' | 'concept'
   settings: defaultSettings(),
   stars: 0,
   stats: emptyStats(),
 
-  /* Cloud Auth & Session Sync */
+  /* Cloud Auth, Multi-Child Profiles & Session Sync */
   authUser: null,
   authBusy: false,
   authNeedsExternalBrowser: false,
@@ -67,6 +85,27 @@ const state = {
   childLabel: '',
   sessionNotes: '',
   savedRecords: [],
+  profiles: [],
+  activeProfileId: '',
+  profileDraftName: '',
+  profileDraftAvatar: '🐱',
+  profileDraftNotes: '',
+
+  /* First-Then Visual Schedule */
+  schedule: { active: false, steps: [], currentIdx: 0 },
+  scheduleModalOpen: false,
+  scheduleDraft: [
+    { module: 'classifier', target: 2 },
+    { module: 'story4', target: 2 },
+    { module: 'spotdiff', target: 1 }
+  ],
+
+  /* Local Custom Voice Studio & Offline Full-Asset Cache */
+  customVoiceClips: [],
+  cvSelectedPhrase: PRESET_VOICE_PHRASES[0],
+  cvRecStatus: 'idle',
+  cvRecordTargetPhrase: '',
+  offlineProgress: null,
 
   consoleOpen: false,
   printOpen: false,
@@ -166,7 +205,7 @@ const state = {
   listenWiggleId: null,
 
   /* Module 6: Story4 (時地人事故事屋) */
-  story4SubMode: 'guided', // 'guided' | 'mix'
+  story4SubMode: 'guided', // 'guided' | 'mix' | 'custom'
   story4Queue: [],
   story4Current: null,
   story4Step: 0,
@@ -179,6 +218,8 @@ const state = {
   story4WiggleId: null,
   story4ScoredThisTrial: false,
   story4Mix: { when: 'morning', place: 'teahouse', who: 'cat', event: 'eat_dimsum', hideText: false },
+  customCards: [],
+  customCardDraft: { imgDataUrl: '', when: '朝早', placeLabel: '', whoName: '', eventLabel: '', sentence: '' },
 
   /* Module 7: Spot the Difference (動物找不同) */
   spotDiffQueue: [],
@@ -193,11 +234,46 @@ const state = {
   spotDiffPanX: 0,
   spotDiffPanY: 0,
   spotDiffMissPos: null,
+  spotDiffLoupeMode: false,
+  spotDiffTagChoices: [],
+  spotDiffTagStatus: '',
+  spotDiffTagWiggle: '',
+
+  /* Module 8: Social Pragmatics (社交情緒解難屋) */
+  socialQueue: [],
+  socialCurrent: null,
+  socialStep: 0,
+  socialFeelingChoices: [],
+  socialActionChoices: [],
+  socialMistakes: 0,
+  socialFeedback: '',
+  socialWiggleId: null,
+  socialCompleted: false,
+  socialScoredThisTrial: false,
+
+  /* Module 9: Concept Contrast & Conjunctions (概念對比・複句挑戰) */
+  conceptSubMode: 'negation', // 'negation' | 'compare' | 'conjunction'
+  conceptQueue: [],
+  conceptCurrent: null,
+  conceptMistakes: 0,
+  conceptWiggleId: null,
+  conceptCompleted: false,
+  conceptScoredThisTrial: false,
 
   copyStatus: ''
 };
 
 let syncingFromCloud = false;
+
+AUDIO.setCustomVoiceResolver((txt) => CUSTOM_VOICE.getUrl(txt));
+CUSTOM_VOICE.init().then((list) => {
+  state.customVoiceClips = list || [];
+  if (state.consoleOpen) render();
+}).catch(() => {});
+CUSTOM_CARDS.init().then((list) => {
+  state.customCards = list || [];
+  if (state.screen === 'story4' && state.story4SubMode === 'custom') render();
+}).catch(() => {});
 
 function friendlyCloudError(err) {
   const raw = err instanceof Error ? err.message : String(err || '');
@@ -285,9 +361,47 @@ function renderTextLabel(label, jyutping, cls = 'st-label-lg') {
   `;
 }
 
+function updateVoiceMeterDOM(level) {
+  const pet = document.getElementById('st-voice-pet');
+  const fill = document.getElementById('st-voice-meter-fill');
+  const statusEl = document.getElementById('st-voice-status');
+  const pct = Math.round(Math.min(1, Math.max(0, level || 0)) * 100);
+  if (fill) fill.style.width = `${Math.max(6, pct)}%`;
+  if (pet) {
+    const scale = 1 + (pct / 100) * 0.28;
+    const lift = -(pct / 100) * 10;
+    pet.style.transform = `translateY(${lift.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+    pet.classList.toggle('is-loud', pct >= 28);
+  }
+  if (statusEl) {
+    if (pct >= 45) statusEl.textContent = '講得好大聲好清晰 👏';
+    else if (pct >= 18) statusEl.textContent = '收到你把聲喇！繼續講！';
+    else statusEl.textContent = '開聲講嘢呀！';
+  }
+}
+
+function advanceScheduleIfMatch(mod) {
+  const sch = state.schedule;
+  if (!sch || !sch.active || !Array.isArray(sch.steps) || !sch.steps.length) return;
+  const curStep = sch.steps[sch.currentIdx];
+  if (!curStep || curStep.module !== mod) return;
+  if (curStep.done < curStep.target) {
+    curStep.done += 1;
+    if (curStep.done >= curStep.target) {
+      if (sch.currentIdx + 1 >= sch.steps.length) {
+        sch.currentIdx = sch.steps.length;
+        showToast('🎉 今日課堂流程全部完成！可以開派對喇！', 2400);
+      } else {
+        showToast('✅ 完成呢一關！撳頂部「下一關 →」繼續', 2200);
+      }
+    }
+  }
+}
+
 function recordTrial(mod, outcome) {
   if (!state.stats[mod]) return;
   state.stats[mod][outcome] += 1;
+  if (outcome !== 'retry') advanceScheduleIfMatch(mod);
 }
 
 function awardStar(originEl) {
@@ -365,6 +479,10 @@ function applyLevelPreset(level) {
   if (state.screen === 'story4') setupStory4Round();
   state.spotDiffQueue = [];
   if (state.screen === 'spotdiff') setupSpotDiffRound();
+  state.socialQueue = [];
+  if (state.screen === 'social') setupSocialRound();
+  state.conceptQueue = [];
+  if (state.screen === 'concept') setupConceptRound();
   render();
 }
 
@@ -709,10 +827,41 @@ function setupSpotDiffRound(forcedId = null) {
   state.spotDiffPanX = 0;
   state.spotDiffPanY = 0;
   state.spotDiffMissPos = null;
+  state.spotDiffTagChoices = [];
+  state.spotDiffTagStatus = '';
+  state.spotDiffTagWiggle = '';
 
   if (state.settings.autoSpeak) {
     setTimeout(() => speakIfAuto(item.prompt), 220);
   }
+}
+
+const ALL_SPOTDIFF_TAGS = ['動物唔同', '數量唔同', '方向相反', '有／冇', '物件唔同', '顏色唔同'];
+
+function pickSpotDiffTagChoices(correctTag) {
+  const distractors = pickDistractors(ALL_SPOTDIFF_TAGS, correctTag, 2);
+  return shuffle([correctTag, ...distractors]);
+}
+
+function updateSpotDiffLoupe(frameEl, clientX, clientY) {
+  const la = document.getElementById('st-sd-loupe-a');
+  const lb = document.getElementById('st-sd-loupe-b');
+  if (!la || !lb || !frameEl) return;
+  const r = frameEl.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const pctX = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+  const pctY = Math.max(0, Math.min(100, ((clientY - r.top) / r.height) * 100));
+  const posStr = `${pctX.toFixed(2)}% ${pctY.toFixed(2)}%`;
+  [la, lb].forEach((el) => {
+    el.classList.add('is-visible');
+    el.style.left = `${pctX.toFixed(2)}%`;
+    el.style.top = `${pctY.toFixed(2)}%`;
+    el.style.backgroundPosition = posStr;
+  });
+}
+
+function hideSpotDiffLoupe() {
+  document.querySelectorAll('.st-sd-loupe').forEach((el) => el.classList.remove('is-visible'));
 }
 
 function clampSpotDiffPan(frameEl) {
@@ -754,6 +903,13 @@ function applySpotDiffTransform(smooth = false) {
 
 function setSpotDiffZoom(nextZoom, smooth = true, frameEl = null) {
   state.spotDiffZoom = Math.min(3.0, Math.max(1.0, Number(nextZoom) || 1));
+  if (state.spotDiffZoom > 1.01 && state.spotDiffLoupeMode) {
+    state.spotDiffLoupeMode = false;
+    hideSpotDiffLoupe();
+    document.querySelectorAll('.st-spotdiff-frame').forEach((f) => f.classList.remove('is-loupe-mode'));
+    const lb = document.querySelector('[data-action="spotdiff-toggle-loupe"]');
+    if (lb) { lb.classList.remove('is-loupe-on'); lb.textContent = '🔬 放大鏡'; lb.setAttribute('aria-pressed', 'false'); }
+  }
   clampSpotDiffPan(frameEl);
   applySpotDiffTransform(smooth);
 }
@@ -787,6 +943,9 @@ function handleSpotDiffTap(frameEl, clientX, clientY) {
     state.spotDiffFoundIds = [...state.spotDiffFoundIds, hit.id];
     state.spotDiffLastFoundId = hit.id;
     state.spotDiffRevealed = false;
+    state.spotDiffTagChoices = pickSpotDiffTagChoices(hit.tag);
+    state.spotDiffTagStatus = '';
+    state.spotDiffTagWiggle = '';
     state.promptLevel = 0;
     spawnMiniBurst(clientX, clientY, ['#22C55E', '#FACC15', '#FFFFFF']);
 
@@ -830,6 +989,182 @@ function handleSpotDiffTap(frameEl, clientX, clientY) {
       if (state.screen === 'spotdiff') render();
     }, 620);
   }
+}
+
+/* =========================================================================
+   Module 8: 社交情緒解難屋 (Social Pragmatics) Helpers
+   ========================================================================= */
+function setupSocialRound(forcedId = null) {
+  resetTrialHelpers();
+  let item = forcedId ? SOCIAL_ITEMS.find((x) => x.id === forcedId) : null;
+  if (!item) {
+    const lv = state.settings.level;
+    if (!state.socialQueue.length || state.socialQueue._lv !== lv) {
+      const pref = SOCIAL_ITEMS.filter((x) => x.level <= lv);
+      const rest = SOCIAL_ITEMS.filter((x) => x.level > lv);
+      state.socialQueue = [...shuffle(pref), ...shuffle(rest)];
+      state.socialQueue._lv = lv;
+    }
+    item = state.socialQueue.shift();
+  }
+  state.socialCurrent = item;
+  state.socialStep = 0;
+  state.socialFeelingChoices = shuffle([item.feelingTarget, ...item.feelingDistractors]);
+  state.socialActionChoices = shuffle(item.actionChoices);
+  state.socialMistakes = 0;
+  state.socialFeedback = '';
+  state.socialWiggleId = null;
+  state.socialCompleted = false;
+  state.socialScoredThisTrial = false;
+
+  if (state.settings.autoSpeak) {
+    setTimeout(() => speakIfAuto(`${item.situation} ${item.feelingQ}`), 220);
+  }
+}
+
+function handleSocialFeeling(feelingId, ev) {
+  SFX.unlockAudio();
+  const item = state.socialCurrent;
+  if (!item || state.socialCompleted || state.socialStep !== 0) return;
+  if (feelingId === item.feelingTarget) {
+    SFX.pop();
+    state.socialStep = 1;
+    state.socialFeedback = '';
+    state.socialWiggleId = null;
+    state.promptLevel = 0;
+    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY, ['#FDBA74', '#22C55E', '#FFFFFF']);
+    speakIfAuto(`搵啱感受！${item.feelingWhy} ${item.actionQ}`);
+    render();
+  } else {
+    state.socialMistakes += 1;
+    state.socialWiggleId = feelingId;
+    SFX.gentleRetry();
+    speakIfAuto('再望吓佢嘅表情，諗多一次佢咩感受呀！');
+    render();
+    setTimeout(() => { state.socialWiggleId = null; render(); }, 520);
+  }
+}
+
+function handleSocialAction(actionId, ev, originBtn) {
+  SFX.unlockAudio();
+  const item = state.socialCurrent;
+  if (!item || state.socialCompleted || state.socialStep !== 1) return;
+  const ch = item.actionChoices.find((c) => c.id === actionId);
+  if (!ch) return;
+  if (ch.isBest) {
+    state.socialCompleted = true;
+    state.socialFeedback = '';
+    state.socialWiggleId = null;
+    SFX.success();
+    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY, ['#22C55E', '#FACC15', '#FFFFFF']);
+    speakIfAuto(ch.feedback);
+    if (!state.settings.scoringBar && !state.socialScoredThisTrial) {
+      recordTrial('social', state.socialMistakes > 0 ? 'prompt' : 'ind');
+      state.socialScoredThisTrial = true;
+    }
+    render();
+    awardStar(originBtn ? originBtn.getBoundingClientRect() : null);
+  } else {
+    state.socialMistakes += 1;
+    state.socialFeedback = ch.feedback;
+    state.socialWiggleId = actionId;
+    SFX.gentleRetry();
+    speakIfAuto(ch.feedback);
+    render();
+    setTimeout(() => { state.socialWiggleId = null; render(); }, 520);
+  }
+}
+
+/* =========================================================================
+   Module 9: 概念對比・複句挑戰 Helpers
+   ========================================================================= */
+function getConceptBank(subMode) {
+  if (subMode === 'compare') return CONCEPT_COMPARE_ITEMS;
+  if (subMode === 'conjunction') return CONCEPT_CONJUNCTION_ITEMS;
+  return CONCEPT_NEGATION_ITEMS;
+}
+
+function setupConceptRound() {
+  resetTrialHelpers();
+  const sub = state.conceptSubMode || 'negation';
+  const bank = getConceptBank(sub);
+  if (!state.conceptQueue.length || state.conceptQueue._sub !== sub) {
+    state.conceptQueue = shuffle(bank);
+    state.conceptQueue._sub = sub;
+  }
+  const item = state.conceptQueue.shift();
+  state.conceptCurrent = item;
+  state.conceptMistakes = 0;
+  state.conceptWiggleId = null;
+  state.conceptCompleted = false;
+  state.conceptScoredThisTrial = false;
+
+  if (state.settings.autoSpeak) {
+    setTimeout(() => {
+      if (state.settings.emphasisMode && item.emphasisSegments) {
+        AUDIO.speakWithEmphasis(item.emphasisSegments, state.settings.rate);
+      } else {
+        speakIfAuto(item.prompt);
+      }
+    }, 220);
+  }
+}
+
+function handleConceptChoice(choiceId, ev, originBtn) {
+  SFX.unlockAudio();
+  const item = state.conceptCurrent;
+  if (!item || state.conceptCompleted) return;
+  if (choiceId === item.targetId) {
+    state.conceptCompleted = true;
+    state.conceptWiggleId = null;
+    SFX.success();
+    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY, ['#14B8A6', '#FACC15', '#FFFFFF']);
+    if (state.settings.autoSpeak) {
+      if (state.settings.emphasisMode && item.emphasisSegments) {
+        AUDIO.speakWithEmphasis(item.emphasisSegments, state.settings.rate);
+      } else {
+        speakIfAuto(item.model);
+      }
+    }
+    if (!state.settings.scoringBar && !state.conceptScoredThisTrial) {
+      recordTrial('concept', state.conceptMistakes > 0 ? 'prompt' : 'ind');
+      state.conceptScoredThisTrial = true;
+    }
+    render();
+    awardStar(originBtn ? originBtn.getBoundingClientRect() : null);
+  } else {
+    state.conceptMistakes += 1;
+    state.conceptWiggleId = choiceId;
+    SFX.gentleRetry();
+    speakIfAuto('再聽清楚關鍵字，試多一次呀！');
+    render();
+    setTimeout(() => { state.conceptWiggleId = null; render(); }, 520);
+  }
+}
+
+function applyProfileToSettings(prof) {
+  if (!prof) return;
+  state.activeProfileId = prof.id;
+  state.childLabel = prof.name || '';
+  state.settings = {
+    ...state.settings,
+    level: [1, 2, 3].includes(Number(prof.level)) ? Number(prof.level) : state.settings.level,
+    svoStructure: prof.svoStructure || state.settings.svoStructure,
+    activeClassifiers: Array.isArray(prof.activeClassifiers) && prof.activeClassifiers.length >= 2
+      ? prof.activeClassifiers.slice()
+      : state.settings.activeClassifiers,
+    activeWhTypes: Array.isArray(prof.activeWhTypes) && prof.activeWhTypes.length >= 1
+      ? prof.activeWhTypes.slice()
+      : state.settings.activeWhTypes,
+    seqCategory: prof.seqCategory === 'story' ? 'story' : 'routine',
+    sequencingSteps: [2, 3, 4, 5].includes(Number(prof.sequencingSteps)) ? Number(prof.sequencingSteps) : state.settings.sequencingSteps,
+    kidFocusMode: typeof prof.kidFocusMode === 'boolean' ? prof.kidFocusMode : state.settings.kidFocusMode,
+    expressiveMode: typeof prof.expressiveMode === 'boolean' ? prof.expressiveMode : state.settings.expressiveMode,
+    fadeColors: typeof prof.fadeColors === 'boolean' ? prof.fadeColors : state.settings.fadeColors,
+    emphasisMode: typeof prof.emphasisMode === 'boolean' ? prof.emphasisMode : state.settings.emphasisMode
+  };
+  persistCloudConfig();
+  showToast(`已切換檔案：${prof.avatar || '🐾'} ${prof.name}`);
 }
 
 /* =========================================================================
@@ -887,6 +1222,8 @@ function closeRewardAndReset() {
   if (state.screen === 'listen') setupListenRound();
   if (state.screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
   if (state.screen === 'spotdiff') setupSpotDiffRound();
+  if (state.screen === 'social') setupSocialRound();
+  if (state.screen === 'concept') setupConceptRound();
   render();
 }
 
@@ -931,6 +1268,10 @@ function startLockHold(e) {
       SFX.unlock();
       AUDIO.loadVoices();
       state.consoleOpen = true;
+      getOfflineStatus().then((st) => {
+        state.offlineProgress = st;
+        if (state.consoleOpen) render();
+      }).catch(() => {});
       render();
     } else {
       holdRaf = requestAnimationFrame(tick);
@@ -962,6 +1303,7 @@ function navigateTo(screen) {
   AUDIO.cancel();
   RECORDER.reset();
   ZOOM_VIEWER.close();
+  hideSpotDiffLoupe();
   state.recStatus = 'idle';
   state.focusTrayOpen = false;
   state.screen = screen;
@@ -972,6 +1314,8 @@ function navigateTo(screen) {
   if (screen === 'listen') setupListenRound();
   if (screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
   if (screen === 'spotdiff') setupSpotDiffRound();
+  if (screen === 'social') setupSocialRound();
+  if (screen === 'concept') setupConceptRound();
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -989,6 +1333,8 @@ function handleClinicalPrompt() {
     if (state.screen === 'listen') state.listenMistakes = Math.max(state.listenMistakes, 1);
     if (state.screen === 'story4') state.story4HadMistakeInTrial = true;
     if (state.screen === 'spotdiff') state.spotDiffMistakes = Math.max(state.spotDiffMistakes, 1);
+    if (state.screen === 'social') state.socialMistakes = Math.max(state.socialMistakes, 1);
+    if (state.screen === 'concept') state.conceptMistakes = Math.max(state.conceptMistakes, 1);
   }
   if (state.promptLevel === 1 && state.screen === 'spotdiff' && state.spotDiffCurrent) {
     const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
@@ -1009,6 +1355,10 @@ function handleClinicalPrompt() {
       const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
       if (nextDiff) spoken = `${nextDiff.regionHint} ${nextDiff.clueHint}`;
     }
+    if (state.screen === 'social' && state.socialCurrent) {
+      spoken = state.socialStep === 0 ? state.socialCurrent.clueHint : '諗吓邊句說話最有禮貌同可以幫到朋友？';
+    }
+    if (state.screen === 'concept' && state.conceptCurrent) spoken = state.conceptCurrent.clueHint || '';
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   } else if (state.promptLevel === 3) {
     let spoken = '';
@@ -1030,6 +1380,8 @@ function handleClinicalPrompt() {
       const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
       if (nextDiff) spoken = `睇吓閃緊嘅黃圈！${nextDiff.clueHint}`;
     }
+    if (state.screen === 'social' && state.socialCurrent) spoken = state.socialCurrent.modelSentence;
+    if (state.screen === 'concept' && state.conceptCurrent) spoken = state.conceptCurrent.model;
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   }
   render();
@@ -1076,6 +1428,13 @@ function handleExpressivePass(originBtn) {
       event: state.story4Current.event
     };
     if (!state.settings.scoringBar && !state.story4ScoredThisTrial) { recordTrial('story4', state.promptLevel > 0 ? 'prompt' : 'ind'); state.story4ScoredThisTrial = true; }
+  } else if (mod === 'social' && state.socialCurrent) {
+    state.socialCompleted = true;
+    state.socialStep = 1;
+    if (!state.settings.scoringBar && !state.socialScoredThisTrial) { recordTrial('social', state.promptLevel > 0 ? 'prompt' : 'ind'); state.socialScoredThisTrial = true; }
+  } else if (mod === 'concept' && state.conceptCurrent) {
+    state.conceptCompleted = true;
+    if (!state.settings.scoringBar && !state.conceptScoredThisTrial) { recordTrial('concept', state.promptLevel > 0 ? 'prompt' : 'ind'); state.conceptScoredThisTrial = true; }
   } else {
     return;
   }
@@ -1368,7 +1727,7 @@ function handleRiddleChoice(choiceId, ev, originBtn) {
 function handleClinicalScore(outcome) {
   SFX.unlockAudio();
   const mod = state.screen;
-  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4', 'spotdiff'].includes(mod)) return;
+  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4', 'spotdiff', 'social', 'concept'].includes(mod)) return;
   recordTrial(mod, outcome);
   if (outcome === 'ind') showToast('✅ 已記錄：獨立完成');
   else if (outcome === 'prompt') showToast('🟡 已記錄：提示後完成');
@@ -1401,6 +1760,18 @@ function handleClinicalScore(outcome) {
       state.spotDiffCompleted = false;
       state.spotDiffMistakes = 0;
       state.spotDiffMissPos = null;
+      state.spotDiffTagChoices = [];
+      state.spotDiffTagStatus = '';
+    }
+    if (mod === 'social') {
+      state.socialStep = 0;
+      state.socialCompleted = false;
+      state.socialMistakes = 0;
+      state.socialFeedback = '';
+    }
+    if (mod === 'concept') {
+      state.conceptCompleted = false;
+      state.conceptMistakes = 0;
     }
   } else {
     if (mod === 'svo') { state.svoScoredThisTrial = true; setupSvoRound(); }
@@ -1410,6 +1781,8 @@ function handleClinicalScore(outcome) {
     if (mod === 'listen') { state.listenScoredThisTrial = true; setupListenRound(); }
     if (mod === 'story4') { state.story4ScoredThisTrial = true; setupStory4Round(); }
     if (mod === 'spotdiff') { state.spotDiffScoredThisTrial = true; setupSpotDiffRound(); }
+    if (mod === 'social') { state.socialScoredThisTrial = true; setupSocialRound(); }
+    if (mod === 'concept') { state.conceptScoredThisTrial = true; setupConceptRound(); }
   }
   render();
 }
@@ -1465,18 +1838,25 @@ async function handleSaveSession() {
   }
 }
 
-function copyReport() {
-  const text = buildSessionReportText(state);
+function copyTextToClipboard(text, successMsg) {
   const ok = () => {
-    state.copyStatus = '已複製簡報文字！';
+    state.copyStatus = successMsg;
     render();
-    setTimeout(() => { state.copyStatus = ''; render(); }, 2200);
+    setTimeout(() => { state.copyStatus = ''; render(); }, 2400);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(ok).catch(() => fallbackCopy(text, ok));
   } else {
     fallbackCopy(text, ok);
   }
+}
+
+function copyReport() {
+  copyTextToClipboard(buildSessionReportText(state), '已複製簡報文字！');
+}
+
+function copyWhatsAppHomework() {
+  copyTextToClipboard(buildWhatsAppHomeworkText(state), '已複製 WhatsApp 家長功課！');
 }
 
 function fallbackCopy(text, cb) {
@@ -1516,6 +1896,8 @@ function render() {
   }
   if (state.screen === 'story4' && state.story4SubMode === 'guided' && !state.story4Current) setupStory4Round();
   if (state.screen === 'spotdiff' && !state.spotDiffCurrent) setupSpotDiffRound();
+  if (state.screen === 'social' && !state.socialCurrent) setupSocialRound();
+  if (state.screen === 'concept' && !state.conceptCurrent) setupConceptRound();
 
   let main = '';
   if (state.screen === 'home') main = renderHome(state);
@@ -1526,14 +1908,18 @@ function render() {
   else if (state.screen === 'listen') main = renderListen(state, renderTextLabel);
   else if (state.screen === 'story4') main = renderStory4(state, renderTextLabel);
   else if (state.screen === 'spotdiff') main = renderSpotDiff(state);
+  else if (state.screen === 'social') main = renderSocial(state, renderTextLabel);
+  else if (state.screen === 'concept') main = renderConcept(state, renderTextLabel);
 
   const activeZoomOverlay = root.querySelector('.st-zoom-overlay');
   root.innerHTML = `
     ${renderTopBar(state)}
+    ${renderScheduleBar(state)}
     <main class="flex-1 flex flex-col">${main}</main>
     ${state.toastText ? `<div class="st-toast">${state.toastText}</div>` : ''}
     ${renderRewardModal(state)}
     ${renderConsoleModal(state)}
+    ${renderScheduleModal(state)}
     ${renderPrintModal(state)}
   `;
   if (activeZoomOverlay) root.appendChild(activeZoomOverlay);
@@ -1566,6 +1952,76 @@ function render() {
   if (notesInput) {
     notesInput.addEventListener('input', (e) => {
       state.sessionNotes = e.target.value.slice(0, 500);
+    });
+  }
+
+  /* v4.0 Multi-Child Profiles inputs */
+  const profNameInput = document.getElementById('profile-name-input');
+  if (profNameInput) {
+    profNameInput.addEventListener('input', (e) => {
+      state.profileDraftName = e.target.value.slice(0, 40);
+    });
+  }
+  const profNotesInput = document.getElementById('profile-notes-input');
+  if (profNotesInput) {
+    profNotesInput.addEventListener('input', (e) => {
+      state.profileDraftNotes = e.target.value.slice(0, 240);
+    });
+  }
+
+  /* v4.0 Custom Voice Studio inputs */
+  const cvPresetSelect = document.getElementById('cv-preset-select');
+  if (cvPresetSelect) {
+    cvPresetSelect.addEventListener('change', (e) => {
+      state.cvSelectedPhrase = e.target.value;
+      const inp = document.getElementById('cv-phrase-input');
+      if (inp) inp.value = e.target.value;
+    });
+  }
+  const cvPhraseInput = document.getElementById('cv-phrase-input');
+  if (cvPhraseInput) {
+    cvPhraseInput.addEventListener('input', (e) => {
+      state.cvSelectedPhrase = e.target.value.slice(0, 120);
+    });
+  }
+
+  /* v4.0 Visual Schedule step module selectors */
+  root.querySelectorAll('[data-schedule-mod-idx]').forEach((sel) => {
+    sel.addEventListener('change', (e) => {
+      const idx = Number(sel.dataset.scheduleModIdx);
+      if (state.scheduleDraft[idx]) state.scheduleDraft[idx].module = e.target.value;
+    });
+  });
+
+  /* v4.0 Story4 Local Family Photo Story Cards */
+  const photoInput = document.getElementById('st-photo-input');
+  if (photoInput) {
+    photoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await CUSTOM_CARDS.compressImageFile(file, 800, 600, 0.80);
+        state.customCardDraft = { ...state.customCardDraft, imgDataUrl: dataUrl };
+        showToast('📷 已載入並壓縮相片（只存本機）', 1400);
+      } catch (err) {
+        showToast('未能讀取呢張相片，請試另一張');
+      }
+      render();
+    });
+  }
+  [['cc-when', 'when', 20], ['cc-place', 'placeLabel', 24], ['cc-who', 'whoName', 24], ['cc-event', 'eventLabel', 40], ['cc-sentence', 'sentence', 120]].forEach(([id, key, max]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', (e) => {
+        state.customCardDraft[key] = e.target.value.slice(0, max);
+      });
+    }
+  });
+
+  /* v4.0 SpotDiff twin loupe hide on leave */
+  if (state.screen === 'spotdiff' && state.spotDiffLoupeMode) {
+    root.querySelectorAll('.st-spotdiff-frame').forEach((f) => {
+      f.addEventListener('pointerleave', hideSpotDiffLoupe);
     });
   }
 }
@@ -1674,7 +2130,7 @@ function getSdPinchDist() {
 const appRoot = document.getElementById('app');
 
 appRoot.addEventListener('wheel', (e) => {
-  if (state.screen !== 'spotdiff' || state.consoleOpen || state.rewardOpen || state.printOpen || ZOOM_VIEWER.isOpen()) return;
+  if (state.screen !== 'spotdiff' || state.consoleOpen || state.rewardOpen || state.printOpen || state.scheduleModalOpen || ZOOM_VIEWER.isOpen()) return;
   const frame = e.target.closest('.st-spotdiff-frame');
   if (!frame) return;
   e.preventDefault();
@@ -1683,7 +2139,7 @@ appRoot.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 appRoot.addEventListener('pointerdown', (e) => {
-  if (state.consoleOpen || state.rewardOpen || state.printOpen || ZOOM_VIEWER.isOpen()) return;
+  if (state.consoleOpen || state.rewardOpen || state.printOpen || state.scheduleModalOpen || ZOOM_VIEWER.isOpen()) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
 
   if (state.screen === 'spotdiff') {
@@ -1704,6 +2160,7 @@ appRoot.addEventListener('pointerdown', (e) => {
       sdCtrl.startY = e.clientY;
       sdCtrl.startPanX = state.spotDiffPanX || 0;
       sdCtrl.startPanY = state.spotDiffPanY || 0;
+      if (state.spotDiffLoupeMode) updateSpotDiffLoupe(frame, e.clientX, e.clientY);
     }
     return;
   }
@@ -1738,6 +2195,10 @@ appRoot.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (state.screen === 'spotdiff' && state.spotDiffLoupeMode && !state.consoleOpen && !state.rewardOpen && !state.printOpen && !state.scheduleModalOpen && !ZOOM_VIEWER.isOpen()) {
+    const hoverFrame = e.target && e.target.closest ? e.target.closest('.st-spotdiff-frame') : null;
+    if (hoverFrame) updateSpotDiffLoupe(hoverFrame, e.clientX, e.clientY);
+  }
   if (sdCtrl.pointers.has(e.pointerId)) {
     sdCtrl.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (sdCtrl.pointers.size >= 2 && sdCtrl.pinching) {
@@ -1935,6 +2396,13 @@ appRoot.addEventListener('click', (e) => {
     state.focusTrayOpen = !state.focusTrayOpen;
     return render();
   }
+  if (act === 'toggle-emphasis') {
+    SFX.tap();
+    state.settings.emphasisMode = !state.settings.emphasisMode;
+    persistCloudConfig();
+    showToast(state.settings.emphasisMode ? '🎯 已開啟：重讀關鍵詞' : '已關閉：重讀關鍵詞', 1200);
+    return render();
+  }
   if (act === 'clinical-prompt') return handleClinicalPrompt();
   if (act === 'reveal-choices') { SFX.tap(); state.choicesRevealed = true; return render(); }
   if (act === 'expressive-pass') return handleExpressivePass(btn);
@@ -1942,7 +2410,8 @@ appRoot.addEventListener('click', (e) => {
   if (act === 'rec-start') {
     SFX.unlockAudio();
     AUDIO.cancel();
-    RECORDER.start((st) => { state.recStatus = st; render(); });
+    state.cvRecordTargetPhrase = '';
+    RECORDER.start((st) => { state.recStatus = st; render(); }, updateVoiceMeterDOM);
     return;
   }
   if (act === 'rec-stop') { RECORDER.stop(); return; }
@@ -2019,7 +2488,20 @@ appRoot.addEventListener('click', (e) => {
   /* Module 2: Classifier */
   if (act === 'clf-choice') return handleClfChoice(btn.dataset.cls, e, btn);
   if (act === 'clf-replay-q' && state.clfCurrent) return AUDIO.speak(`我想買${QTY_WORDS[state.clfCurrent.qty].word}咩${state.clfCurrent.item.name}呀？`, state.settings.rate);
-  if (act === 'clf-replay-ans' && state.clfCurrent) return AUDIO.speak(`${QTY_WORDS[state.clfCurrent.qty].word}${state.clfCurrent.item.classifier}${state.clfCurrent.item.name}！`, state.settings.rate);
+  if (act === 'clf-replay-ans' && state.clfCurrent) {
+    const q = QTY_WORDS[state.clfCurrent.qty].word;
+    const it = state.clfCurrent.item;
+    if (state.settings.emphasisMode) {
+      return AUDIO.speakWithEmphasis([{ text: q }, { text: it.classifier, emphasis: true }, { text: it.name }], state.settings.rate);
+    }
+    return AUDIO.speak(`${q}${it.classifier}${it.name}！`, state.settings.rate);
+  }
+  if (act === 'clf-replay-emph' && state.clfCurrent) {
+    SFX.unlockAudio();
+    const q = QTY_WORDS[state.clfCurrent.qty].word;
+    const it = state.clfCurrent.item;
+    return AUDIO.speakWithEmphasis([{ text: q }, { text: it.classifier, emphasis: true }, { text: it.name }], state.settings.rate);
+  }
   if (act === 'clf-next') { SFX.tap(); setupClfRound(); return render(); }
 
   /* Module 3: Wh-Questions */
@@ -2157,9 +2639,83 @@ appRoot.addEventListener('click', (e) => {
     AUDIO.cancel();
     RECORDER.reset();
     state.recStatus = 'idle';
-    state.story4SubMode = btn.dataset.mode === 'mix' ? 'mix' : 'guided';
+    const m = btn.dataset.mode;
+    state.story4SubMode = m === 'mix' ? 'mix' : (m === 'custom' ? 'custom' : 'guided');
     if (state.story4SubMode === 'guided' && !state.story4Current) setupStory4Round();
     return render();
+  }
+  if (act === 'story4-custom-save') {
+    SFX.unlockAudio();
+    const d = state.customCardDraft || {};
+    if (!d.imgDataUrl) {
+      return showToast('請先影相或揀選一張相片！', 1700);
+    }
+    const autoSent = `${d.when ? d.when + '，' : ''}${d.whoName || ''}${d.placeLabel ? '喺' + d.placeLabel : ''}${d.eventLabel || ''}`;
+    const sentence = String(d.sentence || '').trim() || (autoSent ? `${autoSent}！` : '我嘅生活故事卡！');
+    const title = [d.whoName, d.eventLabel].filter(Boolean).join('') || '我的故事相片';
+    CUSTOM_CARDS.saveCard({
+      title,
+      imgDataUrl: d.imgDataUrl,
+      when: d.when || '',
+      placeLabel: d.placeLabel || '',
+      whoName: d.whoName || '',
+      eventLabel: d.eventLabel || '',
+      sentence
+    }).then(() => {
+      state.customCards = CUSTOM_CARDS.getAll();
+      state.customCardDraft = { imgDataUrl: '', when: '朝早', placeLabel: '', whoName: '', eventLabel: '', sentence: '' };
+      SFX.success();
+      showToast('💾 已儲存本機相片故事卡！', 1600);
+      render();
+    }).catch(() => {
+      showToast('儲存相片卡失敗，請再試一次');
+    });
+    return;
+  }
+  if (act === 'story4-custom-clear') {
+    SFX.tap();
+    state.customCardDraft = { imgDataUrl: '', when: '朝早', placeLabel: '', whoName: '', eventLabel: '', sentence: '' };
+    return render();
+  }
+  if (act === 'story4-custom-speak-draft') {
+    SFX.unlockAudio();
+    const d = state.customCardDraft || {};
+    const autoSent = `${d.when ? d.when + '，' : ''}${d.whoName || ''}${d.placeLabel ? '喺' + d.placeLabel : ''}${d.eventLabel || ''}`;
+    const text = String(d.sentence || '').trim() || (autoSent ? `${autoSent}！` : '請先填寫故事內容或者揀張相片！');
+    return AUDIO.speak(text, state.settings.rate);
+  }
+  if (act === 'story4-custom-speak') {
+    SFX.unlockAudio();
+    const card = (state.customCards || []).find((c) => c.id === btn.dataset.id);
+    if (card) AUDIO.speak(card.sentence, state.settings.rate);
+    return;
+  }
+  if (act === 'story4-custom-voice') {
+    SFX.tap();
+    const card = (state.customCards || []).find((c) => c.id === btn.dataset.id);
+    if (card) {
+      state.cvSelectedPhrase = card.sentence;
+      state.consoleOpen = true;
+      getOfflineStatus().then((st) => {
+        state.offlineProgress = st;
+        if (state.consoleOpen) render();
+      }).catch(() => {});
+      render();
+      requestAnimationFrame(() => {
+        const el = document.getElementById('console-voice-studio');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+    return;
+  }
+  if (act === 'story4-custom-del') {
+    SFX.tap();
+    CUSTOM_CARDS.deleteCard(btn.dataset.id).then(() => {
+      state.customCards = CUSTOM_CARDS.getAll();
+      showToast('已刪除相片卡', 1300);
+      render();
+    }).catch(() => {});
+    return;
   }
   if (act === 'story4-pick') {
     SFX.tap();
@@ -2307,6 +2863,194 @@ appRoot.addEventListener('click', (e) => {
     setupSpotDiffRound();
     return render();
   }
+  if (act === 'spotdiff-toggle-loupe') {
+    SFX.tap();
+    state.spotDiffLoupeMode = !state.spotDiffLoupeMode;
+    if (state.spotDiffLoupeMode) {
+      state.spotDiffZoom = 1;
+      state.spotDiffPanX = 0;
+      state.spotDiffPanY = 0;
+    } else {
+      hideSpotDiffLoupe();
+    }
+    return render();
+  }
+  if (act === 'spotdiff-tag-pick' && state.spotDiffCurrent) {
+    SFX.unlockAudio();
+    const lastDiff = state.spotDiffCurrent.diffs.find((d) => d.id === state.spotDiffLastFoundId);
+    if (!lastDiff || state.spotDiffTagStatus === 'ok') return;
+    const pickedTag = btn.dataset.tag;
+    if (pickedTag === lastDiff.tag) {
+      SFX.pop();
+      state.spotDiffTagStatus = 'ok';
+      state.spotDiffTagWiggle = '';
+      if (e.clientX) spawnMiniBurst(e.clientX, e.clientY, ['#22C55E', '#FACC15', '#FFFFFF']);
+      speakIfAuto(`答啱喇！係${lastDiff.tag}！`);
+      return render();
+    }
+    SFX.gentleRetry();
+    state.spotDiffTagWiggle = pickedTag;
+    render();
+    setTimeout(() => {
+      if (state.spotDiffTagWiggle === pickedTag) {
+        state.spotDiffTagWiggle = '';
+        render();
+      }
+    }, 480);
+    return;
+  }
+
+  /* Module 8: Social Pragmatics (社交情緒解難屋) */
+  if (act === 'social-pick') {
+    SFX.tap();
+    AUDIO.cancel();
+    state.focusTrayOpen = false;
+    setupSocialRound(btn.dataset.id);
+    return render();
+  }
+  if (act === 'social-feeling') return handleSocialFeeling(btn.dataset.id, e);
+  if (act === 'social-action') return handleSocialAction(btn.dataset.id, e, btn);
+  if (act === 'social-replay-q' && state.socialCurrent) {
+    SFX.unlockAudio();
+    const it = state.socialCurrent;
+    return AUDIO.speak(state.socialStep === 0 ? `${it.situation} ${it.feelingQ}` : it.actionQ, state.settings.rate);
+  }
+  if (act === 'social-replay-ans' && state.socialCurrent) {
+    SFX.unlockAudio();
+    return AUDIO.speak(state.socialCurrent.modelSentence, state.settings.rate);
+  }
+  if (act === 'social-next') {
+    SFX.tap();
+    AUDIO.cancel();
+    setupSocialRound();
+    return render();
+  }
+
+  /* Module 9: Concept Contrast & Conjunctions (概念對比・複句挑戰) */
+  if (act === 'concept-submode') {
+    SFX.tap();
+    AUDIO.cancel();
+    const m = btn.dataset.mode;
+    state.conceptSubMode = m === 'compare' || m === 'conjunction' ? m : 'negation';
+    state.conceptQueue = [];
+    setupConceptRound();
+    return render();
+  }
+  if (act === 'concept-choice') return handleConceptChoice(btn.dataset.id, e, btn);
+  if (act === 'concept-replay-q' && state.conceptCurrent) {
+    SFX.unlockAudio();
+    return AUDIO.speak(state.conceptCurrent.prompt, state.settings.rate);
+  }
+  if (act === 'concept-replay-q-emph' && state.conceptCurrent) {
+    SFX.unlockAudio();
+    const it = state.conceptCurrent;
+    return AUDIO.speakWithEmphasis(it.emphasisSegments || [{ text: it.prompt, emphasis: true }], state.settings.rate);
+  }
+  if (act === 'concept-replay-ans' && state.conceptCurrent) {
+    SFX.unlockAudio();
+    return AUDIO.speak(state.conceptCurrent.model, state.settings.rate);
+  }
+  if (act === 'concept-replay-ans-emph' && state.conceptCurrent) {
+    SFX.unlockAudio();
+    const it = state.conceptCurrent;
+    return AUDIO.speakWithEmphasis(it.emphasisSegments || [{ text: it.model, emphasis: true }], state.settings.rate);
+  }
+  if (act === 'concept-next') {
+    SFX.tap();
+    AUDIO.cancel();
+    setupConceptRound();
+    return render();
+  }
+
+  /* First-Then Visual Schedule */
+  if (act === 'open-schedule-modal') {
+    SFX.tap();
+    state.consoleOpen = false;
+    state.scheduleModalOpen = true;
+    return render();
+  }
+  if (act === 'schedule-modal-close') {
+    SFX.tap();
+    state.scheduleModalOpen = false;
+    return render();
+  }
+  if (act === 'schedule-apply-preset') {
+    SFX.tap();
+    const preset = SCHEDULE_PRESETS.find((p) => p.id === btn.dataset.id);
+    if (preset) {
+      state.scheduleDraft = preset.steps.map((s) => ({ module: s.module, target: s.target }));
+    }
+    return render();
+  }
+  if (act === 'schedule-draft-add') {
+    SFX.tap();
+    if (state.scheduleDraft.length < 4) {
+      state.scheduleDraft.push({ module: 'svo', target: 2 });
+    }
+    return render();
+  }
+  if (act === 'schedule-draft-del') {
+    SFX.tap();
+    if (state.scheduleDraft.length > 2) {
+      state.scheduleDraft.splice(Number(btn.dataset.idx), 1);
+    }
+    return render();
+  }
+  if (act === 'schedule-draft-inc') {
+    SFX.tap();
+    const st = state.scheduleDraft[Number(btn.dataset.idx)];
+    if (st) st.target = Math.min(5, st.target + 1);
+    return render();
+  }
+  if (act === 'schedule-draft-dec') {
+    SFX.tap();
+    const st = state.scheduleDraft[Number(btn.dataset.idx)];
+    if (st) st.target = Math.max(1, st.target - 1);
+    return render();
+  }
+  if (act === 'schedule-start') {
+    SFX.tap();
+    state.schedule = {
+      active: true,
+      currentIdx: 0,
+      steps: state.scheduleDraft.map((s) => ({ module: s.module, target: s.target, done: 0 }))
+    };
+    state.scheduleModalOpen = false;
+    showToast('🚀 開始今日課堂流程！', 1400);
+    return navigateTo(state.schedule.steps[0].module);
+  }
+  if (act === 'schedule-stop') {
+    SFX.tap();
+    state.schedule = { active: false, steps: [], currentIdx: 0 };
+    state.scheduleModalOpen = false;
+    return render();
+  }
+  if (act === 'schedule-jump') {
+    const idx = Number(btn.dataset.idx);
+    const step = state.schedule?.steps?.[idx];
+    if (step) {
+      state.schedule.currentIdx = idx;
+      return navigateTo(step.module);
+    }
+    return;
+  }
+  if (act === 'schedule-next-step') {
+    SFX.tap();
+    if (state.schedule && state.schedule.active) {
+      state.schedule.currentIdx += 1;
+      if (state.schedule.currentIdx < state.schedule.steps.length) {
+        return navigateTo(state.schedule.steps[state.schedule.currentIdx].module);
+      }
+      state.schedule.active = false;
+      return openRewardParty();
+    }
+    return;
+  }
+  if (act === 'schedule-finish-party') {
+    SFX.tap();
+    if (state.schedule) state.schedule.active = false;
+    return openRewardParty();
+  }
 
   /* Therapist Scoring */
   if (act === 'score') return handleClinicalScore(btn.dataset.outcome);
@@ -2388,8 +3132,207 @@ appRoot.addEventListener('click', (e) => {
   if (act === 'print-toggle-jyut') { SFX.tap(); state.printShowJyut = !state.printShowJyut; return render(); }
   if (act === 'print-now') { window.print(); return; }
 
-  /* Therapist Console */
-  if (act === 'console-close') { state.consoleOpen = false; return render(); }
+  /* Therapist Console, Multi-Child Profiles, Custom Voice Studio & Offline Precache */
+  if (act === 'open-console-profiles') {
+    SFX.unlockAudio();
+    SFX.tap();
+    AUDIO.loadVoices();
+    state.consoleOpen = true;
+    getOfflineStatus().then((st) => {
+      state.offlineProgress = st;
+      if (state.consoleOpen) render();
+    }).catch(() => {});
+    render();
+    requestAnimationFrame(() => {
+      const el = document.getElementById('console-profiles-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return;
+  }
+  if (act === 'profile-avatar') {
+    SFX.tap();
+    state.profileDraftAvatar = btn.dataset.avatar || '🐱';
+    return render();
+  }
+  if (act === 'profile-save') {
+    SFX.tap();
+    const name = String(state.profileDraftName || '').trim().slice(0, 40);
+    if (!name) return showToast('請先輸入小朋友稱呼或代號！', 1600);
+    const avatar = state.profileDraftAvatar || '🐱';
+    const notes = String(state.profileDraftNotes || '').trim().slice(0, 240);
+    if (state.authUser) {
+      saveChildProfile(state.authUser, { name, avatar, settings: state.settings, notes })
+        .then((saved) => {
+          if (saved) {
+            state.activeProfileId = saved.id;
+            state.childLabel = saved.name;
+          }
+          state.profileDraftName = '';
+          state.profileDraftNotes = '';
+          SFX.success();
+          showToast(`✅ 已儲存並同步檔案：${avatar} ${name}`, 1600);
+          render();
+        })
+        .catch((err) => {
+          state.cloudError = friendlyCloudError(err);
+          render();
+        });
+    } else {
+      const localProf = {
+        id: `local_${Date.now()}`,
+        name,
+        avatar,
+        level: state.settings.level,
+        svoStructure: state.settings.svoStructure,
+        activeClassifiers: state.settings.activeClassifiers.slice(),
+        activeWhTypes: state.settings.activeWhTypes.slice(),
+        seqCategory: state.settings.seqCategory,
+        sequencingSteps: state.settings.sequencingSteps,
+        kidFocusMode: Boolean(state.settings.kidFocusMode),
+        expressiveMode: Boolean(state.settings.expressiveMode),
+        fadeColors: Boolean(state.settings.fadeColors),
+        emphasisMode: Boolean(state.settings.emphasisMode),
+        notes
+      };
+      state.profiles = [localProf, ...(state.profiles || [])];
+      state.activeProfileId = localProf.id;
+      state.childLabel = name;
+      state.profileDraftName = '';
+      state.profileDraftNotes = '';
+      SFX.success();
+      showToast(`✅ 已建立本頁檔案：${avatar} ${name}（登入可雲端同步）`, 1800);
+      render();
+    }
+    return;
+  }
+  if (act === 'profile-switch') {
+    SFX.tap();
+    const prof = (state.profiles || []).find((p) => p.id === btn.dataset.id);
+    if (!prof) return;
+    applyProfileToSettings(prof);
+    if (state.screen === 'svo') setupSvoRound();
+    if (state.screen === 'classifier') setupClfRound();
+    if (state.screen === 'wh') setupWhRound();
+    if (state.screen === 'sequencing') setupSeqRound();
+    if (state.screen === 'listen') setupListenRound();
+    if (state.screen === 'story4' && state.story4SubMode === 'guided') setupStory4Round();
+    if (state.screen === 'spotdiff') setupSpotDiffRound();
+    if (state.screen === 'social') setupSocialRound();
+    if (state.screen === 'concept') setupConceptRound();
+    return render();
+  }
+  if (act === 'profile-delete') {
+    SFX.tap();
+    const id = btn.dataset.id;
+    state.profiles = (state.profiles || []).filter((p) => p.id !== id);
+    if (state.activeProfileId === id) state.activeProfileId = '';
+    if (state.authUser && id && !String(id).startsWith('local_')) {
+      deleteChildProfile(id).catch((err) => {
+        state.cloudError = friendlyCloudError(err);
+        render();
+      });
+    }
+    showToast('已刪除檔案', 1300);
+    return render();
+  }
+
+  /* Local Custom Voice Studio */
+  if (act === 'cv-rec-start') {
+    SFX.unlockAudio();
+    const phrase = String(state.cvSelectedPhrase || '').trim().slice(0, 120);
+    if (!phrase) return showToast('請先揀選或輸入想錄嘅句子！', 1600);
+    AUDIO.cancel();
+    state.cvRecordTargetPhrase = phrase;
+    RECORDER.start((st) => {
+      state.cvRecStatus = st;
+      if (st === 'ready' && state.cvRecordTargetPhrase) {
+        const blob = RECORDER.getLastBlob();
+        const targetLabel = state.cvRecordTargetPhrase;
+        state.cvRecordTargetPhrase = '';
+        if (blob) {
+          CUSTOM_VOICE.saveClip(targetLabel, blob).then(() => {
+            state.customVoiceClips = CUSTOM_VOICE.listClips();
+            state.cvRecStatus = 'idle';
+            RECORDER.reset();
+            SFX.success();
+            showToast('🎙️ 已儲存真人錄音（只存本機）！', 1600);
+            render();
+          }).catch(() => {
+            state.cvRecStatus = 'idle';
+            showToast('儲存錄音失敗，請再試一次');
+            render();
+          });
+          return;
+        }
+      }
+      if (st === 'denied') {
+        state.cvRecordTargetPhrase = '';
+        showToast('裝置未開啟咪高峰權限', 1600);
+      }
+      render();
+    }, null, 15000);
+    return;
+  }
+  if (act === 'cv-rec-stop') {
+    RECORDER.stop();
+    return;
+  }
+  if (act === 'cv-play-selected') {
+    SFX.unlockAudio();
+    const phrase = String(state.cvSelectedPhrase || '').trim();
+    if (phrase) AUDIO.speak(phrase, state.settings.rate);
+    return;
+  }
+  if (act === 'cv-play-clip') {
+    SFX.unlockAudio();
+    if (btn.dataset.phrase) AUDIO.speak(btn.dataset.phrase, state.settings.rate);
+    return;
+  }
+  if (act === 'cv-del-clip') {
+    SFX.tap();
+    CUSTOM_VOICE.deleteClip(btn.dataset.key).then(() => {
+      state.customVoiceClips = CUSTOM_VOICE.listClips();
+      showToast('已刪除錄音', 1200);
+      render();
+    }).catch(() => {});
+    return;
+  }
+
+  /* One-Tap Offline Full-Asset Precacher */
+  if (act === 'offline-precache-all') {
+    if (state.offlineProgress && state.offlineProgress.busy) return;
+    SFX.tap();
+    state.offlineProgress = { done: 0, total: state.offlineProgress?.total || 0, pct: 0, busy: true };
+    render();
+    precacheAllAssets((p) => {
+      state.offlineProgress = { ...p, busy: !p.ready && p.done < p.total };
+      if (state.consoleOpen) render();
+    }).then((finalState) => {
+      state.offlineProgress = { ...finalState, busy: false };
+      if (finalState.ready) {
+        SFX.success();
+        showToast('✅ 全部圖卡已離線就緒！', 1800);
+      } else {
+        showToast(`已下載 ${finalState.done}/${finalState.total} 張圖卡`, 1800);
+      }
+      render();
+    }).catch(() => {
+      state.offlineProgress = { ...(state.offlineProgress || {}), busy: false };
+      showToast('離線下載未完成，請稍後再試');
+      render();
+    });
+    return;
+  }
+
+  if (act === 'console-close') {
+    if (state.cvRecStatus === 'recording') {
+      state.cvRecordTargetPhrase = '';
+      RECORDER.reset();
+      state.cvRecStatus = 'idle';
+    }
+    state.consoleOpen = false;
+    return render();
+  }
   if (act === 'set-level') { SFX.tap(); return applyLevelPreset(Number(btn.dataset.lv)); }
   if (act === 'set-svo-struct') {
     SFX.tap();
@@ -2454,6 +3397,7 @@ appRoot.addEventListener('click', (e) => {
   if (act === 'open-reward-now') { state.consoleOpen = false; return openRewardParty(); }
   if (act === 'reset-stars') { SFX.tap(); state.stars = 0; persistCloudConfig(); showToast('已重設星星為 0/5'); return render(); }
   if (act === 'copy-report') return copyReport();
+  if (act === 'copy-whatsapp-hw') return copyWhatsAppHomework();
   if (act === 'reset-stats') { SFX.tap(); state.stats = emptyStats(); showToast('已重設本節訓練記錄'); return render(); }
 });
 
@@ -2492,6 +3436,7 @@ subscribeAuthAndCloudData({
       expressiveMode: typeof data.expressiveMode === 'boolean' ? data.expressiveMode : state.settings.expressiveMode,
       fadeColors: typeof data.fadeColors === 'boolean' ? data.fadeColors : state.settings.fadeColors,
       kidFocusMode: typeof data.kidFocusMode === 'boolean' ? data.kidFocusMode : state.settings.kidFocusMode,
+      emphasisMode: typeof data.emphasisMode === 'boolean' ? data.emphasisMode : state.settings.emphasisMode,
       rate: typeof data.rate === 'number' ? data.rate : state.settings.rate,
       textMode: data.textMode || state.settings.textMode,
       lowMotion: typeof data.lowMotion === 'boolean' ? data.lowMotion : state.settings.lowMotion,
@@ -2505,6 +3450,10 @@ subscribeAuthAndCloudData({
   },
   onRecords: (list) => {
     state.savedRecords = list || [];
+    render();
+  },
+  onProfiles: (list) => {
+    state.profiles = list || [];
     render();
   },
   onError: (err) => {

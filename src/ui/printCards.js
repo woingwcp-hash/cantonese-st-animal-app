@@ -8,6 +8,8 @@ import { ANIMAL_LIST, VERBS, WHENS, DESCRIBES, HELPERS, OBJECTS, ANIMALS } from 
 import { SEQUENCING_STORIES } from '../data/sequencingItems.js';
 import { STORY4_ITEMS, STORY4_WHENS, STORY4_PLACES, STORY4_EVENTS } from '../data/story4Items.js';
 import { SPOT_DIFF_ITEMS } from '../data/spotDiffItems.js';
+import { SOCIAL_ITEMS } from '../data/socialItems.js';
+import { CONCEPT_NEGATION_ITEMS, CONCEPT_CONJUNCTION_ITEMS } from '../data/conceptItems.js';
 import { ASSET_URLS, assetUrl } from '../engine/art.js';
 
 export const PRINT_DECKS = [
@@ -16,10 +18,21 @@ export const PRINT_DECKS = [
   { id: 'sequencing',    label: '排程序故事卡' },
   { id: 'story4',        label: '時地人事故事卡' },
   { id: 'spotdiff',      label: '動物找不同圖卡' },
+  { id: 'social',        label: '社交情緒解難卡' },
+  { id: 'concept',       label: '概念對比複句卡' },
   { id: 'objects',       label: '量詞物件卡' }
 ];
 
-function buildCardsForDeck(deckId) {
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildCardsForDeck(deckId, customCards = []) {
   if (deckId === 'animals_verbs') {
     const animals = ANIMAL_LIST.map((a) => ({
       img: ASSET_URLS.animal(a.id),
@@ -83,7 +96,17 @@ function buildCardsForDeck(deckId) {
     return out;
   }
   if (deckId === 'story4') {
-    return STORY4_ITEMS.map((item) => ({
+    const customList = (customCards || [])
+      .filter((c) => c && typeof c.imgDataUrl === 'string' && c.imgDataUrl.startsWith('data:image/'))
+      .map((c) => ({
+        img: c.imgDataUrl,
+        title: c.sentence,
+        sub: `${c.when ? '時:' + c.when + ' ' : ''}${c.placeLabel ? '地:' + c.placeLabel : ''}`,
+        tag: '📸 我的專屬相片故事卡',
+        bd: '#10B981',
+        square: false
+      }));
+    const builtIn = STORY4_ITEMS.map((item) => ({
       img: assetUrl(item.img),
       title: item.sentence,
       sub: item.sentenceJyut,
@@ -91,6 +114,30 @@ function buildCardsForDeck(deckId) {
       bd: '#8B5CF6',
       square: false
     }));
+    return customList.concat(builtIn);
+  }
+  if (deckId === 'social') {
+    return SOCIAL_ITEMS.map((item) => ({
+      img: assetUrl(item.img),
+      title: item.modelSentence,
+      sub: item.title,
+      tag: `社交情緒 Lv ${item.level}・${item.title}`,
+      bd: '#EA580C',
+      square: false
+    }));
+  }
+  if (deckId === 'concept') {
+    const negs = CONCEPT_NEGATION_ITEMS.map((it) => {
+      const target = it.choices.find((c) => c.id === it.targetId) || it.choices[0];
+      const img = target.kind === 'object' ? ASSET_URLS.object(target.img) : (target.kind === 'seq' ? ASSET_URLS.sequencing(target.img) : ASSET_URLS.action(target.img));
+      return { img, title: it.model, sub: it.prompt, tag: '🚫 否定句', bd: '#0D9488', square: target.kind === 'object' };
+    });
+    const conjs = CONCEPT_CONJUNCTION_ITEMS.map((it) => {
+      const target = it.choices.find((c) => c.id === it.targetId) || it.choices[0];
+      const img = target.kind === 'object' ? ASSET_URLS.object(target.img) : (target.kind === 'icon' ? ASSET_URLS.icon(target.img) : ASSET_URLS.action(target.img));
+      return { img, title: it.model, sub: `${it.connLeft}…${it.connRight}…`, tag: '🔗 複句連詞', bd: '#2563EB', square: target.kind !== 'action' };
+    });
+    return negs.concat(conjs);
   }
   if (deckId === 'spotdiff') {
     const out = [];
@@ -130,7 +177,7 @@ export function renderPrintModal(state) {
   const showText = state.printShowText !== false;
   const showJyut = Boolean(state.printShowJyut);
   const deckMeta = PRINT_DECKS.find((d) => d.id === deckId) || PRINT_DECKS[0];
-  const cards = buildCardsForDeck(deckId);
+  const cards = buildCardsForDeck(deckId, state.customCards || []);
 
   return `
     <div class="st-print-overlay" role="dialog" aria-modal="true" aria-label="列印實體圖卡">
@@ -162,16 +209,16 @@ export function renderPrintModal(state) {
 
       <div class="st-print-sheet">
         <div class="st-print-header">
-          <span>《粵語動物說話樂園》實體圖卡 — ${deckMeta.label}（共 ${cards.length} 張）</span>
+          <span>《粵語動物說話樂園》實體圖卡 — ${esc(deckMeta.label)}（共 ${cards.length} 張）</span>
           <span>A4 剪貼版</span>
         </div>
         <div class="st-print-grid">
           ${cards.map((c) => `
             <div class="st-print-card" style="border-color:${c.bd};">
-              <div class="st-print-tag" style="color:${c.bd};">${c.tag}</div>
-              <img src="${c.img}" alt="${c.title}" class="${c.square ? 'st-print-img-sq' : 'st-print-img-43'}" />
-              ${showText ? `<div class="st-print-title">${c.title}</div>` : ''}
-              ${showText && showJyut ? `<div class="st-print-sub">${c.sub}</div>` : ''}
+              <div class="st-print-tag" style="color:${c.bd};">${esc(c.tag)}</div>
+              <img src="${esc(c.img)}" alt="${esc(c.title)}" class="${c.square ? 'st-print-img-sq' : 'st-print-img-43'}" />
+              ${showText ? `<div class="st-print-title">${esc(c.title)}</div>` : ''}
+              ${showText && showJyut ? `<div class="st-print-sub">${esc(c.sub)}</div>` : ''}
             </div>
           `).join('')}
         </div>
