@@ -131,3 +131,27 @@ export const HELPERS = {
   driver:      { id: 'driver',      name: '巴士司機', jyutping: 'baa1 si2 si1 gei1',  icon: 'helper_driver' },
   chef:        { id: 'chef',        name: '廚師',     jyutping: 'cyu4 si1',           icon: 'helper_chef' }
 };
+
+/* Family Characters for Module 10 (「俾／擺＋物件＋人物」) — v4.1 */
+export const PEOPLE = {
+  dad:     { id: 'dad',     name: '爸爸', jyutping: 'baa4 baa1',   accent: '#0284C7', kind: 'person' },
+  mom:     { id: 'mom',     name: '媽媽', jyutping: 'maa4 maa1',   accent: '#EC4899', kind: 'person' },
+  brother: { id: 'brother', name: '哥哥', jyutping: 'go4 go1',     accent: '#10B981', kind: 'person' },
+  sister:  { id: 'sister',  name: '姐姐', jyutping: 'ze4 ze1',     accent: '#EAB308', kind: 'person' },
+  grandpa: { id: 'grandpa', name: '公公', jyutping: 'gung1 gung1', accent: '#B45309', kind: 'person' },
+  grandma: { id: 'grandma', name: '婆婆', jyutping: 'po4 po2',     accent: '#8B5CF6', kind: 'person' }
+};
+
+export const PEOPLE_LIST = Object.values(PEOPLE);
+
+export const GIVE_PUT_VERBS = {
+  give: { id: 'give', label: '俾', jyutping: 'bei2', hint: '遞落佢隻手', icon: 'give' },
+  put:  { id: 'put',  label: '擺', jyutping: 'baai2', hint: '放喺佢前面／隔離／頭上', icon: 'put' }
+};
+
+export const GIVE_PUT_POSITIONS = {
+  front:  { id: 'front',  label: '前面', jyutping: 'cin4 min6',  badge: '⬇️ 前面' },
+  beside: { id: 'beside', label: '隔離', jyutping: 'gaak3 lei4', badge: '↔️ 隔離' },
+  top:    { id: 'top',    label: '頭上', jyutping: 'tau4 soeng6', badge: '⬆️ 頭上' }
+};
+

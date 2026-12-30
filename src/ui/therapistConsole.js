@@ -41,7 +41,8 @@ const MODULE_HOMEWORK_TIPS = {
   story4: '睡前翻睇一張今日影嘅相，引導小朋友按「時・地・人・事」講一句完整小故事！',
   spotdiff: '同小朋友睇圖書時比較兩頁：「呢邊有咩、嗰邊冇咩？邊度顏色唔同？」，鼓勵講出對比句。',
   social: '遇到排隊、分享或唔開心時，先幫小朋友講出感受詞（「佢好唔開心」），再一齊練習禮貌句子。',
-  concept: '日常對話刻意強調「**唔係**／**冇**／**大啲**／**雖然…但係…**」，示範一次俾小朋友跟講。'
+  concept: '日常對話刻意強調「**唔係**／**冇**／**大啲**／**雖然…但係…**」，示範一次俾小朋友跟講。',
+  giveput: '屋企執嘢或派茶點時玩「小小派送員」：輪流練習「**俾**個蘋果媽媽」同「**擺**本故事書喺哥哥前面」，分清楚「俾」同「擺」。'
 };
 
 export function buildSessionReportText(state) {
@@ -61,7 +62,8 @@ export function buildSessionReportText(state) {
     ['時地人事故事屋 (四素句)', m.story4 || ZERO],
     ['動物找不同 (視覺搜尋)', m.spotdiff || ZERO],
     ['社交情緒解難屋 (語用)', m.social || ZERO],
-    ['概念對比・複句挑戰', m.concept || ZERO]
+    ['概念對比・複句挑戰', m.concept || ZERO],
+    ['俾／擺句式屋 (物件＋人物)', m.giveput || ZERO]
   ];
   const allInd = mods.reduce((a, [, s]) => a + s.ind, 0);
   const allPro = mods.reduce((a, [, s]) => a + s.prompt, 0);
@@ -93,7 +95,8 @@ export function buildWhatsAppHomeworkText(state) {
     ['story4', '時地人事故事屋', m.story4 || ZERO],
     ['spotdiff', '動物找不同', m.spotdiff || ZERO],
     ['social', '社交情緒解難屋', m.social || ZERO],
-    ['concept', '概念對比・複句', m.concept || ZERO]
+    ['concept', '概念對比・複句', m.concept || ZERO],
+    ['giveput', '俾／擺句式屋', m.giveput || ZERO]
   ];
   const practiced = entries
     .map(([key, label, s]) => {
@@ -121,8 +124,8 @@ export function buildWhatsAppHomeworkText(state) {
     });
   } else {
     lines.push('🏠 本星期屋企輕鬆小練習建議：');
-    lines.push(`1. ${MODULE_HOMEWORK_TIPS.story4}`);
-    lines.push(`2. ${MODULE_HOMEWORK_TIPS.classifier}`);
+    lines.push(`1. ${MODULE_HOMEWORK_TIPS.giveput}`);
+    lines.push(`2. ${MODULE_HOMEWORK_TIPS.story4}`);
   }
 
   if (state.sessionNotes && state.sessionNotes.trim()) {
@@ -185,7 +188,8 @@ export function renderConsoleModal(state) {
     ['時地人事故事屋 (四素句)', st.story4 || zero],
     ['動物找不同 (視覺搜尋)', st.spotdiff || zero],
     ['社交情緒解難屋 (語用)', st.social || zero],
-    ['概念對比・複句挑戰', st.concept || zero]
+    ['概念對比・複句挑戰', st.concept || zero],
+    ['俾／擺句式屋 (物件＋人物)', st.giveput || zero]
   ];
   const totInd = modStats.reduce((a, [, s]) => a + s.ind, 0);
   const totAll = modStats.reduce((a, [, s]) => a + s.ind + s.prompt + s.retry, 0);
@@ -226,7 +230,7 @@ export function renderConsoleModal(state) {
               </div>
               <div class="tabular-nums" style="color:#6E5C4E;">
                 ${esc(formatRecordDate(rec.createdAt))}・共 ${esc(rec.totalTrials)} 題
-                （拼句 ${esc(rec.svoInd)}/${sum(rec.svoInd, rec.svoPrompt, rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${sum(rec.clfInd, rec.clfPrompt, rec.clfRetry)}・問答 ${esc(rec.whInd)}/${sum(rec.whInd, rec.whPrompt, rec.whRetry)}・排序 ${esc(rec.seqInd)}/${sum(rec.seqInd, rec.seqPrompt, rec.seqRetry)}・聽貼 ${Number(rec.listenInd) || 0}/${sum(rec.listenInd, rec.listenPrompt, rec.listenRetry)}・四素 ${Number(rec.story4Ind) || 0}/${sum(rec.story4Ind, rec.story4Prompt, rec.story4Retry)}・找不同 ${Number(rec.spotdiffInd) || 0}/${sum(rec.spotdiffInd, rec.spotdiffPrompt, rec.spotdiffRetry)}・社交 ${Number(rec.socialInd) || 0}/${sum(rec.socialInd, rec.socialPrompt, rec.socialRetry)}・概念 ${Number(rec.conceptInd) || 0}/${sum(rec.conceptInd, rec.conceptPrompt, rec.conceptRetry)}）
+                （拼句 ${esc(rec.svoInd)}/${sum(rec.svoInd, rec.svoPrompt, rec.svoRetry)}・量詞 ${esc(rec.clfInd)}/${sum(rec.clfInd, rec.clfPrompt, rec.clfRetry)}・問答 ${esc(rec.whInd)}/${sum(rec.whInd, rec.whPrompt, rec.whRetry)}・排序 ${esc(rec.seqInd)}/${sum(rec.seqInd, rec.seqPrompt, rec.seqRetry)}・聽貼 ${Number(rec.listenInd) || 0}/${sum(rec.listenInd, rec.listenPrompt, rec.listenRetry)}・四素 ${Number(rec.story4Ind) || 0}/${sum(rec.story4Ind, rec.story4Prompt, rec.story4Retry)}・找不同 ${Number(rec.spotdiffInd) || 0}/${sum(rec.spotdiffInd, rec.spotdiffPrompt, rec.spotdiffRetry)}・社交 ${Number(rec.socialInd) || 0}/${sum(rec.socialInd, rec.socialPrompt, rec.socialRetry)}・概念 ${Number(rec.conceptInd) || 0}/${sum(rec.conceptInd, rec.conceptPrompt, rec.conceptRetry)}・俾擺 ${Number(rec.giveputInd) || 0}/${sum(rec.giveputInd, rec.giveputPrompt, rec.giveputRetry)}）
               </div>
               ${rec.notes ? `<div class="break-words" style="color:#5E4C3E;">備註：${esc(rec.notes)}</div>` : ''}
             </div>

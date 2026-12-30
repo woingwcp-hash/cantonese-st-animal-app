@@ -13,7 +13,8 @@ export const SCHEDULE_MODULES = [
   { id: 'story4',     icon: '📚', label: '時地人事' },
   { id: 'spotdiff',   icon: '🔎', label: '找不同' },
   { id: 'social',     icon: '💛', label: '社交情緒' },
-  { id: 'concept',    icon: '⚖️', label: '概念複句' }
+  { id: 'concept',    icon: '⚖️', label: '概念複句' },
+  { id: 'giveput',    icon: '🎁', label: '俾擺句式' }
 ];
 
 export const SCHEDULE_PRESETS = [

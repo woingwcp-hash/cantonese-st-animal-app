@@ -35,6 +35,7 @@ export function emptyStats() {
     story4:     { ind: 0, prompt: 0, retry: 0 },
     spotdiff:   { ind: 0, prompt: 0, retry: 0 },
     social:     { ind: 0, prompt: 0, retry: 0 },
-    concept:    { ind: 0, prompt: 0, retry: 0 }
+    concept:    { ind: 0, prompt: 0, retry: 0 },
+    giveput:    { ind: 0, prompt: 0, retry: 0 }
   };
 }

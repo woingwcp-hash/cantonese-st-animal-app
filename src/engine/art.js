@@ -5,9 +5,9 @@
    and abstract classifier shape hints (隻/條/個/本/杯/粒).
    ========================================================================= */
 
-import { ANIMALS, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
+import { ANIMALS, PEOPLE, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
 
-export const ASSET_VERSION = '4.0';
+export const ASSET_VERSION = '4.1';
 
 export function assetUrl(relPath) {
   if (!relPath || relPath.startsWith('data:')) return relPath;
@@ -19,6 +19,7 @@ export function assetUrl(relPath) {
 
 export const ASSET_URLS = {
   animal: (id) => assetUrl(`./assets/images/animals/${id}.webp`),
+  person: (id) => assetUrl(`./assets/images/people/${id}.webp`),
   object: (id) => assetUrl(`./assets/images/objects/${id}.webp`),
   verb: (id) => assetUrl(`./assets/images/verbs/${id}.webp`),
   scene: (id) => assetUrl(`./assets/images/scenes/${id}.webp`),
@@ -137,6 +138,16 @@ function renderActionFxOverlay(fxType, activeAnim = false) {
 export function renderAnimalImg(id, sizeClass = 'w-16 h-16', extraClass = '') {
   const name = ANIMALS[id]?.name || id;
   return `<img src="${ASSET_URLS.animal(id)}" alt="${name}" class="st-sticker-img object-contain select-none pointer-events-none ${sizeClass} ${extraClass}" draggable="false" />`;
+}
+
+export function renderPersonImg(id, sizeClass = 'w-24 h-24', extraClass = '') {
+  const name = PEOPLE[id]?.name || id;
+  return `<img src="${ASSET_URLS.person(id)}" alt="${name}" class="st-sticker-img object-contain select-none pointer-events-none ${sizeClass} ${extraClass}" draggable="false" />`;
+}
+
+export function renderCharacterImg(id, sizeClass = 'w-24 h-24', extraClass = '') {
+  if (PEOPLE[id]) return renderPersonImg(id, sizeClass, extraClass);
+  return renderAnimalImg(id, sizeClass, extraClass);
 }
 
 export function renderObjectImg(id, sizeClass = 'w-14 h-14', extraClass = '') {

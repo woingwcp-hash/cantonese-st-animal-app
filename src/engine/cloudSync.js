@@ -1,5 +1,5 @@
 /* =========================================================================
-   Cloud Sync Engine (Firestore Enterprise, Owner-Scoped Collections) — v4.0
+   Cloud Sync Engine (Firestore Enterprise, Owner-Scoped Collections) — v4.1
    All listeners are gated inside onAuthStateChanged.
    Includes: therapistConfigs, sessionRecords (append-only), childProfiles.
    ========================================================================= */
@@ -273,6 +273,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
   const sd = stats.spotdiff || zero;
   const so = stats.social || zero;
   const co = stats.concept || zero;
+  const gp = stats.giveput || zero;
 
   const svoInd = clampCount(sv.ind);
   const svoPrompt = clampCount(sv.prompt);
@@ -301,10 +302,13 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
   const conceptInd = clampCount(co.ind);
   const conceptPrompt = clampCount(co.prompt);
   const conceptRetry = clampCount(co.retry);
+  const giveputInd = clampCount(gp.ind);
+  const giveputPrompt = clampCount(gp.prompt);
+  const giveputRetry = clampCount(gp.retry);
 
-  const totalInd = svoInd + clfInd + whInd + seqInd + listenInd + story4Ind + spotdiffInd + socialInd + conceptInd;
+  const totalInd = svoInd + clfInd + whInd + seqInd + listenInd + story4Ind + spotdiffInd + socialInd + conceptInd + giveputInd;
   const totalTrials = Math.min(
-    269973,
+    299970,
     totalInd +
       svoPrompt + svoRetry +
       clfPrompt + clfRetry +
@@ -314,7 +318,8 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
       story4Prompt + story4Retry +
       spotdiffPrompt + spotdiffRetry +
       socialPrompt + socialRetry +
-      conceptPrompt + conceptRetry
+      conceptPrompt + conceptRetry +
+      giveputPrompt + giveputRetry
   );
   const accuracyPct = totalTrials > 0 ? Math.min(100, Math.floor((200 * totalInd + totalTrials) / (2 * totalTrials))) : 0;
 
@@ -331,6 +336,7 @@ export async function saveSessionRecord({ childLabel, level, stats, notes }) {
     spotdiffInd, spotdiffPrompt, spotdiffRetry,
     socialInd, socialPrompt, socialRetry,
     conceptInd, conceptPrompt, conceptRetry,
+    giveputInd, giveputPrompt, giveputRetry,
     totalTrials,
     accuracyPct,
     notes: String(notes || '').trim().slice(0, 500),

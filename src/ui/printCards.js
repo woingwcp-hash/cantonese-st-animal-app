@@ -4,16 +4,18 @@
    via @media print CSS (dashed cut borders, hidden chrome).
    ========================================================================= */
 
-import { ANIMAL_LIST, VERBS, WHENS, DESCRIBES, HELPERS, OBJECTS, ANIMALS } from '../data/lexicon.js';
+import { ANIMAL_LIST, PEOPLE_LIST, GIVE_PUT_VERBS, VERBS, WHENS, DESCRIBES, HELPERS, OBJECTS, ANIMALS } from '../data/lexicon.js';
 import { SEQUENCING_STORIES } from '../data/sequencingItems.js';
 import { STORY4_ITEMS, STORY4_WHENS, STORY4_PLACES, STORY4_EVENTS } from '../data/story4Items.js';
 import { SPOT_DIFF_ITEMS } from '../data/spotDiffItems.js';
 import { SOCIAL_ITEMS } from '../data/socialItems.js';
 import { CONCEPT_NEGATION_ITEMS, CONCEPT_CONJUNCTION_ITEMS } from '../data/conceptItems.js';
+import { GIVE_PUT_ITEMS, buildGivePutParts } from '../data/givePutItems.js';
 import { ASSET_URLS, assetUrl } from '../engine/art.js';
 
 export const PRINT_DECKS = [
   { id: 'animals_verbs', label: '動物＋動詞卡' },
+  { id: 'giveput',       label: '屋企人物＋俾擺句卡' },
   { id: 'semantics',     label: '時間＋感受＋推論卡' },
   { id: 'sequencing',    label: '排程序故事卡' },
   { id: 'story4',        label: '時地人事故事卡' },
@@ -160,6 +162,42 @@ function buildCardsForDeck(deckId, customCards = []) {
       });
     }
     return out;
+  }
+  if (deckId === 'giveput') {
+    const peopleCards = PEOPLE_LIST.map((p) => ({
+      img: ASSET_URLS.person(p.id),
+      title: p.name,
+      sub: p.jyutping,
+      tag: '屋企人物',
+      bd: p.accent,
+      square: true
+    }));
+    const verbCards = Object.values(GIVE_PUT_VERBS).map((v) => ({
+      img: ASSET_URLS.verb(v.icon),
+      title: v.label,
+      sub: v.jyutping,
+      tag: `動作：${v.hint}`,
+      bd: '#EAB308',
+      square: true
+    }));
+    const pickedItems = [
+      ...GIVE_PUT_ITEMS.filter((x) => x.group === 'family' && x.verb === 'give').slice(0, 3),
+      ...GIVE_PUT_ITEMS.filter((x) => x.group === 'family' && x.verb === 'put').slice(0, 3),
+      ...GIVE_PUT_ITEMS.filter((x) => x.group === 'animal' && x.verb === 'give').slice(0, 3),
+      ...GIVE_PUT_ITEMS.filter((x) => x.group === 'animal' && x.verb === 'put').slice(0, 3)
+    ];
+    const sentenceCards = pickedItems.map((it) => {
+      const parts = buildGivePutParts(it, true);
+      return {
+        img: ASSET_URLS.object(it.object),
+        title: parts.fullSentence,
+        sub: parts.fullJyut,
+        tag: `${it.verb === 'give' ? '👐 俾句式' : '📍 擺句式'}・Lv ${it.level}`,
+        bd: it.verb === 'give' ? '#EC4899' : '#0284C7',
+        square: true
+      };
+    });
+    return peopleCards.concat(verbCards, sentenceCards);
   }
   return Object.values(OBJECTS).map((o) => ({
     img: ASSET_URLS.object(o.id),

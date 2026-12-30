@@ -1,5 +1,5 @@
 import { ANIMAL_LIST, CLASSIFIERS } from '../data/lexicon.js';
-import { ASSET_URLS, renderAnimalImg, renderObjectImg, renderIconImg, renderSpatialBadge } from '../engine/art.js';
+import { ASSET_URLS, renderAnimalImg, renderPersonImg, renderObjectImg, renderVerbImg, renderIconImg, renderSpatialBadge } from '../engine/art.js';
 
 export function renderHome(state) {
   const greetingBtns = ANIMAL_LIST.map((a) => `
@@ -160,6 +160,27 @@ export function renderHome(state) {
           <div class="flex flex-wrap justify-center gap-1.5 mt-1">
             <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-infer" style="border:2px solid #0D9488;">唔係／大啲</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">複句連詞</span>
+          </div>
+        </button>
+
+        <button type="button" class="st-module-card st-module-card-featured" data-action="nav" data-screen="giveput" style="border-color:#F9A8D4;background:linear-gradient(135deg,#FDF2F8 0%,#FFFFFF 48%,#FFF7ED 100%);">
+          <div class="flex items-center justify-center gap-2 shrink-0 h-24">
+            ${renderPersonImg('mom', 'w-16 h-16 sm:w-20 sm:h-20')}
+            ${renderVerbImg('give', 'w-14 h-14 sm:w-16 sm:h-16')}
+            ${renderObjectImg('apple', 'w-12 h-12 sm:w-14 sm:h-14')}
+            ${renderVerbImg('put', 'w-14 h-14 sm:w-16 sm:h-16')}
+          </div>
+          <div class="st-module-card-featured-meta">
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+              <span class="text-xl font-black" style="color:#9D174D;">🎁 俾／擺句式屋</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-black" style="background:#FCE7F3;color:#9D174D;border:1.5px solid #F472B6;">NEW v4.1</span>
+            </div>
+            <div class="text-sm font-bold" style="color:#5E4C3E;">先聽指令親手拖放，再拼出「俾／擺＋物件＋人物／位置」！支援屋企人物＋動物朋友同量詞切換</div>
+            <div class="st-module-card-featured-badges">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-verb" style="border:2px solid #EAB308;">俾＋物件＋人物</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-where" style="border:2px solid #3B82F6;">擺＋物件＋位置</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold cs-who" style="border:2px solid #F97316;">屋企人物＋動物</span>
+            </div>
           </div>
         </button>
       </section>

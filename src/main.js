@@ -1,8 +1,9 @@
 import './styles/app.css';
 
 import {
-  ANIMALS, VERBS, OBJECTS, PLACES, QTY_WORDS,
-  GO_PLACES, GO_ACTIVITIES, DESCRIBES, WHENS, HELPERS
+  ANIMALS, PEOPLE, VERBS, OBJECTS, PLACES, QTY_WORDS,
+  GO_PLACES, GO_ACTIVITIES, DESCRIBES, WHENS, HELPERS,
+  GIVE_PUT_VERBS, GIVE_PUT_POSITIONS
 } from './data/lexicon.js';
 import {
   SVO_LV1_ITEMS, SVO_LV2_ITEMS, SVO_GO_ITEMS,
@@ -26,6 +27,7 @@ import {
   CONCEPT_COMPARE_ITEMS,
   CONCEPT_CONJUNCTION_ITEMS
 } from './data/conceptItems.js';
+import { GIVE_PUT_ITEMS, getCharacterInfo, buildGivePutParts } from './data/givePutItems.js';
 
 import { SFX } from './engine/sfx.js';
 import { AUDIO } from './engine/audio.js';
@@ -56,6 +58,7 @@ import { renderStory4, getStory4MixSentence } from './ui/story4Module.js';
 import { renderSpotDiff } from './ui/spotDiffModule.js';
 import { renderSocial } from './ui/socialModule.js';
 import { renderConcept } from './ui/conceptModule.js';
+import { renderGivePut } from './ui/givePutModule.js';
 import { SCHEDULE_PRESETS, renderScheduleBar, renderScheduleModal } from './ui/visualSchedule.js';
 import { ZOOM_VIEWER } from './ui/zoomViewer.js';
 import { renderPrintModal } from './ui/printCards.js';
@@ -259,6 +262,26 @@ const state = {
   conceptWiggleId: null,
   conceptCompleted: false,
   conceptScoredThisTrial: false,
+
+  /* Module 10: Give/Put (俾／擺句式屋) */
+  gpSubMode: 'act', // 'act' | 'build'
+  gpGroup: 'mixed', // 'family' | 'animal' | 'mixed'
+  gpUseClassifier: false,
+  gpQueue: [],
+  gpCurrent: null,
+  gpStageChars: [],
+  gpTrayObjs: [],
+  gpSelectedObj: '',
+  gpWrongZone: '',
+  gpStep: 0,
+  gpSelected: {},
+  gpSlotChoices: {},
+  gpSpeakingSlot: -1,
+  gpMistakes: 0,
+  gpFeedback: '',
+  gpWiggleId: null,
+  gpCompleted: false,
+  gpScoredThisTrial: false,
 
   copyStatus: ''
 };
@@ -483,6 +506,8 @@ function applyLevelPreset(level) {
   if (state.screen === 'social') setupSocialRound();
   state.conceptQueue = [];
   if (state.screen === 'concept') setupConceptRound();
+  state.gpQueue = [];
+  if (state.screen === 'giveput') setupGivePutRound();
   render();
 }
 
@@ -1168,6 +1193,188 @@ function applyProfileToSettings(prof) {
 }
 
 /* =========================================================================
+   Module 10: 俾／擺句式屋 (Give / Put + Object + Person/Location) Helpers
+   ========================================================================= */
+function setupGivePutRound(forcedItem = null) {
+  resetTrialHelpers();
+  const group = state.gpGroup || 'mixed';
+  const lv = state.settings.level;
+  let item = forcedItem;
+  if (!item) {
+    const queueKey = `${group}:${lv}`;
+    if (!state.gpQueue.length || state.gpQueue._key !== queueKey) {
+      const pool = group === 'mixed'
+        ? GIVE_PUT_ITEMS
+        : GIVE_PUT_ITEMS.filter((x) => x.group === group);
+      const preferred = pool.filter((x) => x.level <= lv);
+      const rest = pool.filter((x) => x.level > lv);
+      state.gpQueue = [...shuffle(preferred), ...shuffle(rest)];
+      state.gpQueue._key = queueKey;
+    }
+    item = state.gpQueue.shift();
+  }
+  state.gpCurrent = item;
+  state.gpSelectedObj = '';
+  state.gpWrongZone = '';
+  state.gpStep = 0;
+  state.gpSelected = {};
+  state.gpSpeakingSlot = -1;
+  state.gpMistakes = 0;
+  state.gpHadMistakeInTrial = false;
+  state.gpFeedback = '';
+  state.gpWiggleId = null;
+  state.gpCompleted = false;
+  state.gpScoredThisTrial = false;
+
+  const sameCharPool = item.group === 'family' ? Object.keys(PEOPLE) : Object.keys(ANIMALS);
+  const stageCount = lv >= 3 ? 3 : 2;
+  state.gpStageChars = shuffle([item.person, ...pickDistractors(sameCharPool, item.person, stageCount - 1)]);
+
+  const objPool = Array.from(new Set(GIVE_PUT_ITEMS.map((x) => x.object)));
+  const trayCount = lv >= 3 ? 4 : 3;
+  state.gpTrayObjs = shuffle([item.object, ...pickDistractors(objPool, item.object, trayCount - 1)]);
+
+  state.gpSlotChoices = {
+    verb: ['give', 'put'],
+    object: shuffle([item.object, ...pickDistractors(objPool, item.object, 2)]),
+    person: shuffle([item.person, ...pickDistractors(sameCharPool, item.person, 2)])
+  };
+
+  if (state.settings.autoSpeak) {
+    const parts = buildGivePutParts(item, Boolean(state.gpUseClassifier));
+    setTimeout(() => {
+      if (state.settings.emphasisMode) {
+        AUDIO.speakWithEmphasis(parts.emphasisSegments, state.settings.rate);
+      } else {
+        speakIfAuto(state.gpSubMode === 'build' ? parts.fullSentence : parts.actPrompt);
+      }
+    }, 220);
+  }
+}
+
+function replayGivePutBuildSentence() {
+  if (!state.gpCurrent) return;
+  const parts = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier));
+  if (state.settings.emphasisMode) {
+    AUDIO.speakWithEmphasis(parts.emphasisSegments, state.settings.rate);
+    return;
+  }
+  const chunks = [parts.verbPart, parts.objPart, parts.personPart];
+  AUDIO.speakSentenceSequence(
+    chunks,
+    parts.fullSentence,
+    state.settings.rate,
+    (hi) => { state.gpSpeakingSlot = hi; render(); },
+    () => { state.gpSpeakingSlot = -1; render(); }
+  );
+}
+
+function handleGivePutDrop(objId, zoneStr, pt, originRect) {
+  SFX.unlockAudio();
+  const item = state.gpCurrent;
+  if (!item || state.gpCompleted || !objId || !zoneStr) return;
+  const [zoneChar, zoneVerb] = String(zoneStr).split(':');
+  const charInfo = getCharacterInfo(item.person);
+  const parts = buildGivePutParts(item, Boolean(state.gpUseClassifier));
+
+  state.gpSelectedObj = '';
+
+  const okObj = objId === item.object;
+  const okChar = zoneChar === item.person;
+  const okVerb = zoneVerb === item.verb;
+
+  if (okObj && okChar && okVerb) {
+    state.gpCompleted = true;
+    state.gpFeedback = '';
+    state.gpWrongZone = '';
+    state.gpWiggleId = null;
+    state.promptLevel = 0;
+    SFX.success();
+    if (pt && pt.clientX) spawnMiniBurst(pt.clientX, pt.clientY, ['#EC4899', '#22C55E', '#FACC15', '#FFFFFF']);
+    if (state.settings.autoSpeak) {
+      if (state.settings.emphasisMode) AUDIO.speakWithEmphasis(parts.emphasisSegments, state.settings.rate);
+      else speakIfAuto(`做啱喇！${parts.fullSentence}`);
+    }
+    if (!state.settings.scoringBar && !state.gpScoredThisTrial) {
+      recordTrial('giveput', state.gpHadMistakeInTrial || state.gpMistakes > 0 ? 'prompt' : 'ind');
+      state.gpScoredThisTrial = true;
+    }
+    render();
+    awardStar(originRect);
+    return;
+  }
+
+  state.gpMistakes += 1;
+  state.gpHadMistakeInTrial = true;
+  SFX.gentleRetry();
+  if (!okObj) {
+    state.gpWiggleId = `obj:${objId}`;
+    state.gpFeedback = `唔係呢樣喎，我哋要搵「${OBJECTS[item.object]?.name || item.object}」！`;
+  } else if (!okChar) {
+    state.gpWrongZone = zoneStr;
+    state.gpFeedback = item.verb === 'give'
+      ? `物件搵啱喇！但係要俾「${charInfo.name}」喎！`
+      : `物件搵啱喇！但係要擺喺「${charInfo.name}」嗰邊喎！`;
+  } else {
+    state.gpWrongZone = zoneStr;
+    const targetPos = item.pos ? GIVE_PUT_POSITIONS[item.pos] : null;
+    state.gpFeedback = item.verb === 'give'
+      ? `今次係「俾」，要直接遞落「👐 俾${charInfo.name}」隻手度呀！`
+      : `今次係「擺」，要放落「📍 擺${targetPos ? targetPos.label : '前面'}」嗰格呀！`;
+  }
+  speakIfAuto(state.gpFeedback);
+  render();
+  setTimeout(() => {
+    state.gpWiggleId = null;
+    state.gpWrongZone = '';
+    if (state.screen === 'giveput') render();
+  }, 540);
+}
+
+function handleGivePutBuildChoice(slotKey, pickedId, ev, originBtn) {
+  SFX.unlockAudio();
+  const item = state.gpCurrent;
+  if (!item || state.gpCompleted) return;
+  const slots = ['verb', 'object', 'person'];
+  if (slots[state.gpStep] !== slotKey) return;
+  const expected = slotKey === 'verb' ? item.verb : (slotKey === 'object' ? item.object : item.person);
+  const parts = buildGivePutParts(item, Boolean(state.gpUseClassifier));
+
+  if (pickedId === expected) {
+    SFX.pop();
+    state.gpSelected[slotKey] = pickedId;
+    state.gpWiggleId = null;
+    state.gpMistakes = 0;
+    state.promptLevel = 0;
+    if (ev && ev.clientX) spawnMiniBurst(ev.clientX, ev.clientY, ['#EC4899', '#FACC15', '#FFFFFF']);
+    if (state.gpStep >= 2) {
+      state.gpCompleted = true;
+      SFX.success();
+      if (!state.settings.scoringBar && !state.gpScoredThisTrial) {
+        recordTrial('giveput', state.gpHadMistakeInTrial ? 'prompt' : 'ind');
+        state.gpScoredThisTrial = true;
+      }
+      render();
+      if (state.settings.autoSpeak) replayGivePutBuildSentence();
+      awardStar(originBtn ? originBtn.getBoundingClientRect() : null);
+    } else {
+      const slotWord = slotKey === 'verb' ? parts.verbPart : (slotKey === 'object' ? parts.objPart : parts.personPart);
+      speakIfAuto(slotWord);
+      state.gpStep += 1;
+      render();
+    }
+  } else {
+    state.gpMistakes += 1;
+    state.gpHadMistakeInTrial = true;
+    state.gpWiggleId = `${slotKey}:${pickedId}`;
+    SFX.gentleRetry();
+    speakIfAuto('再睇清楚幅圖，試多一次呀！');
+    render();
+    setTimeout(() => { state.gpWiggleId = null; render(); }, 520);
+  }
+}
+
+/* =========================================================================
    Reward Party
    ========================================================================= */
 let rewardCtaTimer = null;
@@ -1224,6 +1431,7 @@ function closeRewardAndReset() {
   if (state.screen === 'spotdiff') setupSpotDiffRound();
   if (state.screen === 'social') setupSocialRound();
   if (state.screen === 'concept') setupConceptRound();
+  if (state.screen === 'giveput') setupGivePutRound();
   render();
 }
 
@@ -1316,6 +1524,7 @@ function navigateTo(screen) {
   if (screen === 'spotdiff') setupSpotDiffRound();
   if (screen === 'social') setupSocialRound();
   if (screen === 'concept') setupConceptRound();
+  if (screen === 'giveput') setupGivePutRound();
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1335,6 +1544,7 @@ function handleClinicalPrompt() {
     if (state.screen === 'spotdiff') state.spotDiffMistakes = Math.max(state.spotDiffMistakes, 1);
     if (state.screen === 'social') state.socialMistakes = Math.max(state.socialMistakes, 1);
     if (state.screen === 'concept') state.conceptMistakes = Math.max(state.conceptMistakes, 1);
+    if (state.screen === 'giveput') { state.gpMistakes = Math.max(state.gpMistakes, 1); state.gpHadMistakeInTrial = true; }
   }
   if (state.promptLevel === 1 && state.screen === 'spotdiff' && state.spotDiffCurrent) {
     const nextDiff = state.spotDiffCurrent.diffs.find((d) => !state.spotDiffFoundIds.includes(d.id));
@@ -1359,6 +1569,7 @@ function handleClinicalPrompt() {
       spoken = state.socialStep === 0 ? state.socialCurrent.clueHint : '諗吓邊句說話最有禮貌同可以幫到朋友？';
     }
     if (state.screen === 'concept' && state.conceptCurrent) spoken = state.conceptCurrent.clueHint || '';
+    if (state.screen === 'giveput' && state.gpCurrent) spoken = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier)).clueHint;
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   } else if (state.promptLevel === 3) {
     let spoken = '';
@@ -1382,6 +1593,7 @@ function handleClinicalPrompt() {
     }
     if (state.screen === 'social' && state.socialCurrent) spoken = state.socialCurrent.modelSentence;
     if (state.screen === 'concept' && state.conceptCurrent) spoken = state.conceptCurrent.model;
+    if (state.screen === 'giveput' && state.gpCurrent) spoken = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier)).fullSentence;
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   }
   render();
@@ -1435,6 +1647,15 @@ function handleExpressivePass(originBtn) {
   } else if (mod === 'concept' && state.conceptCurrent) {
     state.conceptCompleted = true;
     if (!state.settings.scoringBar && !state.conceptScoredThisTrial) { recordTrial('concept', state.promptLevel > 0 ? 'prompt' : 'ind'); state.conceptScoredThisTrial = true; }
+  } else if (mod === 'giveput' && state.gpCurrent) {
+    state.gpCompleted = true;
+    state.gpStep = 3;
+    state.gpSelected = {
+      verb: state.gpCurrent.verb,
+      object: state.gpCurrent.object,
+      person: state.gpCurrent.person
+    };
+    if (!state.settings.scoringBar && !state.gpScoredThisTrial) { recordTrial('giveput', state.promptLevel > 0 ? 'prompt' : 'ind'); state.gpScoredThisTrial = true; }
   } else {
     return;
   }
@@ -1727,7 +1948,7 @@ function handleRiddleChoice(choiceId, ev, originBtn) {
 function handleClinicalScore(outcome) {
   SFX.unlockAudio();
   const mod = state.screen;
-  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4', 'spotdiff', 'social', 'concept'].includes(mod)) return;
+  if (!['svo', 'classifier', 'wh', 'sequencing', 'listen', 'story4', 'spotdiff', 'social', 'concept', 'giveput'].includes(mod)) return;
   recordTrial(mod, outcome);
   if (outcome === 'ind') showToast('✅ 已記錄：獨立完成');
   else if (outcome === 'prompt') showToast('🟡 已記錄：提示後完成');
@@ -1773,6 +1994,16 @@ function handleClinicalScore(outcome) {
       state.conceptCompleted = false;
       state.conceptMistakes = 0;
     }
+    if (mod === 'giveput') {
+      state.gpStep = 0;
+      state.gpSelected = {};
+      state.gpSelectedObj = '';
+      state.gpWrongZone = '';
+      state.gpFeedback = '';
+      state.gpCompleted = false;
+      state.gpMistakes = 0;
+      state.gpHadMistakeInTrial = false;
+    }
   } else {
     if (mod === 'svo') { state.svoScoredThisTrial = true; setupSvoRound(); }
     if (mod === 'classifier') { state.clfScoredThisTrial = true; setupClfRound(); }
@@ -1783,6 +2014,7 @@ function handleClinicalScore(outcome) {
     if (mod === 'spotdiff') { state.spotDiffScoredThisTrial = true; setupSpotDiffRound(); }
     if (mod === 'social') { state.socialScoredThisTrial = true; setupSocialRound(); }
     if (mod === 'concept') { state.conceptScoredThisTrial = true; setupConceptRound(); }
+    if (mod === 'giveput') { state.gpScoredThisTrial = true; setupGivePutRound(); }
   }
   render();
 }
@@ -1898,6 +2130,7 @@ function render() {
   if (state.screen === 'spotdiff' && !state.spotDiffCurrent) setupSpotDiffRound();
   if (state.screen === 'social' && !state.socialCurrent) setupSocialRound();
   if (state.screen === 'concept' && !state.conceptCurrent) setupConceptRound();
+  if (state.screen === 'giveput' && !state.gpCurrent) setupGivePutRound();
 
   let main = '';
   if (state.screen === 'home') main = renderHome(state);
@@ -1910,6 +2143,7 @@ function render() {
   else if (state.screen === 'spotdiff') main = renderSpotDiff(state);
   else if (state.screen === 'social') main = renderSocial(state, renderTextLabel);
   else if (state.screen === 'concept') main = renderConcept(state, renderTextLabel);
+  else if (state.screen === 'giveput') main = renderGivePut(state, renderTextLabel);
 
   const activeZoomOverlay = root.querySelector('.st-zoom-overlay');
   root.innerHTML = `
@@ -2043,6 +2277,13 @@ const listenDrag = {
 };
 let suppressNextListenClick = false;
 
+const gpDrag = {
+  pointerId: null, cardEl: null, objId: '',
+  startX: 0, startY: 0,
+  moved: false, ghostEl: null, hoverZoneId: '', hoverRect: null
+};
+let suppressNextGpClick = false;
+
 function clearDropHover() {
   document.querySelectorAll('.st-seq-slot.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
   seqDrag.hoverSlotIdx = -1;
@@ -2053,6 +2294,12 @@ function clearListenHover() {
   document.querySelectorAll('.st-listen-zone.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
   listenDrag.hoverZoneId = '';
   listenDrag.hoverRect = null;
+}
+
+function clearGpHover() {
+  document.querySelectorAll('[data-gp-zone].drop-hover').forEach((el) => el.classList.remove('drop-hover'));
+  gpDrag.hoverZoneId = '';
+  gpDrag.hoverRect = null;
 }
 
 function findDropSlot(clientX, clientY) {
@@ -2085,6 +2332,21 @@ function findListenZone(clientX, clientY) {
   return best;
 }
 
+function findGpZone(clientX, clientY) {
+  const zones = Array.from(document.querySelectorAll('[data-gp-zone]'));
+  const margin = 14;
+  let best = null;
+  let bestDist = Infinity;
+  for (const el of zones) {
+    const r = el.getBoundingClientRect();
+    if (clientX >= r.left - margin && clientX <= r.right + margin && clientY >= r.top - margin && clientY <= r.bottom + margin) {
+      const dist = Math.hypot(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+      if (dist < bestDist) { bestDist = dist; best = { el, id: el.dataset.gpZone, rect: r }; }
+    }
+  }
+  return best;
+}
+
 function cleanupSeqDrag() {
   clearDropHover();
   if (seqDrag.ghostEl) { seqDrag.ghostEl.remove(); seqDrag.ghostEl = null; }
@@ -2101,6 +2363,15 @@ function cleanupListenDrag() {
   listenDrag.pointerId = null;
   listenDrag.trayIdx = -1;
   listenDrag.moved = false;
+}
+
+function cleanupGpDrag() {
+  clearGpHover();
+  if (gpDrag.ghostEl) { gpDrag.ghostEl.remove(); gpDrag.ghostEl = null; }
+  if (gpDrag.cardEl) { gpDrag.cardEl.classList.remove('is-dragging-source'); gpDrag.cardEl = null; }
+  gpDrag.pointerId = null;
+  gpDrag.objId = '';
+  gpDrag.moved = false;
 }
 
 const sdCtrl = {
@@ -2191,6 +2462,18 @@ appRoot.addEventListener('pointerdown', (e) => {
     listenDrag.startX = e.clientX;
     listenDrag.startY = e.clientY;
     listenDrag.moved = false;
+    return;
+  }
+
+  if (state.screen === 'giveput' && state.gpSubMode === 'act' && !state.gpCompleted) {
+    const sticker = e.target.closest('[data-gp-drag-obj]');
+    if (!sticker) return;
+    gpDrag.pointerId = e.pointerId;
+    gpDrag.cardEl = sticker;
+    gpDrag.objId = sticker.dataset.gpDragObj || '';
+    gpDrag.startX = e.clientX;
+    gpDrag.startY = e.clientY;
+    gpDrag.moved = false;
   }
 });
 
@@ -2292,6 +2575,41 @@ window.addEventListener('pointermove', (e) => {
         listenDrag.hoverRect = hit.rect;
       }
     } else clearListenHover();
+    return;
+  }
+
+  if (gpDrag.cardEl && e.pointerId === gpDrag.pointerId) {
+    if (!gpDrag.moved && Math.hypot(e.clientX - gpDrag.startX, e.clientY - gpDrag.startY) > 8) {
+      gpDrag.moved = true;
+      const img = gpDrag.cardEl.querySelector('img');
+      const ghost = document.createElement('div');
+      ghost.className = 'st-gp-drag-ghost';
+      if (img) {
+        const clone = img.cloneNode(true);
+        clone.className = 'w-20 h-20 object-contain st-sticker-img';
+        ghost.appendChild(clone);
+      }
+      ghost.style.left = `${e.clientX - 40}px`;
+      ghost.style.top = `${e.clientY - 40}px`;
+      document.body.appendChild(ghost);
+      gpDrag.ghostEl = ghost;
+      gpDrag.cardEl.classList.add('is-dragging-source');
+    }
+    if (!gpDrag.moved) return;
+    e.preventDefault();
+    if (gpDrag.ghostEl) {
+      gpDrag.ghostEl.style.left = `${e.clientX - 40}px`;
+      gpDrag.ghostEl.style.top = `${e.clientY - 40}px`;
+    }
+    const hit = findGpZone(e.clientX, e.clientY);
+    if (hit) {
+      if (gpDrag.hoverZoneId !== hit.id) {
+        clearGpHover();
+        hit.el.classList.add('drop-hover');
+        gpDrag.hoverZoneId = hit.id;
+        gpDrag.hoverRect = hit.rect;
+      }
+    } else clearGpHover();
   }
 }, { passive: false });
 
@@ -2343,6 +2661,21 @@ function finishAnyDrag(e, cancelled = false) {
       setTimeout(() => { suppressNextListenClick = false; }, 120);
       if (!cancelled && zoneId && trayIdx >= 0) {
         handleListenDrop(trayIdx, zoneId, { clientX: e.clientX, clientY: e.clientY }, dropRect);
+      }
+    }
+    return;
+  }
+  if (gpDrag.cardEl && e.pointerId === gpDrag.pointerId) {
+    const wasMoved = gpDrag.moved;
+    const objId = gpDrag.objId;
+    const zoneId = gpDrag.hoverZoneId;
+    const dropRect = gpDrag.hoverRect;
+    cleanupGpDrag();
+    if (wasMoved) {
+      suppressNextGpClick = true;
+      setTimeout(() => { suppressNextGpClick = false; }, 120);
+      if (!cancelled && zoneId && objId) {
+        handleGivePutDrop(objId, zoneId, { clientX: e.clientX, clientY: e.clientY }, dropRect);
       }
     }
   }
@@ -2796,7 +3129,7 @@ appRoot.addEventListener('click', (e) => {
       ZOOM_VIEWER.open({ title, src: btn.dataset.src });
     } else {
       const stage = btn.closest('.st-stage');
-      const inner = stage ? stage.querySelector('.st-scene-composer, .st-listen-stage, .st-story4-mix-stage') : null;
+      const inner = stage ? stage.querySelector('.st-scene-composer, .st-listen-stage, .st-story4-mix-stage, .st-gp-scene-card') : null;
       if (inner) {
         const clone = inner.cloneNode(true);
         clone.querySelectorAll('.st-zoom-fab').forEach((n) => n.remove());
@@ -2959,6 +3292,101 @@ appRoot.addEventListener('click', (e) => {
     SFX.tap();
     AUDIO.cancel();
     setupConceptRound();
+    return render();
+  }
+
+  /* Module 10: Give / Put Sentence House (俾／擺句式屋) */
+  if (act === 'gp-submode') {
+    SFX.tap();
+    AUDIO.cancel();
+    RECORDER.reset();
+    state.recStatus = 'idle';
+    state.gpSubMode = btn.dataset.mode === 'build' ? 'build' : 'act';
+    state.choicesRevealed = false;
+    state.gpSelectedObj = '';
+    state.gpFeedback = '';
+    setupGivePutRound(state.gpCurrent);
+    return render();
+  }
+  if (act === 'gp-group') {
+    SFX.tap();
+    AUDIO.cancel();
+    const g = btn.dataset.group;
+    state.gpGroup = g === 'family' || g === 'animal' ? g : 'mixed';
+    state.gpQueue = [];
+    setupGivePutRound();
+    return render();
+  }
+  if (act === 'gp-toggle-clf') {
+    SFX.tap();
+    state.gpUseClassifier = !state.gpUseClassifier;
+    showToast(state.gpUseClassifier ? '🏷️ 已開啟：加量詞（例如：俾個蘋果媽媽）' : '🏷️ 已切換：精簡句式（例如：俾蘋果媽媽）', 1300);
+    return render();
+  }
+  if (act === 'gp-replay-q' && state.gpCurrent) {
+    SFX.unlockAudio();
+    const parts = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier));
+    return AUDIO.speak(state.gpSubMode === 'build' ? parts.fullSentence : parts.actPrompt, state.settings.rate);
+  }
+  if (act === 'gp-replay-emph' && state.gpCurrent) {
+    SFX.unlockAudio();
+    const parts = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier));
+    return AUDIO.speakWithEmphasis(parts.emphasisSegments, state.settings.rate);
+  }
+  if (act === 'gp-replay-ans' && state.gpCurrent) {
+    SFX.unlockAudio();
+    if (state.gpSubMode === 'build') return replayGivePutBuildSentence();
+    const parts = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier));
+    return AUDIO.speak(parts.fullSentence, state.settings.rate);
+  }
+  if (act === 'gp-tray-tap') {
+    if (suppressNextGpClick || state.gpCompleted) return;
+    SFX.tap();
+    const objId = btn.dataset.obj || '';
+    state.gpSelectedObj = state.gpSelectedObj === objId ? '' : objId;
+    return render();
+  }
+  if (act === 'gp-zone-tap') {
+    if (!state.gpSelectedObj || state.gpCompleted) return;
+    const rect = btn.getBoundingClientRect();
+    handleGivePutDrop(state.gpSelectedObj, btn.dataset.zone, { clientX: e.clientX, clientY: e.clientY }, rect);
+    return;
+  }
+  if (act === 'gp-choice') return handleGivePutBuildChoice(btn.dataset.slot, btn.dataset.id, e, btn);
+  if (act === 'gp-speak-slot' && state.gpCurrent) {
+    SFX.unlockAudio();
+    const parts = buildGivePutParts(state.gpCurrent, Boolean(state.gpUseClassifier));
+    const idx = Number(btn.dataset.idx);
+    const word = idx === 0 ? parts.verbPart : (idx === 1 ? parts.objPart : parts.personPart);
+    if (word) AUDIO.speak(word, state.settings.rate);
+    return;
+  }
+  if (act === 'gp-bridge-build' && state.gpCurrent) {
+    SFX.tap();
+    AUDIO.cancel();
+    RECORDER.reset();
+    state.recStatus = 'idle';
+    state.gpSubMode = 'build';
+    state.choicesRevealed = false;
+    setupGivePutRound(state.gpCurrent);
+    return render();
+  }
+  if (act === 'gp-bridge-act' && state.gpCurrent) {
+    SFX.tap();
+    AUDIO.cancel();
+    RECORDER.reset();
+    state.recStatus = 'idle';
+    state.gpSubMode = 'act';
+    state.choicesRevealed = false;
+    setupGivePutRound(state.gpCurrent);
+    return render();
+  }
+  if (act === 'gp-next') {
+    SFX.tap();
+    AUDIO.cancel();
+    RECORDER.reset();
+    state.recStatus = 'idle';
+    setupGivePutRound();
     return render();
   }
 
@@ -3219,6 +3647,7 @@ appRoot.addEventListener('click', (e) => {
     if (state.screen === 'spotdiff') setupSpotDiffRound();
     if (state.screen === 'social') setupSocialRound();
     if (state.screen === 'concept') setupConceptRound();
+    if (state.screen === 'giveput') setupGivePutRound();
     return render();
   }
   if (act === 'profile-delete') {
