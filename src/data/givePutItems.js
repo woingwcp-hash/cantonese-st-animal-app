@@ -12,12 +12,12 @@ import { ANIMALS, PEOPLE, OBJECTS, GIVE_PUT_VERBS, GIVE_PUT_POSITIONS } from './
 
 export const GIVE_PUT_ITEMS = [
   /* ======================= Family Group: Give (6) ======================= */
-  { id: 'gpf_g1', level: 1, group: 'family', verb: 'give', object: 'apple',      clf: '個', person: 'mom',     pos: null,     scene: 'kitchen' },
-  { id: 'gpf_g2', level: 1, group: 'family', verb: 'give', object: 'milk',       clf: '杯', person: 'dad',     pos: null,     scene: 'table' },
-  { id: 'gpf_g3', level: 2, group: 'family', verb: 'give', object: 'banana',     clf: '條', person: 'grandma', pos: null,     scene: 'house' },
-  { id: 'gpf_g4', level: 2, group: 'family', verb: 'give', object: 'storybook',  clf: '本', person: 'brother', pos: null,     scene: 'playroom' },
-  { id: 'gpf_g5', level: 3, group: 'family', verb: 'give', object: 'towel',      clf: '條', person: 'grandpa', pos: null,     scene: 'house' },
-  { id: 'gpf_g6', level: 3, group: 'family', verb: 'give', object: 'strawberry', clf: '粒', person: 'sister',  pos: null,     scene: 'kitchen' },
+  { id: 'gpf_g1', level: 1, group: 'family', verb: 'give', object: 'apple',      clf: '個', person: 'mom',     pos: null, altPos: 'front',  scene: 'kitchen' },
+  { id: 'gpf_g2', level: 1, group: 'family', verb: 'give', object: 'milk',       clf: '杯', person: 'dad',     pos: null, altPos: 'beside', scene: 'table' },
+  { id: 'gpf_g3', level: 2, group: 'family', verb: 'give', object: 'banana',     clf: '條', person: 'grandma', pos: null, altPos: 'front',  scene: 'house' },
+  { id: 'gpf_g4', level: 2, group: 'family', verb: 'give', object: 'storybook',  clf: '本', person: 'brother', pos: null, altPos: 'beside', scene: 'playroom' },
+  { id: 'gpf_g5', level: 3, group: 'family', verb: 'give', object: 'towel',      clf: '條', person: 'grandpa', pos: null, altPos: 'top',    scene: 'house' },
+  { id: 'gpf_g6', level: 3, group: 'family', verb: 'give', object: 'strawberry', clf: '粒', person: 'sister',  pos: null, altPos: 'beside', scene: 'kitchen' },
 
   /* ======================= Family Group: Put (6) ======================= */
   { id: 'gpf_p1', level: 1, group: 'family', verb: 'put', object: 'ball',       clf: '個', person: 'brother', pos: 'front',  scene: 'playroom' },
@@ -28,12 +28,12 @@ export const GIVE_PUT_ITEMS = [
   { id: 'gpf_p6', level: 3, group: 'family', verb: 'put', object: 'sketchbook', clf: '本', person: 'grandma', pos: 'front',  scene: 'table' },
 
   /* ======================= Animal Group: Give (6) ======================= */
-  { id: 'gpa_g1', level: 1, group: 'animal', verb: 'give', object: 'carrot',   clf: '條', person: 'rabbit',   pos: null,     scene: 'park' },
-  { id: 'gpa_g2', level: 1, group: 'animal', verb: 'give', object: 'fish',     clf: '條', person: 'cat',      pos: null,     scene: 'house' },
-  { id: 'gpa_g3', level: 2, group: 'animal', verb: 'give', object: 'banana',   clf: '條', person: 'monkey',   pos: null,     scene: 'park' },
-  { id: 'gpa_g4', level: 2, group: 'animal', verb: 'give', object: 'water',    clf: '杯', person: 'dog',      pos: null,     scene: 'table' },
-  { id: 'gpa_g5', level: 3, group: 'animal', verb: 'give', object: 'cake',     clf: '個', person: 'panda',    pos: null,     scene: 'playroom' },
-  { id: 'gpa_g6', level: 3, group: 'animal', verb: 'give', object: 'candy',    clf: '粒', person: 'penguin',  pos: null,     scene: 'park' },
+  { id: 'gpa_g1', level: 1, group: 'animal', verb: 'give', object: 'carrot',   clf: '條', person: 'rabbit',   pos: null, altPos: 'front',  scene: 'park' },
+  { id: 'gpa_g2', level: 1, group: 'animal', verb: 'give', object: 'fish',     clf: '條', person: 'cat',      pos: null, altPos: 'beside', scene: 'house' },
+  { id: 'gpa_g3', level: 2, group: 'animal', verb: 'give', object: 'banana',   clf: '條', person: 'monkey',   pos: null, altPos: 'top',    scene: 'park' },
+  { id: 'gpa_g4', level: 2, group: 'animal', verb: 'give', object: 'water',    clf: '杯', person: 'dog',      pos: null, altPos: 'front',  scene: 'table' },
+  { id: 'gpa_g5', level: 3, group: 'animal', verb: 'give', object: 'cake',     clf: '個', person: 'panda',    pos: null, altPos: 'beside', scene: 'playroom' },
+  { id: 'gpa_g6', level: 3, group: 'animal', verb: 'give', object: 'candy',    clf: '粒', person: 'penguin',  pos: null, altPos: 'top',    scene: 'park' },
 
   /* ======================= Animal Group: Put (6) ======================= */
   { id: 'gpa_p1', level: 1, group: 'animal', verb: 'put', object: 'ball',      clf: '個', person: 'dog',      pos: 'front',  scene: 'park' },

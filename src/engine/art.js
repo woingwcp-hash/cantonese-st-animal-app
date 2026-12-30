@@ -7,7 +7,7 @@
 
 import { ANIMALS, PEOPLE, OBJECTS, PLACES, GO_PLACES } from '../data/lexicon.js';
 
-export const ASSET_VERSION = '4.1';
+export const ASSET_VERSION = '4.2';
 
 export function assetUrl(relPath) {
   if (!relPath || relPath.startsWith('data:')) return relPath;

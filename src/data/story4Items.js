@@ -155,7 +155,7 @@ export const STORY4_ITEMS = [
       when: '隔離有個書包，窗外係黃昏夕陽！',
       place: '周圍擺滿高高嘅書架同書，係邊度？',
       who: '邊隻黃色動物坐喺木凳度？',
-      event: '佢攤開檯面本圖畫冊做緊咩？'
+      event: '佢攤開枱面本圖畫冊做緊咩？'
     }
   },
 
@@ -170,7 +170,7 @@ export const STORY4_ITEMS = [
       when: '長櫈上面擺住書包，天空係夕陽橙色！',
       place: '有綠色草地、木長櫈同大樹，係邊度？',
       who: '邊隻著藍色冷衫嘅動物喺度跑？',
-      event: '佢對住隻黑白足球做緊咩動作？'
+      event: '佢對住個黑白足球做緊咩動作？'
     }
   },
   {
@@ -181,8 +181,8 @@ export const STORY4_ITEMS = [
     sentenceJyut: 'lok6 jyu5 go2 zan6, hung4 maau1 hai2 wun6 geoi6 fong2 waak6 waa2!',
     clues: {
       when: '窗玻璃流緊好多雨點，出面烏雲密佈！',
-      place: '有積木、毛公仔籃同地墊，喺邊度？',
-      who: '邊隻黑白動物坐喺木檯前面？',
+      place: '有積木、毛公仔籃同地墊，係邊度？',
+      who: '邊隻黑白動物坐喺木枱前面？',
       event: '佢揸住紅色蠟筆畫緊彩虹，係咩事？'
     }
   },

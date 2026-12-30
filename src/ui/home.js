@@ -173,7 +173,7 @@ export function renderHome(state) {
           <div class="st-module-card-featured-meta">
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
               <span class="text-xl font-black" style="color:#9D174D;">🎁 俾／擺句式屋</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-black" style="background:#FCE7F3;color:#9D174D;border:1.5px solid #F472B6;">NEW v4.1</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-black" style="background:#FCE7F3;color:#9D174D;border:1.5px solid #F472B6;">NEW v4.2</span>
             </div>
             <div class="text-sm font-bold" style="color:#5E4C3E;">先聽指令親手拖放，再拼出「俾／擺＋物件＋人物／位置」！支援屋企人物＋動物朋友同量詞切換</div>
             <div class="st-module-card-featured-badges">

@@ -1,7 +1,7 @@
 import './styles/app.css';
 
 import {
-  ANIMALS, PEOPLE, VERBS, OBJECTS, PLACES, QTY_WORDS,
+  ANIMALS, PEOPLE, VERBS, OBJECTS, PLACES, QTY_WORDS, CLASSIFIER_MAP,
   GO_PLACES, GO_ACTIVITIES, DESCRIBES, WHENS, HELPERS,
   GIVE_PUT_VERBS, GIVE_PUT_POSITIONS
 } from './data/lexicon.js';
@@ -49,7 +49,7 @@ import { renderStarSvg } from './engine/art.js';
 
 import { renderTopBar } from './ui/topBar.js';
 import { renderHome } from './ui/home.js';
-import { renderSvo, getSvoSlotsDef, getSvoSentenceParts } from './ui/svoModule.js';
+import { renderSvo, getSvoSlotsDef, getSvoSentenceParts, formatSvoSentence } from './ui/svoModule.js';
 import { renderClassifier } from './ui/classifierModule.js';
 import { renderWh, getWhModelParts, getWhTargetId } from './ui/whModule.js';
 import { renderSequencing } from './ui/sequencingModule.js';
@@ -312,7 +312,32 @@ function speakIfAuto(text) {
   }
 }
 
+let roundTimers = [];
+
+function clearRoundTimers() {
+  roundTimers.forEach((id) => clearTimeout(id));
+  roundTimers = [];
+}
+
+function scheduleRoundTask(fn, delayMs) {
+  const id = setTimeout(() => {
+    roundTimers = roundTimers.filter((t) => t !== id);
+    fn();
+  }, delayMs);
+  roundTimers.push(id);
+  return id;
+}
+
+function getClfPromptText(item, qty) {
+  const qWord = QTY_WORDS[qty].word;
+  if (item.kind === 'animal') {
+    return `我想搵${qWord}咩${item.name}一齊玩呀？`;
+  }
+  return `我想買${qWord}咩${item.name}呀？`;
+}
+
 function resetTrialHelpers() {
+  clearRoundTimers();
   state.promptLevel = 0;
   state.choicesRevealed = false;
   RECORDER.reset();
@@ -553,6 +578,7 @@ function setupSvoRound() {
 
   const numChoices = structure === 'sv' ? 2 : 3;
   const placePool = ['park', 'house_in', 'grass_on', 'tree_under'];
+  const transitiveVerbs = Object.keys(VERBS).filter((v) => !['sleep', 'bath', 'jump'].includes(v));
   const slotChoices = {};
   slotChoices.who = shuffle([item.animal, ...pickDistractors(Object.keys(ANIMALS), item.animal, numChoices - 1)]);
   if (structure === 'go_place_act') {
@@ -564,14 +590,15 @@ function setupSvoRound() {
     slotChoices.when = shuffle([item.when, ...pickDistractors(Object.keys(WHENS), item.when, numChoices - 1)]);
     slotChoices.verb = shuffle([item.verb, ...pickDistractors(Object.keys(VERBS), item.verb, numChoices - 1)]);
   } else {
-    slotChoices.verb = shuffle([item.verb, ...pickDistractors(Object.keys(VERBS), item.verb, numChoices - 1)]);
+    const verbPool = structure === 'sv' ? Object.keys(VERBS) : transitiveVerbs;
+    slotChoices.verb = shuffle([item.verb, ...pickDistractors(verbPool, item.verb, numChoices - 1)]);
     if (item.object) slotChoices.object = shuffle([item.object, ...pickDistractors(Object.keys(OBJECTS), item.object, numChoices - 1)]);
     if (item.place) slotChoices.where = shuffle([item.place, ...pickDistractors(placePool, item.place, numChoices - 1)]);
   }
   state.svoSlotChoices = slotChoices;
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto(getSvoPromptText(structure)), 220);
+    scheduleRoundTask(() => speakIfAuto(getSvoPromptText(structure)), 220);
   }
 }
 
@@ -600,7 +627,7 @@ function setupClfRound() {
   state.clfScoredThisTrial = false;
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto(`我想買${QTY_WORDS[qty].word}咩${item.name}呀？`), 220);
+    scheduleRoundTask(() => speakIfAuto(getClfPromptText(item, qty)), 220);
   }
 }
 
@@ -629,7 +656,7 @@ function setupWhRound() {
   state.whScoredThisTrial = false;
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto(item.prompt), 220);
+    scheduleRoundTask(() => speakIfAuto(item.prompt), 220);
   }
 }
 
@@ -669,7 +696,7 @@ function setupSeqRound(forcedStoryId = null) {
   state.seqGrammarShowAns = false;
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto(story.prompt), 220);
+    scheduleRoundTask(() => speakIfAuto(story.prompt), 220);
   }
 }
 
@@ -693,7 +720,7 @@ function setupListenRound() {
     const count = state.settings.level === 1 ? 2 : (state.settings.level === 2 ? 3 : 4);
     state.riddleChoices = shuffle([r.targetId, ...r.distractors.slice(0, count - 1)]);
     if (state.settings.autoSpeak) {
-      setTimeout(() => speakIfAuto(r.clues[0].text), 220);
+      scheduleRoundTask(() => speakIfAuto(r.clues[0].text), 220);
     }
   } else {
     const lv = state.settings.level;
@@ -709,7 +736,7 @@ function setupListenRound() {
     state.listenPlaced = [];
     state.listenUsedTrayIdxs = [];
     if (state.settings.autoSpeak) {
-      setTimeout(() => speakIfAuto(item.prompt), 220);
+      scheduleRoundTask(() => speakIfAuto(item.prompt), 220);
     }
   }
 }
@@ -749,7 +776,7 @@ function setupStory4Round(forcedId = null) {
   };
 
   if (state.story4SubMode === 'guided' && state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto('睇吓張故事圖卡，搵出時、地、人、事啦！'), 220);
+    scheduleRoundTask(() => speakIfAuto('睇吓張故事圖卡，搵出時、地、人、事啦！'), 220);
   }
 }
 
@@ -857,7 +884,7 @@ function setupSpotDiffRound(forcedId = null) {
   state.spotDiffTagWiggle = '';
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto(item.prompt), 220);
+    scheduleRoundTask(() => speakIfAuto(item.prompt), 220);
   }
 }
 
@@ -1043,7 +1070,7 @@ function setupSocialRound(forcedId = null) {
   state.socialScoredThisTrial = false;
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => speakIfAuto(`${item.situation} ${item.feelingQ}`), 220);
+    scheduleRoundTask(() => speakIfAuto(`${item.situation} ${item.feelingQ}`), 220);
   }
 }
 
@@ -1066,7 +1093,7 @@ function handleSocialFeeling(feelingId, ev) {
     SFX.gentleRetry();
     speakIfAuto('再望吓佢嘅表情，諗多一次佢咩感受呀！');
     render();
-    setTimeout(() => { state.socialWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.socialWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1096,7 +1123,7 @@ function handleSocialAction(actionId, ev, originBtn) {
     SFX.gentleRetry();
     speakIfAuto(ch.feedback);
     render();
-    setTimeout(() => { state.socialWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.socialWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1125,7 +1152,7 @@ function setupConceptRound() {
   state.conceptScoredThisTrial = false;
 
   if (state.settings.autoSpeak) {
-    setTimeout(() => {
+    scheduleRoundTask(() => {
       if (state.settings.emphasisMode && item.emphasisSegments) {
         AUDIO.speakWithEmphasis(item.emphasisSegments, state.settings.rate);
       } else {
@@ -1163,7 +1190,7 @@ function handleConceptChoice(choiceId, ev, originBtn) {
     SFX.gentleRetry();
     speakIfAuto('再聽清楚關鍵字，試多一次呀！');
     render();
-    setTimeout(() => { state.conceptWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.conceptWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1234,15 +1261,28 @@ function setupGivePutRound(forcedItem = null) {
   const trayCount = lv >= 3 ? 4 : 3;
   state.gpTrayObjs = shuffle([item.object, ...pickDistractors(objPool, item.object, trayCount - 1)]);
 
+  let personChoices;
+  if (item.verb === 'put' && item.pos) {
+    const otherChar = pickDistractors(sameCharPool, item.person, 1)[0] || item.person;
+    const otherPos = pickDistractors(Object.keys(GIVE_PUT_POSITIONS), item.pos, 1)[0] || 'front';
+    personChoices = shuffle([
+      `${item.person}:${item.pos}`,
+      `${otherChar}:${item.pos}`,
+      `${item.person}:${otherPos}`
+    ]);
+  } else {
+    personChoices = shuffle([item.person, ...pickDistractors(sameCharPool, item.person, 2)]);
+  }
+
   state.gpSlotChoices = {
     verb: ['give', 'put'],
     object: shuffle([item.object, ...pickDistractors(objPool, item.object, 2)]),
-    person: shuffle([item.person, ...pickDistractors(sameCharPool, item.person, 2)])
+    person: personChoices
   };
 
   if (state.settings.autoSpeak) {
     const parts = buildGivePutParts(item, Boolean(state.gpUseClassifier));
-    setTimeout(() => {
+    scheduleRoundTask(() => {
       if (state.settings.emphasisMode) {
         AUDIO.speakWithEmphasis(parts.emphasisSegments, state.settings.rate);
       } else {
@@ -1324,7 +1364,7 @@ function handleGivePutDrop(objId, zoneStr, pt, originRect) {
   }
   speakIfAuto(state.gpFeedback);
   render();
-  setTimeout(() => {
+  scheduleRoundTask(() => {
     state.gpWiggleId = null;
     state.gpWrongZone = '';
     if (state.screen === 'giveput') render();
@@ -1337,7 +1377,9 @@ function handleGivePutBuildChoice(slotKey, pickedId, ev, originBtn) {
   if (!item || state.gpCompleted) return;
   const slots = ['verb', 'object', 'person'];
   if (slots[state.gpStep] !== slotKey) return;
-  const expected = slotKey === 'verb' ? item.verb : (slotKey === 'object' ? item.object : item.person);
+  const expected = slotKey === 'verb'
+    ? item.verb
+    : (slotKey === 'object' ? item.object : (item.verb === 'put' && item.pos ? `${item.person}:${item.pos}` : item.person));
   const parts = buildGivePutParts(item, Boolean(state.gpUseClassifier));
 
   if (pickedId === expected) {
@@ -1370,7 +1412,7 @@ function handleGivePutBuildChoice(slotKey, pickedId, ev, originBtn) {
     SFX.gentleRetry();
     speakIfAuto('再睇清楚幅圖，試多一次呀！');
     render();
-    setTimeout(() => { state.gpWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.gpWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1509,6 +1551,10 @@ function navigateTo(screen) {
   SFX.unlockAudio();
   SFX.tap();
   AUDIO.cancel();
+  clearRoundTimers();
+  cleanupSeqDrag();
+  cleanupListenDrag();
+  cleanupGpDrag();
   RECORDER.reset();
   ZOOM_VIEWER.close();
   hideSpotDiffLoupe();
@@ -1573,7 +1619,7 @@ function handleClinicalPrompt() {
     if (spoken) AUDIO.speak(spoken, state.settings.rate);
   } else if (state.promptLevel === 3) {
     let spoken = '';
-    if (state.screen === 'svo' && state.svoCurrent) spoken = getSvoSentenceParts(state.svoCurrent, state.settings.svoStructure).join('');
+    if (state.screen === 'svo' && state.svoCurrent) spoken = formatSvoSentence(getSvoSentenceParts(state.svoCurrent, state.settings.svoStructure), state.settings.svoStructure);
     if (state.screen === 'classifier' && state.clfCurrent) spoken = `${QTY_WORDS[state.clfCurrent.qty].word}${state.clfCurrent.item.classifier}${state.clfCurrent.item.name}`;
     if (state.screen === 'wh' && state.whCurrent) spoken = getWhModelParts(state.whCurrent).map((p) => p.text).join('');
     if (state.screen === 'sequencing' && state.seqCurrent) {
@@ -1653,7 +1699,9 @@ function handleExpressivePass(originBtn) {
     state.gpSelected = {
       verb: state.gpCurrent.verb,
       object: state.gpCurrent.object,
-      person: state.gpCurrent.person
+      person: state.gpCurrent.verb === 'put' && state.gpCurrent.pos
+        ? `${state.gpCurrent.person}:${state.gpCurrent.pos}`
+        : state.gpCurrent.person
     };
     if (!state.settings.scoringBar && !state.gpScoredThisTrial) { recordTrial('giveput', state.promptLevel > 0 ? 'prompt' : 'ind'); state.gpScoredThisTrial = true; }
   } else {
@@ -1690,7 +1738,12 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
   else if (slotKey === 'activity') spoken = GO_ACTIVITIES[pickedId].label;
   else if (slotKey === 'describe') spoken = DESCRIBES[pickedId].label;
   else if (slotKey === 'when') spoken = WHENS[pickedId].label;
-  else if (slotKey === 'verb') spoken = (structure === 'sv' || structure === 'when_svo') ? VERBS[pickedId].sv : VERBS[pickedId].svo;
+  else if (slotKey === 'verb') {
+    const useSv = structure === 'sv' || structure === 'when_svo';
+    spoken = (useSv && pickedId === state.svoCurrent.verb && state.svoCurrent.verbLabel)
+      ? state.svoCurrent.verbLabel
+      : (useSv ? VERBS[pickedId].sv : VERBS[pickedId].svo);
+  }
   else if (slotKey === 'object') spoken = OBJECTS[pickedId].name;
 
   if (pickedId === expected) {
@@ -1714,7 +1767,7 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
       if (state.settings.autoSpeak) {
         AUDIO.speakSentenceSequence(
           parts,
-          `${parts.join('')}！`,
+          formatSvoSentence(parts, structure),
           state.settings.rate,
           (hi) => { state.svoSpeakingSlot = hi; render(); },
           () => { state.svoSpeakingSlot = -1; render(); }
@@ -1732,7 +1785,7 @@ function handleSvoChoice(slotKey, pickedId, ev, originBtn) {
     state.svoWiggleId = `${slotKey}:${pickedId}`;
     speakIfAuto(`${spoken}。唔啱喎，再試一次呀！`);
     render();
-    setTimeout(() => { state.svoWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.svoWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1759,9 +1812,13 @@ function handleClfChoice(cls, ev, originBtn) {
     state.clfMistakes += 1;
     state.clfWiggleId = cls;
     SFX.gentleRetry();
-    speakIfAuto(`唔係${cls}喎，再試一次呀！`);
+    const shapeHint = CLASSIFIER_MAP[item.classifier]?.hint;
+    const retryMsg = state.clfMistakes >= 2 && shapeHint
+      ? `唔係${cls}喎，諗吓「${shapeHint}」用邊個量詞呀？`
+      : `唔係${cls}喎，再試一次呀！`;
+    speakIfAuto(retryMsg);
     render();
-    setTimeout(() => { state.clfWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.clfWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1792,7 +1849,7 @@ function handleWhChoice(choiceId, ev, originBtn) {
     SFX.gentleRetry();
     speakIfAuto('再睇清楚，再試一次呀！');
     render();
-    setTimeout(() => { state.whWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.whWiggleId = null; render(); }, 520);
   }
 }
 
@@ -1850,9 +1907,9 @@ function handleSeqPlace(stepId, targetSlotIdx, pt, originRect) {
     state.seqWiggleId = stepId;
     state.seqWrongSlotIdx = targetSlotIdx;
     SFX.gentleRetry();
-    speakIfAuto('呢格唔係呢張圖喎，再諗一諗，試吓放第格呀！');
+    speakIfAuto('呢格唔係呢張圖喎，再諗一諗，試吓放第二格呀！');
     render();
-    setTimeout(() => {
+    scheduleRoundTask(() => {
       state.seqWiggleId = null;
       state.seqWrongSlotIdx = -1;
       render();
@@ -1899,7 +1956,8 @@ function handleListenDrop(trayIdx, zoneId, pt, originRect) {
       render();
       awardStar(originRect);
     } else {
-      speakIfAuto('擺啱喇！仲有一張貼紙呀！');
+      const leftCount = totalNeeded - state.listenPlaced.length;
+      speakIfAuto(`擺啱喇！仲有${leftCount}張貼紙呀！`);
       render();
     }
   } else {
@@ -1909,7 +1967,7 @@ function handleListenDrop(trayIdx, zoneId, pt, originRect) {
     SFX.gentleRetry();
     speakIfAuto('唔係呢度喎，再聽多次指令呀！');
     render();
-    setTimeout(() => {
+    scheduleRoundTask(() => {
       state.listenWiggleTrayIdx = -1;
       state.listenWrongZoneId = '';
       render();
@@ -1941,7 +1999,7 @@ function handleRiddleChoice(choiceId, ev, originBtn) {
     SFX.gentleRetry();
     speakIfAuto('再聽清楚啲線索，試多一次呀！');
     render();
-    setTimeout(() => { state.listenWiggleId = null; render(); }, 520);
+    scheduleRoundTask(() => { state.listenWiggleId = null; render(); }, 520);
   }
 }
 
@@ -2784,7 +2842,7 @@ appRoot.addEventListener('click', (e) => {
     const parts = getSvoSentenceParts(state.svoCurrent, state.settings.svoStructure);
     AUDIO.speakSentenceSequence(
       parts,
-      `${parts.join('')}！`,
+      formatSvoSentence(parts, state.settings.svoStructure),
       state.settings.rate,
       (hi) => { state.svoSpeakingSlot = hi; render(); },
       () => { state.svoSpeakingSlot = -1; render(); }
@@ -2797,8 +2855,9 @@ appRoot.addEventListener('click', (e) => {
     SFX.tap();
     const part = btn.dataset.part;
     state.freeSelection[part] = btn.dataset.id;
+    const isIntransVerb = part === 'verb' && ['sleep', 'bath', 'jump'].includes(btn.dataset.id);
     const spoken = part === 'animal' ? ANIMALS[btn.dataset.id].name
-      : part === 'verb' ? VERBS[btn.dataset.id].svo
+      : part === 'verb' ? (isIntransVerb ? VERBS[btn.dataset.id].sv : VERBS[btn.dataset.id].svo)
       : part === 'object' ? OBJECTS[btn.dataset.id].name
       : PLACES[btn.dataset.id].slotText;
     speakIfAuto(spoken);
@@ -2807,20 +2866,22 @@ appRoot.addEventListener('click', (e) => {
   if (act === 'free-toggle-place') { SFX.tap(); state.freeSelection.usePlace = !state.freeSelection.usePlace; return render(); }
   if (act === 'free-play') {
     const fs = state.freeSelection;
-    const sentence = fs.usePlace
-      ? `${ANIMALS[fs.animal].name}${PLACES[fs.place].slotText}${VERBS[fs.verb].svo}${OBJECTS[fs.object].name}！`
-      : `${ANIMALS[fs.animal].name}${VERBS[fs.verb].svo}${OBJECTS[fs.object].name}！`;
+    const isIntrans = ['sleep', 'bath', 'jump'].includes(fs.verb);
+    const placePart = fs.usePlace ? PLACES[fs.place].slotText : '';
+    const sentence = isIntrans
+      ? `${ANIMALS[fs.animal].name}${placePart}${VERBS[fs.verb].sv}！`
+      : `${ANIMALS[fs.animal].name}${placePart}${VERBS[fs.verb].svo}${OBJECTS[fs.object].name}！`;
     state.freeAnimating = true;
     SFX.success();
     AUDIO.speak(sentence, state.settings.rate);
     render();
-    setTimeout(() => { state.freeAnimating = false; render(); }, 1800);
+    scheduleRoundTask(() => { state.freeAnimating = false; render(); }, 1800);
     return;
   }
 
   /* Module 2: Classifier */
   if (act === 'clf-choice') return handleClfChoice(btn.dataset.cls, e, btn);
-  if (act === 'clf-replay-q' && state.clfCurrent) return AUDIO.speak(`我想買${QTY_WORDS[state.clfCurrent.qty].word}咩${state.clfCurrent.item.name}呀？`, state.settings.rate);
+  if (act === 'clf-replay-q' && state.clfCurrent) return AUDIO.speak(getClfPromptText(state.clfCurrent.item, state.clfCurrent.qty), state.settings.rate);
   if (act === 'clf-replay-ans' && state.clfCurrent) {
     const q = QTY_WORDS[state.clfCurrent.qty].word;
     const it = state.clfCurrent.item;
@@ -2944,7 +3005,11 @@ appRoot.addEventListener('click', (e) => {
     return render();
   }
   if (act === 'listen-zone-tap') {
-    if (state.listenSelectedTrayIdx < 0) return;
+    if (state.listenCompleted) return;
+    if (state.listenSelectedTrayIdx < 0) {
+      SFX.tap();
+      return showToast('👆 先撳右邊／下面一張貼紙，或者直接拖上場景！', 1400);
+    }
     const rect = btn.getBoundingClientRect();
     handleListenDrop(state.listenSelectedTrayIdx, btn.dataset.zone, { clientX: e.clientX, clientY: e.clientY }, rect);
     return;
@@ -3347,7 +3412,11 @@ appRoot.addEventListener('click', (e) => {
     return render();
   }
   if (act === 'gp-zone-tap') {
-    if (!state.gpSelectedObj || state.gpCompleted) return;
+    if (state.gpCompleted) return;
+    if (!state.gpSelectedObj) {
+      SFX.tap();
+      return showToast('👆 先撳下面／右邊一件物件，或者直接拖去人物度！', 1400);
+    }
     const rect = btn.getBoundingClientRect();
     handleGivePutDrop(state.gpSelectedObj, btn.dataset.zone, { clientX: e.clientX, clientY: e.clientY }, rect);
     return;
@@ -3890,6 +3959,60 @@ subscribeAuthAndCloudData({
     render();
   }
 });
+
+/* Keyboard accessibility & modal Escape dismissal */
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (ZOOM_VIEWER.isOpen()) return;
+    if (state.consoleOpen) {
+      state.consoleOpen = false;
+      RECORDER.reset();
+      state.recStatus = 'idle';
+      render();
+      return;
+    }
+    if (state.printOpen) {
+      state.printOpen = false;
+      render();
+      return;
+    }
+    if (state.scheduleModalOpen) {
+      state.scheduleModalOpen = false;
+      render();
+      return;
+    }
+    if (state.focusTrayOpen) {
+      state.focusTrayOpen = false;
+      render();
+      return;
+    }
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement) {
+    const el = document.activeElement;
+    if (el.getAttribute('role') === 'button' && el.hasAttribute('data-action') && el.tagName !== 'BUTTON' && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      el.click();
+    }
+  }
+});
+
+/* Clean up active pointer drags on window blur / tablet orientation change & re-clamp SpotDiff pan */
+function handleViewportChange() {
+  cleanupSeqDrag();
+  cleanupListenDrag();
+  cleanupGpDrag();
+  if (state.screen === 'spotdiff') {
+    clampSpotDiffPan();
+    applySpotDiffTransform(false);
+  }
+}
+window.addEventListener('blur', () => {
+  cleanupSeqDrag();
+  cleanupListenDrag();
+  cleanupGpDrag();
+});
+window.addEventListener('resize', handleViewportChange, { passive: true });
+window.addEventListener('orientationchange', handleViewportChange, { passive: true });
 
 /* Register PWA service worker cleanly over HTTPS production origins */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

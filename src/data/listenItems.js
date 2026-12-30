@@ -160,7 +160,7 @@ export const LISTEN_STICK_ITEMS = [
   },
   {
     id: 'ls10', level: 3, sceneId: 'picnic_park',
-    prompt: '請擺大個蘋果喺野餐墊上面，再擺杯牛奶喺長櫈上面！',
+    prompt: '請擺大嗰個蘋果喺野餐墊上面，再擺杯牛奶喺長櫈上面！',
     clueHint: '睇清楚大細！揀「大」蘋果→野餐墊，牛奶→長櫈。',
     targets: [
       { kind: 'object', itemId: 'apple', qty: 1, zoneId: 'on_mat',   size: 'big' },
@@ -190,7 +190,7 @@ export const LISTEN_STICK_ITEMS = [
   },
   {
     id: 'ls12', level: 3, sceneId: 'playroom',
-    prompt: '請擺細條毛巾入去箱仔入面，再擺一個麵包喺枱上面！',
+    prompt: '請擺細嗰條毛巾入去箱仔入面，再擺一個麵包喺枱上面！',
     clueHint: '睇清楚大細！揀「細」毛巾→箱仔入面，麵包→枱上面。',
     targets: [
       { kind: 'object', itemId: 'towel', qty: 1, zoneId: 'in_box',   size: 'small' },

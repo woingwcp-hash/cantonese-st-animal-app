@@ -2631,6 +2631,255 @@ html, body {
   white-space: nowrap;
 }
 
+/* Give/Put: Allow direct drop onto character portrait for natural toddler "俾" interaction */
+.st-app .st-gp-char-wrap[data-gp-zone] {
+  border-radius: 20px;
+  padding: 4px 8px;
+  border: 2.5px solid transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.st-app .st-gp-char-wrap.ready-zone {
+  background: rgba(255, 247, 237, 0.55);
+  border-color: rgba(251, 146, 60, 0.45);
+}
+.st-app .st-gp-char-wrap.drop-hover {
+  transform: scale(1.06);
+  border-color: #F59E0B !important;
+  background: #FEF9C3 !important;
+}
+.st-app .st-gp-mode-pill-btn {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.st-app .st-gp-mode-pill-btn:active {
+  transform: scale(0.96);
+}
+
+/* =========================================================================
+   v4.2 Tablet Landscape One-Screen Adaptive Layout (iPad / Android Tablet)
+   Fits entire active exercise inside 100dvh (1024x660 / 1024x768 / 1280x800)
+   without vertical clipping while keeping portrait & mobile cleanly stacked.
+   ========================================================================= */
+.st-app .st-inline-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.st-app .st-split-work {
+  display: block;
+}
+.st-app .st-split-media,
+.st-app .st-split-panel {
+  min-width: 0;
+}
+.st-app .st-gp-work {
+  display: block;
+}
+
+@media (min-width: 820px) and (orientation: landscape), (min-width: 960px) and (max-height: 860px) {
+  .st-app {
+    padding-bottom: env(safe-area-inset-bottom, 6px);
+  }
+  .st-app .st-topbar {
+    padding: 4px 12px;
+  }
+  .st-app .st-topbar-inner {
+    max-width: 1180px;
+  }
+  .st-app .st-container {
+    max-width: 1180px;
+    padding: 8px 16px 12px;
+  }
+  .st-app .st-focus-header {
+    margin-bottom: 6px !important;
+  }
+  .st-app .st-focus-drawer {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .st-app .st-scoring-bar {
+    margin-top: 8px;
+    padding: 5px 10px;
+  }
+
+  /* Inline single-row prompt bar saves ~44px vertically in landscape */
+  .st-app .st-inline-prompt {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    text-align: left;
+    padding: 8px 14px !important;
+    margin-bottom: 8px !important;
+  }
+  .st-app .st-inline-prompt .st-inline-prompt-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* 2-Column Split Workspace for Picture + Interaction Modules */
+  .st-app .st-split-work {
+    display: grid;
+    grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+    gap: 14px;
+    align-items: start;
+  }
+  .st-app .st-split-work.is-media-wide {
+    grid-template-columns: minmax(0, 55%) minmax(0, 45%);
+  }
+  .st-app .st-split-work.is-equal {
+    grid-template-columns: minmax(0, 50%) minmax(0, 50%);
+  }
+  .st-app .st-split-media > .st-stage {
+    max-width: 100% !important;
+    margin-bottom: 0 !important;
+  }
+  .st-app .st-split-media .st-scene-composer,
+  .st-app .st-split-media .st-listen-stage,
+  .st-app .st-split-media .st-story4-mix-stage,
+  .st-app .st-split-media .st-gp-scene-card {
+    max-height: calc(100dvh - 155px);
+  }
+  .st-app .st-split-panel .cs-slot {
+    min-height: 92px;
+    padding: 6px 6px;
+    gap: 3px;
+  }
+  .st-app .st-split-panel .cs-slot img {
+    max-height: 54px;
+    width: auto;
+  }
+  .st-app .st-split-panel .st-choice-card {
+    min-height: 124px;
+    padding: 8px 8px;
+    gap: 5px;
+    border-radius: 20px;
+  }
+  .st-app .st-split-panel .st-choice-card img {
+    max-height: 78px;
+    width: auto;
+  }
+  .st-app .st-split-panel .cs-slot-grid-2,
+  .st-app .st-split-panel .cs-slot-grid-3,
+  .st-app .st-split-panel .cs-slot-grid-4 {
+    margin-bottom: 10px !important;
+  }
+  .st-app .st-split-panel .st-social-action-card {
+    padding: 10px 14px;
+    min-height: 52px;
+  }
+  .st-app .st-split-panel .st-listen-tray {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+  .st-app .st-split-panel .st-listen-sticker {
+    min-height: 82px;
+    padding: 6px;
+  }
+  .st-app .st-split-panel .st-story4-mix-card {
+    min-height: 112px;
+    padding: 6px;
+    gap: 3px;
+  }
+
+  /* Module 10 Give/Put Act Mode: Horizontal Bays (Left) + Ergonomic Tray (Right) */
+  .st-app .st-gp-work {
+    display: grid;
+    grid-template-columns: minmax(0, 68%) minmax(0, 32%);
+    gap: 14px;
+    align-items: start;
+  }
+  .st-app .st-gp-work.is-done {
+    grid-template-columns: minmax(0, 60%) minmax(0, 40%);
+  }
+  .st-app .st-gp-work .st-gp-stage {
+    width: 100%;
+    margin: 0 !important;
+    padding: 14px;
+    max-width: 100% !important;
+  }
+  .st-app .st-gp-work .st-gp-bay {
+    padding: 12px 10px;
+  }
+  .st-app .st-gp-work .st-gp-bay-body {
+    gap: 8px;
+  }
+  .st-app .st-gp-work .st-gp-char-wrap img {
+    max-height: 136px;
+    width: auto;
+  }
+  .st-app .st-gp-work .st-gp-drop-give,
+  .st-app .st-gp-work .st-gp-drop-put {
+    min-height: 46px;
+    padding: 7px 10px;
+  }
+  .st-app .st-gp-work .st-gp-drop-put.pos-top {
+    min-height: 38px;
+    padding: 5px 10px;
+  }
+  .st-app .st-gp-work .st-gp-tray {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+  .st-app .st-gp-work .st-gp-sticker {
+    min-width: 0;
+    min-height: 102px;
+    padding: 8px;
+  }
+  .st-app .st-gp-work .st-gp-sticker img {
+    max-height: 64px;
+    width: auto;
+  }
+
+  /* Module 4 Sequencing: Fit both slot row & pool row inside 1 landscape screen */
+  .st-app .st-seq-slot {
+    min-height: 94px;
+    padding: 5px;
+  }
+  .st-app .st-seq-img-wrap,
+  .st-app .st-seq-empty {
+    max-height: 118px;
+  }
+  .st-app .st-seq-choice {
+    padding: 6px;
+  }
+  .st-app .st-seq-choice .st-drag-cue {
+    margin-top: 2px;
+    font-size: 10px;
+  }
+
+  /* Module 7 SpotDiff: Keep exact 4:3 frames inside 1 landscape screen */
+  .st-app .st-spotdiff-toolbar {
+    padding: 5px 10px;
+    margin-bottom: 8px;
+  }
+  .st-app .st-spotdiff-grid {
+    gap: 12px;
+  }
+  .st-app .st-spotdiff-card {
+    width: min(100%, calc((100dvh - 250px) * 4 / 3));
+    margin: 0 auto;
+  }
+
+  /* Module 9 Concept: Compact comparative cards & conjunction board */
+  .st-app .st-concept-conj-board {
+    margin-bottom: 0 !important;
+    padding: 10px;
+    gap: 8px;
+  }
+  .st-app .st-concept-panel {
+    min-height: 150px;
+    padding: 8px;
+  }
+}
+
 @media print {
   body { background: #FFFFFF !important; }
   .st-topbar,

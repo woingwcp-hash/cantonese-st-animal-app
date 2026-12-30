@@ -36,7 +36,7 @@ export const CONCEPT_NEGATION_ITEMS = [
     choices: [
       { id: 'dog_drink', kind: 'action', img: 'dog_drink_water', label: '狗狗飲水' },
       { id: 'penguin_drink', kind: 'action', img: 'penguin_drink_milk', label: '企鵝飲奶' },
-      { id: 'elephant_kick', kind: 'action', img: 'elephant_kick_ball', label: '大象踢波' }
+      { id: 'elephant_kick', kind: 'action', img: 'elephant_kick_ball', label: '大笨象踢波' }
     ],
     model: '大笨象唔係飲緊嘢，佢踢緊波！',
     emphasisSegments: [{ text: '大笨象' }, { text: '唔係', emphasis: true }, { text: '飲緊嘢，佢踢緊波！' }],
@@ -80,8 +80,8 @@ export const CONCEPT_NEGATION_ITEMS = [
       { id: 'obj_carrot', kind: 'object', img: 'carrot', label: '紅蘿蔔' },
       { id: 'obj_storybook', kind: 'object', img: 'storybook', label: '故事書' }
     ],
-    model: '故事書唔可以食，故事書係用來睇嘅！',
-    emphasisSegments: [{ text: '故事書' }, { text: '唔可以', emphasis: true }, { text: '食，係用來睇嘅！' }],
+    model: '故事書唔可以食，故事書係用嚟睇嘅！',
+    emphasisSegments: [{ text: '故事書' }, { text: '唔可以', emphasis: true }, { text: '食，係用嚟睇嘅！' }],
     clueHint: '邊一樣係書包入面嘅物品？'
   },
   {
@@ -115,7 +115,7 @@ export const CONCEPT_NEGATION_ITEMS = [
   {
     id: 'neg_animal_obj',
     level: 3,
-    prompt: '邊一樣「唔係」用嚟畫畫或者寫字？',
+    prompt: '邊一樣「唔係」用嚟睇書或者畫畫？',
     targetId: 'obj_umbrella',
     choices: [
       { id: 'obj_sketch', kind: 'object', img: 'sketchbook', label: '畫簿' },
@@ -136,10 +136,10 @@ export const CONCEPT_COMPARE_ITEMS = [
     targetId: 'a',
     cards: [
       { id: 'a', kind: 'animal', img: 'elephant', scaleClass: 'is-big', label: '大笨象' },
-      { id: 'b', kind: 'animal', img: 'cat', scaleClass: 'is-small', label: '小貓咪' }
+      { id: 'b', kind: 'animal', img: 'cat', scaleClass: 'is-small', label: '貓貓' }
     ],
-    model: '大笨象比小貓咪大隻啲！',
-    emphasisSegments: [{ text: '大笨象比小貓咪' }, { text: '大隻啲', emphasis: true }, { text: '！' }],
+    model: '大笨象比貓貓大隻啲！',
+    emphasisSegments: [{ text: '大笨象比貓貓' }, { text: '大隻啲', emphasis: true }, { text: '！' }],
     clueHint: '望吓邊隻企喺畫面大好多！'
   },
   {
@@ -149,11 +149,11 @@ export const CONCEPT_COMPARE_ITEMS = [
     targetId: 'b',
     cards: [
       { id: 'a', kind: 'animal', img: 'panda', scaleClass: 'is-big', label: '熊貓' },
-      { id: 'b', kind: 'animal', img: 'duck', scaleClass: 'is-small', label: '小鴨仔' }
+      { id: 'b', kind: 'animal', img: 'duck', scaleClass: 'is-small', label: '鴨仔' }
     ],
-    model: '小鴨仔比熊貓細隻啲！',
-    emphasisSegments: [{ text: '小鴨仔比熊貓' }, { text: '細隻啲', emphasis: true }, { text: '！' }],
-    clueHint: '細隻即係細細粒嗰隻呀。'
+    model: '鴨仔比熊貓細隻啲！',
+    emphasisSegments: [{ text: '鴨仔比熊貓' }, { text: '細隻啲', emphasis: true }, { text: '！' }],
+    clueHint: '細隻即係細細隻嗰隻動物呀。'
   },
   {
     id: 'cmp_more_apple',
@@ -164,8 +164,8 @@ export const CONCEPT_COMPARE_ITEMS = [
       { id: 'a', kind: 'object', img: 'apple', qty: 1, label: '1 個蘋果' },
       { id: 'b', kind: 'object', img: 'apple', qty: 3, label: '3 個蘋果' }
     ],
-    model: '右邊嘅蘋果多啲，有三個！',
-    emphasisSegments: [{ text: '右邊嘅蘋果' }, { text: '多啲', emphasis: true }, { text: '，有三個！' }],
+    model: '三個蘋果比一個蘋果多啲！',
+    emphasisSegments: [{ text: '三個蘋果比一個蘋果' }, { text: '多啲', emphasis: true }, { text: '！' }],
     clueHint: '數吓邊邊多啲個蘋果！'
   },
   {
@@ -177,8 +177,8 @@ export const CONCEPT_COMPARE_ITEMS = [
       { id: 'a', kind: 'object', img: 'milk', qty: 1, label: '1 杯牛奶' },
       { id: 'b', kind: 'object', img: 'milk', qty: 3, label: '3 杯牛奶' }
     ],
-    model: '左邊嘅牛奶少啲，得一杯！',
-    emphasisSegments: [{ text: '左邊嘅牛奶' }, { text: '少啲', emphasis: true }, { text: '，得一杯！' }],
+    model: '一杯牛奶比三杯牛奶少啲！',
+    emphasisSegments: [{ text: '一杯牛奶比三杯牛奶' }, { text: '少啲', emphasis: true }, { text: '！' }],
     clueHint: '少啲即係數量最少嗰邊！'
   },
   {
@@ -351,19 +351,19 @@ export const CONCEPT_CONJUNCTION_ITEMS = [
     id: 'conj_fire_firefighter',
     level: 3,
     connLeft: '如果',
-    connRight: '就會',
+    connRight: '就要',
     premiseLabel: '見到有火警',
     premiseKind: 'icon',
     premiseImg: 'clue_fire',
-    prompt: '「如果」見到有火警，「就會」……？',
+    prompt: '「如果」見到有火警，「就要」……？',
     targetId: 'firefighter',
     choices: [
       { id: 'firefighter', kind: 'icon', img: 'helper_firefighter', label: '叫消防員救火' },
       { id: 'driver', kind: 'icon', img: 'helper_driver', label: '叫司機揸巴士' },
       { id: 'ball', kind: 'object', img: 'ball', label: '拎個波去玩' }
     ],
-    model: '如果見到有火警，就會快啲叫消防員嚟救火！',
-    emphasisSegments: [{ text: '如果', emphasis: true }, { text: '見到有火警，' }, { text: '就會', emphasis: true }, { text: '叫消防員嚟救火！' }],
+    model: '如果見到有火警，就要快啲叫消防員嚟救火！',
+    emphasisSegments: [{ text: '如果', emphasis: true }, { text: '見到有火警，' }, { text: '就要', emphasis: true }, { text: '叫消防員嚟救火！' }],
     clueHint: '邊位英雄會揸消防車嚟救火？'
   },
   {
@@ -374,15 +374,15 @@ export const CONCEPT_CONJUNCTION_ITEMS = [
     premiseLabel: '生日蛋糕好大個',
     premiseKind: 'icon',
     premiseImg: 'when_birthday',
-    prompt: '「雖然」蛋糕好大個，「但係」……？',
+    prompt: '「雖然」個蛋糕好大個，「但係」……？',
     targetId: 'happy',
     choices: [
-      { id: 'happy', kind: 'icon', img: 'desc_happy', label: '同朋友分享好開心' },
+      { id: 'happy', kind: 'icon', img: 'desc_happy', label: '大家一齊分享就食得晒！' },
       { id: 'scared', kind: 'icon', img: 'desc_scared', label: '嚇到喊' },
       { id: 'dirty', kind: 'icon', img: 'desc_dirty', label: '掟晒落地下' }
     ],
-    model: '雖然個蛋糕好大個，但係同朋友一齊分享好開心！',
-    emphasisSegments: [{ text: '雖然', emphasis: true }, { text: '蛋糕好大個，' }, { text: '但係', emphasis: true }, { text: '同朋友一齊分享好開心！' }],
-    clueHint: '生日會同朋友點樣分享蛋糕？'
+    model: '雖然個蛋糕好大個，但係大家一齊分享就食得晒！',
+    emphasisSegments: [{ text: '雖然', emphasis: true }, { text: '個蛋糕好大個，' }, { text: '但係', emphasis: true }, { text: '大家一齊分享就食得晒！' }],
+    clueHint: '咁大個蛋糕一個食唔晒，點樣先可以食得晒又開心？'
   }
 ];

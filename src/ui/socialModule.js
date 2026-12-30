@@ -163,14 +163,20 @@ export function renderSocial(state, renderTextLabel) {
       ${headerHtml}
       ${renderPromptBanner(state.promptLevel, clueText)}
 
-      <div class="st-stage max-w-[580px] mx-auto mb-3">
-        ${renderZoomTriggerBtn({ title: item.title, src: imgSrc })}
-        <div class="st-scene-composer">
-          <img src="${imgSrc}" alt="${item.title}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
+      <div class="st-split-work">
+        <div class="st-split-media">
+          <div class="st-stage max-w-[580px] mx-auto mb-3">
+            ${renderZoomTriggerBtn({ title: item.title, src: imgSrc })}
+            <div class="st-scene-composer">
+              <img src="${imgSrc}" alt="${item.title}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
+            </div>
+          </div>
+        </div>
+
+        <div class="st-split-panel">
+          ${interactionHtml}
         </div>
       </div>
-
-      ${interactionHtml}
       ${state.settings.scoringBar ? renderScoringBar() : ''}
     </div>
   `;

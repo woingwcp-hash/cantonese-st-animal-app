@@ -75,7 +75,7 @@ export function renderGivePut(state, renderTextLabel) {
       : ''
   });
 
-  const modePill = `<span class="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#FCE7F3;color:#9D174D;border:2px solid #F9A8D4;">${subMode === 'act' ? '聽指令拖放' : '三格拼句'}・${useClf ? '含量詞' : '精簡'}</span>`;
+  const modePill = `<button type="button" class="st-gp-mode-pill-btn px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold whitespace-nowrap" style="background:#FCE7F3;color:#9D174D;border:2px solid #F9A8D4;" data-action="toggle-focus-tray" title="撳呢度快速切換模式或量詞">${subMode === 'act' ? '聽指令拖放' : '三格拼句'}・${useClf ? '含量詞' : '精簡'} ▾</button>`;
 
   const headerHtml = kidFocus
     ? `
@@ -113,7 +113,7 @@ export function renderGivePut(state, renderTextLabel) {
   /* ======================= Sub-mode A: ✋ 聽指令拖放 ======================= */
   if (subMode === 'act') {
     const stageChars = state.gpStageChars || [item.person];
-    const stagePos = item.pos || 'front';
+    const stagePos = item.pos || item.altPos || 'front';
     const posObj = GIVE_PUT_POSITIONS[stagePos] || GIVE_PUT_POSITIONS.front;
     const trayObjs = state.gpTrayObjs || [item.object];
     const selObj = state.gpSelectedObj || '';
@@ -142,7 +142,7 @@ export function renderGivePut(state, renderTextLabel) {
                 data-gp-zone="${putKey}"
                 data-action="gp-zone-tap"
                 data-zone="${putKey}"
-                aria-label="擺${ch.name}頭上">
+                aria-label="擺${ch.name}頭頂">
                 ${isPutDone
                   ? `${renderObjectImg(item.object, 'w-11 h-11 sm:w-14 sm:h-14 anim-bounce')}`
                   : `<span class="text-[11px] font-black leading-none">📍 擺${posObj.label}</span>`}
@@ -150,10 +150,15 @@ export function renderGivePut(state, renderTextLabel) {
             ` : ''}
 
             <div class="st-gp-char-row ${stagePos === 'beside' ? 'has-beside' : ''}">
-              <div class="st-gp-char-wrap ${isGiveDone || isPutDone ? 'anim-bounce' : ''}">
-                ${renderCharacterImg(cid, stageChars.length >= 3 ? 'w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28' : 'w-24 h-24 sm:w-32 sm:h-32')}
+              <div role="button" tabindex="0"
+                class="st-gp-char-wrap ${selObj && !state.gpCompleted ? 'ready-zone' : ''} ${isGiveDone || isPutDone ? 'anim-bounce' : ''}"
+                data-gp-zone="${giveKey}"
+                data-action="gp-zone-tap"
+                data-zone="${giveKey}"
+                aria-label="直接交俾${ch.name}">
+                ${renderCharacterImg(cid, stageChars.length >= 3 ? 'w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 pointer-events-none' : 'w-24 h-24 sm:w-28 sm:h-28 pointer-events-none')}
                 ${isGiveDone ? `<span class="st-gp-sparkle-pop" aria-hidden="true">💖</span>` : ''}
-                ${state.settings.textMode !== 'none' ? `<div class="st-gp-char-name" style="color:#2B231D;">${ch.name}</div>` : ''}
+                ${state.settings.textMode !== 'none' ? `<div class="st-gp-char-name pointer-events-none" style="color:#2B231D;">${ch.name}</div>` : ''}
               </div>
 
               ${stagePos === 'beside' ? `
@@ -212,7 +217,7 @@ export function renderGivePut(state, renderTextLabel) {
           data-action="gp-tray-tap"
           data-obj="${oid}"
           aria-label="${o.name}">
-          ${renderObjectImg(oid, 'w-14 h-14 sm:w-18 sm:h-18 pointer-events-none')}
+          ${renderObjectImg(oid, 'w-14 h-14 sm:w-16 sm:h-16 pointer-events-none')}
           ${state.settings.textMode !== 'none' ? `<span class="pointer-events-none text-xs sm:text-sm font-black" style="color:#2B231D;">${o.name}</span>` : ''}
         </button>
       `;
@@ -223,55 +228,59 @@ export function renderGivePut(state, renderTextLabel) {
         ${headerHtml}
         ${renderPromptBanner(state.promptLevel, clueText)}
 
-        <div class="st-card p-3 sm:p-4 mb-3 text-center max-w-[880px] mx-auto space-y-2" style="background:#FDF2F8;border-color:#F9A8D4;">
-          <div class="text-lg sm:text-2xl font-black" style="color:#831843;">
-            ${state.settings.textMode === 'none' ? '🔊 按「讀指令」聽吓要俾／擺邊樣嘢！' : parts.actPrompt}
+        <div class="st-card st-inline-prompt p-3 sm:p-3.5 mb-2.5 text-center max-w-[1060px] mx-auto" style="background:#FDF2F8;border-color:#F9A8D4;">
+          <div class="st-inline-prompt-main">
+            <div class="text-lg sm:text-xl font-black" style="color:#831843;">
+              ${state.settings.textMode === 'none' ? '🔊 按「讀指令」聽吓要俾／擺邊樣嘢！' : parts.actPrompt}
+            </div>
+            ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${parts.fullJyut}</div>` : ''}
           </div>
-          ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${parts.fullJyut}</div>` : ''}
-          <div class="flex flex-wrap items-center justify-center gap-2">
+          <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
             ${renderEmphasisBtn('gp-replay-emph', '🎯 重讀關鍵詞')}
           </div>
         </div>
 
-        <div class="st-gp-stage max-w-[900px] mx-auto mb-3" style="background-image:linear-gradient(180deg, rgba(255,253,247,0.82), rgba(255,247,237,0.92)), url('${sceneBg}');">
-          <div class="st-gp-bays" style="--gp-cols:${cols};">
-            ${baysHtml}
-          </div>
-        </div>
-
         ${state.gpFeedback ? `
-          <div class="max-w-[760px] mx-auto mb-2.5 text-center text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl" style="background:#FFFBEB;color:#92400E;border:2px solid #FCD34D;">
+          <div class="max-w-[900px] mx-auto mb-2 text-center text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl" style="background:#FFFBEB;color:#92400E;border:2px solid #FCD34D;">
             ${state.gpFeedback}
           </div>
         ` : ''}
 
-        ${!state.gpCompleted ? `
-          <div class="max-w-[860px] mx-auto">
-            <div class="text-xs sm:text-sm font-extrabold text-center mb-2" style="color:#6E5C4E;">
-              ${selObj ? '✨ 再撳上面人物嘅「👐 俾」或者「📍 擺」格仔！' : '拖動物件去人物度（亦可以先撳物件，再撳目標格仔）'}
-            </div>
-            <div class="st-gp-tray">${trayHtml}</div>
-          </div>
-        ` : `
-          <div class="st-card p-4 sm:p-5 text-center max-w-[860px] mx-auto space-y-3" style="background:#F0FDF4;border-color:#22C55E;">
-            <div class="text-xl sm:text-2xl font-black" style="color:#14532D;">🎉 做啱喇！${parts.fullSentence}</div>
-            ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${parts.fullJyut}</div>` : ''}
-            <div class="flex flex-wrap items-center justify-center gap-2.5">
-              <button type="button" class="st-btn st-btn-amber" data-action="gp-replay-ans">
-                ${renderSpeakerSvg('w-5 h-5')}
-                <span>跟我講一次</span>
-              </button>
-              ${renderEmphasisBtn('gp-replay-emph', '🎯 重讀關鍵詞')}
-              ${renderRecorderWidget(state.recStatus, item.person && !getCharacterInfo(item.person).isPerson ? item.person : 'rabbit')}
-              <button type="button" class="st-btn st-btn-blue" data-action="gp-bridge-build">
-                <span>🧩 拼出呢句話 →</span>
-              </button>
-              <button type="button" class="st-btn st-btn-green" data-action="gp-next">
-                <span>下一題 →</span>
-              </button>
+        <div class="st-gp-work ${state.gpCompleted ? 'is-done' : ''}">
+          <div class="st-gp-stage max-w-[900px] mx-auto mb-3" style="background-image:linear-gradient(180deg, rgba(255,253,247,0.82), rgba(255,247,237,0.92)), url('${sceneBg}');">
+            <div class="st-gp-bays" style="--gp-cols:${cols};">
+              ${baysHtml}
             </div>
           </div>
-        `}
+
+          ${!state.gpCompleted ? `
+            <div class="max-w-[860px] mx-auto w-full">
+              <div class="text-xs sm:text-sm font-extrabold text-center mb-1.5" style="color:#6E5C4E;">
+                ${selObj ? '✨ 再撳人物（俾）或者「📍 擺」格仔！' : '拖動物件去人物度（亦可先撳物件，再撳目標）'}
+              </div>
+              <div class="st-gp-tray">${trayHtml}</div>
+            </div>
+          ` : `
+            <div class="st-card p-3.5 sm:p-4 text-center max-w-[860px] mx-auto w-full space-y-2.5" style="background:#F0FDF4;border-color:#22C55E;">
+              <div class="text-lg sm:text-xl font-black" style="color:#14532D;">🎉 做啱喇！${parts.fullSentence}</div>
+              ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${parts.fullJyut}</div>` : ''}
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" class="st-btn !min-h-[44px] !px-3.5 !text-sm st-btn-amber" data-action="gp-replay-ans">
+                  ${renderSpeakerSvg('w-4 h-4')}
+                  <span>跟我講一次</span>
+                </button>
+                ${renderEmphasisBtn('gp-replay-emph', '🎯 重讀關鍵詞')}
+                ${renderRecorderWidget(state.recStatus, item.person && !getCharacterInfo(item.person).isPerson ? item.person : 'rabbit')}
+                <button type="button" class="st-btn !min-h-[44px] !px-3.5 !text-sm st-btn-blue" data-action="gp-bridge-build">
+                  <span>🧩 拼出呢句話 →</span>
+                </button>
+                <button type="button" class="st-btn !min-h-[44px] !px-4 !text-sm st-btn-green" data-action="gp-next">
+                  <span>下一題 →</span>
+                </button>
+              </div>
+            </div>
+          `}
+        </div>
 
         ${state.settings.scoringBar ? renderScoringBar() : ''}
       </div>
@@ -326,7 +335,7 @@ export function renderGivePut(state, renderTextLabel) {
             ${item.pos === 'top' ? `
               <div class="st-gp-put-obj-spot ${state.gpCompleted ? 'anim-bounce' : ''}">
                 ${renderObjectImg(item.object, 'w-16 h-16 sm:w-20 sm:h-20')}
-                <span class="st-gp-put-badge">${targetPos ? targetPos.badge : '⬆️ 頭上'}</span>
+                <span class="st-gp-put-badge">${targetPos ? targetPos.badge : '⬆️ 頭頂'}</span>
               </div>
               ${renderCharacterImg(item.person, 'w-24 h-24 sm:w-32 sm:h-32')}
             ` : item.pos === 'beside' ? `
@@ -362,11 +371,12 @@ export function renderGivePut(state, renderTextLabel) {
       let inner = '';
       if (slot.key === 'verb') {
         const vObj = GIVE_PUT_VERBS[val] || GIVE_PUT_VERBS.give;
-        inner = `${renderVerbImg(vObj.icon, 'w-14 h-14 sm:w-18 sm:h-18')}${renderTextLabel(vObj.label, vObj.jyutping, 'text-sm sm:text-base font-black')}`;
+        inner = `${renderVerbImg(vObj.icon, 'w-14 h-14 sm:w-16 sm:h-16')}${renderTextLabel(vObj.label, vObj.jyutping, 'text-sm sm:text-base font-black')}`;
       } else if (slot.key === 'object') {
-        inner = `${renderObjectImg(val, 'w-14 h-14 sm:w-18 sm:h-18')}${renderTextLabel(parts.objPart, parts.objJyut, 'text-sm sm:text-base font-black')}`;
+        inner = `${renderObjectImg(val, 'w-14 h-14 sm:w-16 sm:h-16')}${renderTextLabel(parts.objPart, parts.objJyut, 'text-sm sm:text-base font-black')}`;
       } else {
-        inner = `${renderCharacterImg(val, 'w-16 h-16 sm:w-20 sm:h-20')}${renderTextLabel(parts.personPart, parts.personJyut, 'text-sm sm:text-base font-black')}`;
+        const charId = String(val).split(':')[0];
+        inner = `${renderCharacterImg(charId, 'w-14 h-14 sm:w-16 sm:h-16')}${renderTextLabel(parts.personPart, parts.personJyut, 'text-sm sm:text-base font-black')}`;
       }
       return `
         <button type="button" class="cs-slot ${slot.roleClass} filled cursor-pointer relative ${isSpeaking ? 'speaking-slot' : ''}" data-action="gp-speak-slot" data-idx="${idx}" aria-label="讀出詞語">
@@ -386,20 +396,20 @@ export function renderGivePut(state, renderTextLabel) {
   let choiceHtml = '';
   if (state.gpCompleted) {
     choiceHtml = `
-      <div class="st-card p-4 sm:p-5 text-center max-w-[860px] mx-auto space-y-3" style="background:#F0FDF4;border-color:#22C55E;">
+      <div class="st-card p-4 text-center max-w-[860px] mx-auto space-y-2.5" style="background:#F0FDF4;border-color:#22C55E;">
         <div class="text-xl sm:text-2xl font-black" style="color:#14532D;">${parts.fullSentence}</div>
         ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${parts.fullJyut}</div>` : ''}
-        <div class="flex flex-wrap items-center justify-center gap-2.5">
-          <button type="button" class="st-btn st-btn-amber" data-action="gp-replay-ans">
-            ${renderSpeakerSvg('w-5 h-5')}
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" class="st-btn !min-h-[44px] !px-3.5 !text-sm st-btn-amber" data-action="gp-replay-ans">
+            ${renderSpeakerSvg('w-4 h-4')}
             <span>跟我講一次</span>
           </button>
           ${renderEmphasisBtn('gp-replay-emph', '🎯 重讀關鍵詞')}
           ${renderRecorderWidget(state.recStatus, !targetChar.isPerson ? item.person : 'panda')}
-          <button type="button" class="st-btn st-btn-blue" data-action="gp-bridge-act">
+          <button type="button" class="st-btn !min-h-[44px] !px-3.5 !text-sm st-btn-blue" data-action="gp-bridge-act">
             <span>✋ 親手拖放一次</span>
           </button>
-          <button type="button" class="st-btn st-btn-green" data-action="gp-next">
+          <button type="button" class="st-btn !min-h-[44px] !px-4 !text-sm st-btn-green" data-action="gp-next">
             <span>下一題 →</span>
           </button>
         </div>
@@ -413,7 +423,9 @@ export function renderGivePut(state, renderTextLabel) {
     });
   } else if (currentSlot) {
     const ids = state.gpSlotChoices[currentSlot.key] || [];
-    const expected = currentSlot.key === 'verb' ? item.verb : (currentSlot.key === 'object' ? item.object : item.person);
+    const expected = currentSlot.key === 'verb'
+      ? item.verb
+      : (currentSlot.key === 'object' ? item.object : (item.verb === 'put' && item.pos ? `${item.person}:${item.pos}` : item.person));
     const gridCls = ids.length === 2 ? 'st-choice-grid-2' : 'st-choice-grid-3';
 
     choiceHtml = `
@@ -432,18 +444,25 @@ export function renderGivePut(state, renderTextLabel) {
             if (currentSlot.key === 'verb') {
               const vObj = GIVE_PUT_VERBS[cid] || GIVE_PUT_VERBS.give;
               cardContent = `
-                ${renderVerbImg(vObj.icon, 'w-full max-w-[116px] aspect-square sm:w-32 sm:h-32 sm:max-w-none')}
+                ${renderVerbImg(vObj.icon, 'w-full max-w-[116px] aspect-square sm:w-28 sm:h-28 sm:max-w-none')}
                 ${renderTextLabel(vObj.label, vObj.jyutping, 'text-xl sm:text-2xl font-black')}
                 ${state.settings.textMode !== 'none' ? `<span class="text-[11px] font-bold" style="color:#6E5C4E;">${vObj.hint}</span>` : ''}
               `;
             } else if (currentSlot.key === 'object') {
               const oObj = OBJECTS[cid] || { name: cid, jyutping: '', classifier: '個' };
               const lbl = useClf ? `${cid === item.object ? item.clf : oObj.classifier}${oObj.name}` : oObj.name;
-              cardContent = `${renderObjectImg(cid, 'w-full max-w-[96px] aspect-square sm:w-28 sm:h-28 sm:max-w-none')}${renderTextLabel(lbl, oObj.jyutping)}`;
+              cardContent = `${renderObjectImg(cid, 'w-full max-w-[96px] aspect-square sm:w-24 sm:h-24 sm:max-w-none')}${renderTextLabel(lbl, oObj.jyutping)}`;
             } else {
-              const cObj = getCharacterInfo(cid);
-              const lbl = item.verb === 'put' && targetPos ? `喺${cObj.name}${targetPos.label}` : cObj.name;
-              cardContent = `${renderCharacterImg(cid, 'w-full max-w-[96px] aspect-square sm:w-28 sm:h-28 sm:max-w-none')}${renderTextLabel(lbl, cObj.jyutping, 'text-sm sm:text-base font-black')}`;
+              const [charKey, posKey] = String(cid).split(':');
+              const cObj = getCharacterInfo(charKey);
+              const posMeta = posKey ? GIVE_PUT_POSITIONS[posKey] : targetPos;
+              const lbl = item.verb === 'put' && posMeta ? `喺${cObj.name}${posMeta.label}` : cObj.name;
+              const jyut = item.verb === 'put' && posMeta ? `hai2 ${cObj.jyutping} ${posMeta.jyutping}` : cObj.jyutping;
+              cardContent = `
+                ${renderCharacterImg(charKey, 'w-full max-w-[92px] aspect-square sm:w-24 sm:h-24 sm:max-w-none')}
+                ${item.verb === 'put' && posMeta ? `<span class="st-gp-put-badge">${posMeta.badge}</span>` : ''}
+                ${renderTextLabel(lbl, jyut, 'text-sm sm:text-base font-black')}
+              `;
             }
             return `
               <button type="button" class="st-choice-card ${currentSlot.roleClass} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="gp-choice" data-slot="${currentSlot.key}" data-id="${cid}">
@@ -460,11 +479,17 @@ export function renderGivePut(state, renderTextLabel) {
     <div class="st-container ${fadeCls}">
       ${headerHtml}
       ${renderPromptBanner(state.promptLevel, clueText)}
-      ${visualSceneHtml}
-      <div class="cs-slot-grid-3 max-w-[860px] mx-auto mb-4">
-        ${slotBoxes}
+      <div class="st-split-work">
+        <div class="st-split-media">
+          ${visualSceneHtml}
+        </div>
+        <div class="st-split-panel">
+          <div class="cs-slot-grid-3 max-w-[860px] mx-auto mb-3">
+            ${slotBoxes}
+          </div>
+          ${choiceHtml}
+        </div>
       </div>
-      ${choiceHtml}
       ${state.settings.scoringBar ? renderScoringBar() : ''}
     </div>
   `;

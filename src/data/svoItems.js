@@ -75,7 +75,7 @@ export const SVO_DESC_ITEMS = [
 export const SVO_WHEN_ITEMS = [
   { id: 'whn1', when: 'night',    animal: 'panda',   verb: 'sleep', seqImg: 'bedtime_4' },
   { id: 'whn2', when: 'morning',  animal: 'dog',     verb: 'eat',   actionImg: 'dog_eat_bread' },
-  { id: 'whn3', when: 'birthday', animal: 'rabbit',  verb: 'blow',  actionImg: 'rabbit_blow_candle' },
+  { id: 'whn3', when: 'birthday', animal: 'rabbit',  verb: 'blow',  verbLabel: '吹蠟燭', verbJyut: 'ceoi1 laap6 zuk1', actionImg: 'rabbit_blow_candle' },
   { id: 'whn4', when: 'night',    animal: 'penguin', verb: 'sleep', actionImg: 'penguin_sleep' },
   { id: 'whn5', when: 'morning',  animal: 'cat',     verb: 'eat',   actionImg: 'cat_eat_fish' },
   { id: 'whn6', when: 'rainy',    animal: 'duck',    verb: 'read',  actionImg: 'spvo_duck_house_read' }

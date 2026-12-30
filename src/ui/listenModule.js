@@ -152,40 +152,46 @@ export function renderListen(state, renderTextLabel) {
         })}
         ${renderPromptBanner(state.promptLevel, item.clueHint)}
 
-        <div class="st-card p-3 mb-3 text-center max-w-[860px] mx-auto" style="border-color:#5EEAD4;background:#F0FDFA;">
-          <div class="text-base sm:text-xl font-black" style="color:#134E4A;">
-            ${state.settings.textMode === 'none' ? '🔊 按上面「讀指令」聽吓要擺乜嘢！' : item.prompt}
+        <div class="st-split-work is-media-wide">
+          <div class="st-split-media">
+            <div class="st-stage st-stage-listen max-w-[640px] mx-auto mb-3">
+              ${renderZoomTriggerBtn({ title: scene.name || '放大細睇場景' })}
+              <div class="st-listen-stage">
+                <img src="${ASSET_URLS.scene(scene.sceneKey)}" alt="${scene.name}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
+                ${zonesHtml}
+              </div>
+            </div>
+          </div>
+
+          <div class="st-split-panel">
+            <div class="st-card p-3 mb-2.5 text-center max-w-[860px] mx-auto" style="border-color:#5EEAD4;background:#F0FDFA;">
+              <div class="text-base sm:text-lg font-black" style="color:#134E4A;">
+                ${state.settings.textMode === 'none' ? '🔊 按上面「讀指令」聽吓要擺乜嘢！' : item.prompt}
+              </div>
+            </div>
+
+            ${!state.listenCompleted ? `
+              <div class="max-w-[860px] mx-auto">
+                <div class="text-xs sm:text-sm font-extrabold text-center mb-1.5" style="color:#6E5C4E;">
+                  ${selectedIdx >= 0 ? '✨ 撳左邊場景嘅位置放入去！' : '拖放貼紙入去場景（亦可先撳貼紙再撳位置）'}
+                </div>
+                <div class="st-listen-tray">
+                  ${trayHtml}
+                </div>
+              </div>
+            ` : `
+              <div class="st-card p-4 text-center max-w-[860px] mx-auto space-y-2.5" style="background:#F0FDF4;border-color:#22C55E;">
+                <div class="text-lg sm:text-xl font-black" style="color:#14532D;">好叻呀！全部貼紙都擺啱晒！</div>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  ${renderRecorderWidget(state.recStatus)}
+                  <button type="button" class="st-btn !min-h-[44px] !px-4 !text-sm st-btn-green" data-action="listen-next">
+                    <span>下一題 →</span>
+                  </button>
+                </div>
+              </div>
+            `}
           </div>
         </div>
-
-        <div class="st-stage st-stage-listen max-w-[640px] mx-auto mb-3">
-          ${renderZoomTriggerBtn({ title: scene.name || '放大細睇場景' })}
-          <div class="st-listen-stage">
-            <img src="${ASSET_URLS.scene(scene.sceneKey)}" alt="${scene.name}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
-            ${zonesHtml}
-          </div>
-        </div>
-
-        ${!state.listenCompleted ? `
-          <div class="max-w-[860px] mx-auto">
-            <div class="text-xs sm:text-sm font-extrabold text-center mb-2" style="color:#6E5C4E;">
-              ${selectedIdx >= 0 ? '✨ 撳上面場景嘅位置放入去！' : '拖放貼紙入去場景（亦可以先撳貼紙再撳位置）'}
-            </div>
-            <div class="st-listen-tray">
-              ${trayHtml}
-            </div>
-          </div>
-        ` : `
-          <div class="st-card p-4 text-center max-w-[860px] mx-auto space-y-3" style="background:#F0FDF4;border-color:#22C55E;">
-            <div class="text-xl sm:text-2xl font-black" style="color:#14532D;">好叻呀！全部貼紙都擺啱晒！</div>
-            <div class="flex flex-wrap items-center justify-center gap-2.5">
-              ${renderRecorderWidget(state.recStatus)}
-              <button type="button" class="st-btn st-btn-green" data-action="listen-next">
-                <span>下一題 →</span>
-              </button>
-            </div>
-          </div>
-        `}
 
         ${state.settings.scoringBar ? renderScoringBar() : ''}
       </div>

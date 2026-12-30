@@ -129,9 +129,9 @@ export function renderConcept(state, renderTextLabel) {
   }
 
   const promptCard = `
-    <div class="st-card p-3 sm:p-4 mb-3 text-center max-w-[820px] mx-auto space-y-2" style="background:#F0FDFA;border-color:#5EEAD4;">
-      <div class="text-lg sm:text-2xl font-black" style="color:#134E4A;">${item.prompt}</div>
-      <div class="flex flex-wrap items-center justify-center gap-2">
+    <div class="st-card st-inline-prompt p-3 sm:p-3.5 mb-2.5 text-center max-w-[1060px] mx-auto" style="background:#F0FDFA;border-color:#5EEAD4;">
+      <div class="st-inline-prompt-main text-lg sm:text-xl font-black" style="color:#134E4A;">${item.prompt}</div>
+      <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
         ${renderEmphasisBtn('concept-replay-q-emph', '🎯 重讀關鍵詞')}
       </div>
     </div>
@@ -143,16 +143,16 @@ export function renderConcept(state, renderTextLabel) {
   let bottomHtml = '';
   if (state.conceptCompleted) {
     bottomHtml = `
-      <div class="st-card p-4 sm:p-5 text-center max-w-[820px] mx-auto space-y-3" style="background:#F0FDF4;border-color:#22C55E;">
-        <div class="text-lg sm:text-2xl font-black" style="color:#14532D;">${item.model}</div>
-        <div class="flex flex-wrap items-center justify-center gap-2.5">
-          <button type="button" class="st-btn st-btn-amber" data-action="concept-replay-ans">
-            ${renderSpeakerSvg('w-5 h-5')}
+      <div class="st-card p-4 text-center max-w-[820px] mx-auto space-y-2.5" style="background:#F0FDF4;border-color:#22C55E;">
+        <div class="text-lg sm:text-xl font-black" style="color:#14532D;">${item.model}</div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" class="st-btn !min-h-[44px] !px-4 !text-sm st-btn-amber" data-action="concept-replay-ans">
+            ${renderSpeakerSvg('w-4 h-4')}
             <span>跟我講一次</span>
           </button>
           ${renderEmphasisBtn('concept-replay-ans-emph', '🎯 慢讀重點詞')}
           ${renderRecorderWidget(state.recStatus, 'panda')}
-          <button type="button" class="st-btn st-btn-green" data-action="concept-next">
+          <button type="button" class="st-btn !min-h-[44px] !px-4 !text-sm st-btn-green" data-action="concept-next">
             <span>下一題 →</span>
           </button>
         </div>
@@ -166,15 +166,15 @@ export function renderConcept(state, renderTextLabel) {
     });
   } else {
     bottomHtml = `
-      <div class="max-w-[820px] mx-auto">
-        ${showHint ? `<div class="text-center text-xs font-extrabold mb-2" style="color:#B45309;">✨ 睇吓發光嗰張卡</div>` : ''}
+      <div class="max-w-[860px] mx-auto">
+        ${showHint ? `<div class="text-center text-xs font-extrabold mb-1.5" style="color:#B45309;">✨ 睇吓發光嗰張卡</div>` : ''}
         <div class="${gridCls}">
           ${choiceList.map((ch) => {
             const isHint = showHint && ch.id === item.targetId;
             const isWig = state.conceptWiggleId === ch.id;
             return `
               <button type="button" class="st-choice-card ${subMode === 'compare' ? 'st-concept-cmp-card' : ''} ${isHint ? 'anim-hint-glow' : ''} ${isWig ? 'anim-wiggle' : ''}" data-action="concept-choice" data-id="${ch.id}">
-                <div class="flex-1 flex items-center justify-center min-h-[116px] sm:min-h-[144px]">
+                <div class="flex-1 flex items-center justify-center min-h-[104px] sm:min-h-[126px]">
                   ${renderConceptVisual(ch)}
                 </div>
                 ${state.settings.textMode !== 'none' ? `<div class="text-sm sm:text-base font-black text-center" style="color:#2B231D;">${ch.label}</div>` : ''}
@@ -191,8 +191,12 @@ export function renderConcept(state, renderTextLabel) {
       ${headerHtml}
       ${renderPromptBanner(state.promptLevel, clueText)}
       ${promptCard}
-      ${bodyHtml}
-      ${bottomHtml}
+      ${subMode === 'conjunction' ? `
+        <div class="st-split-work is-equal">
+          <div class="st-split-media">${bodyHtml}</div>
+          <div class="st-split-panel">${bottomHtml}</div>
+        </div>
+      ` : `${bodyHtml}${bottomHtml}`}
       ${state.settings.scoringBar ? renderScoringBar() : ''}
     </div>
   `;

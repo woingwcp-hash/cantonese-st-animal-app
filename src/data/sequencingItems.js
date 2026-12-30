@@ -181,7 +181,7 @@ export const SEQUENCING_STORIES = [
       { id: 'banana_1', img: './assets/images/sequencing/banana_1.webp', caption: '拎住條香蕉',   jyutping: 'ling1 zyu6 tiu4 hoeng1 ziu1',     narrative: '馬騮拎住一條未搣皮嘅香蕉。' },
       { id: 'banana_2', img: './assets/images/sequencing/banana_2.webp', caption: '搣開香蕉皮',   jyutping: 'mit1 hoi1 hoeng1 ziu1 pei4',      narrative: '馬騮用兩隻手慢慢搣開塊香蕉皮。' },
       { id: 'banana_3', img: './assets/images/sequencing/banana_3.webp', caption: '大啖食香蕉',   jyutping: 'daai6 daam6 sik6 hoeng1 ziu1',    narrative: '馬騮大啖大啖食條好甜嘅香蕉。' },
-      { id: 'banana_4', img: './assets/images/sequencing/banana_4.webp', caption: '抌皮落垃圾桶', jyutping: 'dam2 pei4 lok6 laap6 saap3 tung2',narrative: '食完之後，馬騮乖乖抌條香蕉皮落垃圾桶！' }
+      { id: 'banana_4', img: './assets/images/sequencing/banana_4.webp', caption: '抌皮落垃圾桶', jyutping: 'dam2 pei4 lok6 laap6 saap3 tung2',narrative: '馬騮乖乖抌條香蕉皮落垃圾桶！' }
     ],
     slices: { 2: [0, 2], 3: [1, 2, 3], 4: [0, 1, 2, 3] },
     storyGrammar: [
@@ -224,7 +224,7 @@ export const SEQUENCING_STORIES = [
       { id: 'rainy_2', img: './assets/images/sequencing/rainy_2.webp', caption: '著好雨褸同水靴', jyutping: 'zoek3 hou2 jyu5 lau1 tung4 seoi2 hoe1',  narrative: '鴨仔快啲著好黃色雨褸同藍色水靴。' },
       { id: 'rainy_3', img: './assets/images/sequencing/rainy_3.webp', caption: '打開把彩虹雨遮', jyutping: 'daa2 hoi1 baa2 coi2 hung4 jyu5 ze1',     narrative: '出門口之前，鴨仔撐開把彩虹雨遮。' },
       { id: 'rainy_4', img: './assets/images/sequencing/rainy_4.webp', caption: '避開水氹慢慢行', jyutping: 'bei6 hoi1 seoi2 tam5 maan6 maan6 haang4',narrative: '鴨仔擔住遮，小心避開地下啲水氹慢慢行。' },
-      { id: 'rainy_5', img: './assets/images/sequencing/rainy_5.webp', caption: '開心返到幼稚園', jyutping: 'hoi1 sam1 faan1 dou3 jau3 zi6 jyun2',    narrative: '最後鴨仔乾爽又開心返到幼稚園揮手打招呼！' }
+      { id: 'rainy_5', img: './assets/images/sequencing/rainy_5.webp', caption: '開心返到幼稚園', jyutping: 'hoi1 sam1 faan1 dou3 jau3 zi6 jyun2',    narrative: '鴨仔乾乾爽爽又開心返到幼稚園揮手打招呼！' }
     ],
     slices: { 2: [0, 4], 3: [0, 2, 4], 4: [0, 1, 2, 4], 5: [0, 1, 2, 3, 4] },
     storyGrammar: [

@@ -267,80 +267,86 @@ export function renderStory4(state, renderTextLabel) {
           speakLabel: '讀故事'
         })}
 
-        <div class="st-stage max-w-[620px] mx-auto mb-3">
-          ${renderZoomTriggerBtn({ title: sentence, posClass: 'st-zoom-fab-bl' })}
-          <div class="st-story4-mix-stage">
-            <img src="${ASSET_URLS.scene(p.scene)}" alt="${p.label}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
-            <div class="st-story4-mix-when">
-              ${renderIconImg(w.icon, 'w-10 h-10 sm:w-12 sm:h-12 !rounded-xl')}
-              ${state.settings.textMode !== 'none' ? `<span class="text-xs sm:text-sm font-black" style="color:#78350F;">${w.label}</span>` : ''}
-            </div>
-            <div class="st-story4-mix-place-badge">
-              <span>${p.label}</span>
-            </div>
-            <div class="st-story4-mix-actor">
-              ${renderAnimalImg(a.id, 'w-28 h-28 sm:w-36 sm:h-36')}
-            </div>
-            <div class="st-story4-mix-event">
-              ${renderEventThumb(ev, 'w-16 h-16 sm:w-20 sm:h-20')}
-              ${state.settings.textMode !== 'none' ? `<span class="text-[11px] sm:text-xs font-black text-center leading-tight" style="color:#713F12;">${ev.label}</span>` : ''}
+        <div class="st-split-work">
+          <div class="st-split-media">
+            <div class="st-stage max-w-[620px] mx-auto mb-3">
+              ${renderZoomTriggerBtn({ title: sentence, posClass: 'st-zoom-fab-bl' })}
+              <div class="st-story4-mix-stage">
+                <img src="${ASSET_URLS.scene(p.scene)}" alt="${p.label}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
+                <div class="st-story4-mix-when">
+                  ${renderIconImg(w.icon, 'w-10 h-10 sm:w-12 sm:h-12 !rounded-xl')}
+                  ${state.settings.textMode !== 'none' ? `<span class="text-xs sm:text-sm font-black" style="color:#78350F;">${w.label}</span>` : ''}
+                </div>
+                <div class="st-story4-mix-place-badge">
+                  <span>${p.label}</span>
+                </div>
+                <div class="st-story4-mix-actor">
+                  ${renderAnimalImg(a.id, 'w-28 h-28 sm:w-36 sm:h-36')}
+                </div>
+                <div class="st-story4-mix-event">
+                  ${renderEventThumb(ev, 'w-16 h-16 sm:w-20 sm:h-20')}
+                  ${state.settings.textMode !== 'none' ? `<span class="text-[11px] sm:text-xs font-black text-center leading-tight" style="color:#713F12;">${ev.label}</span>` : ''}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="text-center text-xs sm:text-sm font-extrabold mb-2" style="color:#6E5C4E;">
-          撳下面任何一張「時・地・人・事」卡就可以轉新元素，試吓自己講個故事啦！
-        </div>
+          <div class="st-split-panel">
+            <div class="text-center text-xs sm:text-sm font-extrabold mb-1.5" style="color:#6E5C4E;">
+              撳下面任何一張「時・地・人・事」卡就可以轉新元素，試吓自己講個故事啦！
+            </div>
 
-        <div class="cs-slot-grid-4 max-w-[860px] mx-auto mb-3">
-          <button type="button" class="st-story4-mix-card cs-when" data-action="story4-mix-cycle" data-part="when" aria-label="轉換時間">
-            <span class="st-story4-badge-sm" style="background:#92400E;color:#FFF;">時</span>
-            ${renderIconImg(w.icon, 'w-14 h-14 sm:w-16 sm:h-16')}
-            ${renderTextLabel(w.label, w.jyutping, 'text-sm sm:text-base font-black')}
-            <span class="text-[11px] font-bold opacity-65">↻ 撳轉下一個</span>
-          </button>
+            <div class="cs-slot-grid-4 max-w-[860px] mx-auto mb-2.5">
+              <button type="button" class="st-story4-mix-card cs-when" data-action="story4-mix-cycle" data-part="when" aria-label="轉換時間">
+                <span class="st-story4-badge-sm" style="background:#92400E;color:#FFF;">時</span>
+                ${renderIconImg(w.icon, 'w-12 h-12 sm:w-14 sm:h-14')}
+                ${renderTextLabel(w.label, w.jyutping, 'text-xs sm:text-sm font-black')}
+                <span class="text-[10px] font-bold opacity-65">↻ 撳轉</span>
+              </button>
 
-          <button type="button" class="st-story4-mix-card cs-where" data-action="story4-mix-cycle" data-part="place" aria-label="轉換地點">
-            <span class="st-story4-badge-sm" style="background:#2563EB;color:#FFF;">地</span>
-            ${renderPlaceThumb(p, 'w-[76px] h-[57px] sm:w-[88px] sm:h-[66px]')}
-            ${renderTextLabel(p.label, p.jyutping, 'text-sm sm:text-base font-black')}
-            <span class="text-[11px] font-bold opacity-65">↻ 撳轉下一個</span>
-          </button>
+              <button type="button" class="st-story4-mix-card cs-where" data-action="story4-mix-cycle" data-part="place" aria-label="轉換地點">
+                <span class="st-story4-badge-sm" style="background:#2563EB;color:#FFF;">地</span>
+                ${renderPlaceThumb(p, 'w-[70px] h-[52px] sm:w-[80px] sm:h-[60px]')}
+                ${renderTextLabel(p.label, p.jyutping, 'text-xs sm:text-sm font-black')}
+                <span class="text-[10px] font-bold opacity-65">↻ 撳轉</span>
+              </button>
 
-          <button type="button" class="st-story4-mix-card cs-who" data-action="story4-mix-cycle" data-part="who" aria-label="轉換人物">
-            <span class="st-story4-badge-sm" style="background:#EA580C;color:#FFF;">人</span>
-            ${renderAnimalImg(a.id, 'w-14 h-14 sm:w-16 sm:h-16')}
-            ${renderTextLabel(a.name, a.jyutping, 'text-sm sm:text-base font-black')}
-            <span class="text-[11px] font-bold opacity-65">↻ 撳轉下一個</span>
-          </button>
+              <button type="button" class="st-story4-mix-card cs-who" data-action="story4-mix-cycle" data-part="who" aria-label="轉換人物">
+                <span class="st-story4-badge-sm" style="background:#EA580C;color:#FFF;">人</span>
+                ${renderAnimalImg(a.id, 'w-12 h-12 sm:w-14 sm:h-14')}
+                ${renderTextLabel(a.name, a.jyutping, 'text-xs sm:text-sm font-black')}
+                <span class="text-[10px] font-bold opacity-65">↻ 撳轉</span>
+              </button>
 
-          <button type="button" class="st-story4-mix-card cs-verb" data-action="story4-mix-cycle" data-part="event" aria-label="轉換事件">
-            <span class="st-story4-badge-sm" style="background:#CA8A04;color:#FFF;">事</span>
-            ${renderEventThumb(ev, 'w-14 h-14 sm:w-16 sm:h-16')}
-            ${renderTextLabel(ev.label, ev.jyutping, 'text-xs sm:text-sm font-black leading-tight')}
-            <span class="text-[11px] font-bold opacity-65">↻ 撳轉下一個</span>
-          </button>
-        </div>
+              <button type="button" class="st-story4-mix-card cs-verb" data-action="story4-mix-cycle" data-part="event" aria-label="轉換事件">
+                <span class="st-story4-badge-sm" style="background:#CA8A04;color:#FFF;">事</span>
+                ${renderEventThumb(ev, 'w-12 h-12 sm:w-14 sm:h-14')}
+                ${renderTextLabel(ev.label, ev.jyutping, 'text-xs font-black leading-tight')}
+                <span class="text-[10px] font-bold opacity-65">↻ 撳轉</span>
+              </button>
+            </div>
 
-        <div class="st-card p-3.5 sm:p-4 max-w-[860px] mx-auto text-center space-y-3" style="background:linear-gradient(180deg,#FAF5FF 0%,#FFFFFF 100%);border-color:#D8B4FE;">
-          ${mix.hideText ? `
-            <div class="text-sm sm:text-base font-black" style="color:#6B21A8;">🎤 望住上面幅圖，試吓按「時 → 地 → 人 → 事」自己講成句！</div>
-          ` : `
-            <div class="text-base sm:text-xl font-black leading-relaxed" style="color:#2B231D;">${sentence}</div>
-            ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${jyut}</div>` : ''}
-          `}
-          <div class="flex flex-wrap items-center justify-center gap-2.5">
-            <button type="button" class="st-btn st-btn-primary !min-h-[44px] !px-4 !text-sm" data-action="story4-mix-random">
-              <span>🎲 隨機抽故事卡</span>
-            </button>
-            <button type="button" class="st-btn st-btn-amber !min-h-[44px] !px-4 !text-sm" data-action="story4-mix-speak">
-              ${renderSpeakerSvg('w-4 h-4')}
-              <span>讀出我嘅故事</span>
-            </button>
-            ${renderRecorderWidget(state.recStatus)}
-            <button type="button" class="st-btn !min-h-[44px] !px-3.5 !text-xs sm:!text-sm" data-action="story4-mix-toggle-text">
-              <span>${mix.hideText ? '👀 顯示參考句' : '🙈 隱藏句'}</span>
-            </button>
+            <div class="st-card p-3 sm:p-3.5 max-w-[860px] mx-auto text-center space-y-2.5" style="background:linear-gradient(180deg,#FAF5FF 0%,#FFFFFF 100%);border-color:#D8B4FE;">
+              ${mix.hideText ? `
+                <div class="text-sm sm:text-base font-black" style="color:#6B21A8;">🎤 望住幅圖，試吓按「時 → 地 → 人 → 事」自己講成句！</div>
+              ` : `
+                <div class="text-base sm:text-lg font-black leading-relaxed" style="color:#2B231D;">${sentence}</div>
+                ${state.settings.textMode === 'jyutping' ? `<div class="st-jyutping">${jyut}</div>` : ''}
+              `}
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" class="st-btn st-btn-primary !min-h-[42px] !px-3.5 !text-xs sm:!text-sm" data-action="story4-mix-random">
+                  <span>🎲 隨機抽故事卡</span>
+                </button>
+                <button type="button" class="st-btn st-btn-amber !min-h-[42px] !px-3.5 !text-xs sm:!text-sm" data-action="story4-mix-speak">
+                  ${renderSpeakerSvg('w-4 h-4')}
+                  <span>讀出故事</span>
+                </button>
+                ${renderRecorderWidget(state.recStatus)}
+                <button type="button" class="st-btn !min-h-[42px] !px-3 !text-xs" data-action="story4-mix-toggle-text">
+                  <span>${mix.hideText ? '👀 顯示參考句' : '🙈 隱藏句'}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -501,18 +507,23 @@ export function renderStory4(state, renderTextLabel) {
       })}
       ${renderPromptBanner(state.promptLevel, clueText)}
 
-      <div class="st-stage max-w-[560px] mx-auto mb-3">
-        ${renderZoomTriggerBtn({ title: item.title, src: assetUrl(item.img) })}
-        <div class="st-scene-composer">
-          <img src="${assetUrl(item.img)}" alt="${item.title}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
+      <div class="st-split-work">
+        <div class="st-split-media">
+          <div class="st-stage max-w-[560px] mx-auto mb-3">
+            ${renderZoomTriggerBtn({ title: item.title, src: assetUrl(item.img) })}
+            <div class="st-scene-composer">
+              <img src="${assetUrl(item.img)}" alt="${item.title}" class="w-full h-full object-cover block select-none pointer-events-none" draggable="false" />
+            </div>
+          </div>
+        </div>
+
+        <div class="st-split-panel">
+          <div class="cs-slot-grid-4 max-w-[860px] mx-auto mb-3">
+            ${slotBoxes}
+          </div>
+          ${bottomHtml}
         </div>
       </div>
-
-      <div class="cs-slot-grid-4 max-w-[860px] mx-auto mb-3.5">
-        ${slotBoxes}
-      </div>
-
-      ${bottomHtml}
       ${state.settings.scoringBar ? renderScoringBar() : ''}
     </div>
   `;

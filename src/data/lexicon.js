@@ -146,12 +146,12 @@ export const PEOPLE_LIST = Object.values(PEOPLE);
 
 export const GIVE_PUT_VERBS = {
   give: { id: 'give', label: '俾', jyutping: 'bei2', hint: '遞落佢隻手', icon: 'give' },
-  put:  { id: 'put',  label: '擺', jyutping: 'baai2', hint: '放喺佢前面／隔離／頭上', icon: 'put' }
+  put:  { id: 'put',  label: '擺', jyutping: 'baai2', hint: '放喺前面／隔離／頭頂', icon: 'put' }
 };
 
 export const GIVE_PUT_POSITIONS = {
   front:  { id: 'front',  label: '前面', jyutping: 'cin4 min6',  badge: '⬇️ 前面' },
   beside: { id: 'beside', label: '隔離', jyutping: 'gaak3 lei4', badge: '↔️ 隔離' },
-  top:    { id: 'top',    label: '頭上', jyutping: 'tau4 soeng6', badge: '⬆️ 頭上' }
+  top:    { id: 'top',    label: '頭頂', jyutping: 'tau4 deng2', badge: '⬆️ 頭頂' }
 };
 

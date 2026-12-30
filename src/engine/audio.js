@@ -31,6 +31,15 @@ export const AUDIO = (() => {
     } catch (e) {}
   }
 
+  let rawFallbackTimer = null;
+
+  function clearRawFallback() {
+    if (rawFallbackTimer) {
+      clearTimeout(rawFallbackTimer);
+      rawFallbackTimer = null;
+    }
+  }
+
   function stopCustomAudio() {
     if (customAudioEl) {
       try { customAudioEl.pause(); customAudioEl.currentTime = 0; } catch {}
@@ -46,6 +55,7 @@ export const AUDIO = (() => {
 
   function cancel() {
     clearSeq();
+    clearRawFallback();
     stopCustomAudio();
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -57,9 +67,10 @@ export const AUDIO = (() => {
   }
 
   function speakRaw(text, rate = 0.85, pitch = 1.04, onEnd) {
+    clearRawFallback();
     try {
       if (!('speechSynthesis' in window)) {
-        if (onEnd) setTimeout(onEnd, 350);
+        if (onEnd) rawFallbackTimer = setTimeout(onEnd, 350);
         return;
       }
       window.speechSynthesis.cancel();
@@ -73,20 +84,22 @@ export const AUDIO = (() => {
       const done = () => {
         if (!finished) {
           finished = true;
+          clearRawFallback();
           if (onEnd) onEnd();
         }
       };
       u.onend = done;
       u.onerror = done;
       window.speechSynthesis.speak(u);
-      setTimeout(done, Math.max(950, text.length * 420 + 600));
+      rawFallbackTimer = setTimeout(done, Math.max(950, text.length * 420 + 600));
     } catch (e) {
-      if (onEnd) setTimeout(onEnd, 300);
+      if (onEnd) rawFallbackTimer = setTimeout(onEnd, 300);
     }
   }
 
-  function speak(text, rate = 0.85, onEnd) {
+  function speakSingle(text, rate = 0.85, onEnd) {
     stopCustomAudio();
+    clearRawFallback();
     try {
       if (typeof customVoiceResolver === 'function') {
         const customUrl = customVoiceResolver(text);
@@ -113,6 +126,11 @@ export const AUDIO = (() => {
       }
     } catch {}
     speakRaw(text, rate, 1.04, onEnd);
+  }
+
+  function speak(text, rate = 0.85, onEnd) {
+    clearSeq();
+    speakSingle(text, rate, onEnd);
   }
 
   /* Speak segments slowing and brightening emphasized target keywords (量詞／連詞／否定詞) */
@@ -182,7 +200,7 @@ export const AUDIO = (() => {
           const t = setTimeout(next, 160);
           sequenceTimers.push(t);
         };
-        speak(word, rate, advance);
+        speakSingle(word, rate, advance);
         const safety = setTimeout(advance, Math.max(720, word.length * 380 + 300));
         sequenceTimers.push(safety);
       } else {
@@ -190,7 +208,7 @@ export const AUDIO = (() => {
         if (readFullAfter && fullText) {
           const t2 = setTimeout(() => {
             if (myToken !== sequenceToken) return;
-            speak(fullText, rate, () => {
+            speakSingle(fullText, rate, () => {
               if (myToken === sequenceToken && onComplete) onComplete();
             });
           }, 180);
